@@ -14,6 +14,10 @@ Die eigenständige PWA bleibt auf GitHub Pages erreichbar: https://stefkowski-cp
 - Direktimport: öffentliche URL eingeben, NAS ruft abrufbaren HTML-/Textinhalt ab; OpenAI wählt vorhandene Songzeilen aus, statt Lyrics oder Akkorde zu erfinden. Die bestehende Prüfansicht bleibt obligatorisch. URLs mit Zugriffsschutz, ausschließlich dynamisch nachgeladenen Inhalten oder gesperrtem Abruf funktionieren möglicherweise nicht. Kein Umgehen von Zugangssperren. Nur berechtigt nutzbare Inhalte importieren.
 - API-Key ausschließlich auf der NAS. Die App speichert lediglich den davon getrennten NAS-Verbindungscode lokal.
 
+## Einfache Gerätekopplung
+
+Ein bereits verbundenes Gerät öffnet Einstellungen → NAS-Synchronisation → **Gerät hinzufügen**. Dort erscheint ein sechsstelliger Zufallscode, fünf Minuten gültig, einmal verwendbar. Auf dem neuen Gerät **Gerät verbinden** wählen und den Code eingeben; die NAS-Adresse ist für das H15-Heimnetz vorbelegt, bei abweichenden Adressen unter „Manuelle Verbindung / erweiterte Einstellungen“ änderbar. Der Code wird nur im Speicher des laufenden NAS-Dienstes gehalten. Maximal fünf Fehlversuche pro Code; ein neuer Code macht den vorherigen ungültig. Die Abfrage läuft über HTTPS und den erlaubten Netz-/Origin-Zugriff. Nach erfolgreicher Kopplung wird der bereits verwendete NAS-Verbindungscode lokal wie bisher gespeichert; dies ist eine Familienbibliothek, kein Mehrbenutzer-/Rollen-System. Die bisherige manuelle Verbindung bleibt möglich. NAS und GitHub-PWA benötigen den aktualisierten Backend-/Frontend-Stand.
+
 ## Synology-Installation (DSM, DS214play)
 
 Benötigt: Python **3.8 oder neuer**, DSM-Reverse-Proxy mit vertrauenswürdigem HTTPS-Zertifikat und eine im eigenen Netz auflösbare NAS-Adresse. Kein Docker, keine pip-Pakete nötig. Die konkrete DSM-/Python-Version und die HTTPS-Erreichbarkeit müssen am Gerät geprüft werden. Der Dienst ist unabhängig von anderen NAS-Projekten.
@@ -55,6 +59,7 @@ Der Backend-Dienst kann auch mit einem eigenen TLS-Zertifikat betrieben werden. 
 
 ```sh
 node tests/sync.test.js
+node tests/pairing_ui.test.js
 python3 -m unittest discover -s tests -v
 ```
 

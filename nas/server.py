@@ -8,6 +8,7 @@ import json
 import logging
 import mimetypes
 import re
+import secrets
 import socket
 import sqlite3
 import ssl
@@ -316,6 +317,38 @@ def extract_with_ai(lines, page_title, config):
         raise APIError(502, "KI-Auswertung fehlgeschlagen. API-Key, Modell und Guthaben auf der NAS prüfen oder manuell importieren.")
 
 
+class DevicePairing:
+    """One active, short-lived, single-use code per NAS; no persistent PINs."""
+    TTL = 300
+    MAX_ATTEMPTS = 5
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.code = None
+        self.expires = 0
+        self.attempts = 0
+
+    def issue(self):
+        with self.lock:
+            self.code = str(secrets.randbelow(1000000)).zfill(6)
+            self.expires = time.monotonic() + self.TTL
+            self.attempts = 0
+            return {"code": self.code, "expiresIn": self.TTL}
+
+    def redeem(self, value):
+        with self.lock:
+            if self.code is None or time.monotonic() >= self.expires:
+                self.code = None
+                raise APIError(410, "Kopplungscode abgelaufen oder bereits verwendet. Bitte neuen Code erzeugen.")
+            if not isinstance(value, str) or not re.fullmatch(r"[0-9]{6}", value) or not hmac.compare_digest(value, self.code):
+                self.attempts += 1
+                if self.attempts >= self.MAX_ATTEMPTS:
+                    self.code = None
+                    raise APIError(429, "Zu viele Fehlversuche. Bitte neuen Code erzeugen.")
+                raise APIError(400, "Kopplungscode stimmt nicht.")
+            self.code = None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "SongChordNAS/1.0"
 
@@ -346,10 +379,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def authorize(self):
+    def authorize_origin(self):
         origin = self.headers.get("Origin")
         if origin and origin not in self.server.config["allowed_origins"]:
             raise APIError(403, "Origin nicht freigegeben.")
+
+    def authorize(self):
+        self.authorize_origin()
         supplied = self.headers.get("Authorization", "")
         if not hmac.compare_digest(supplied.encode("utf-8"), ("Bearer " + self.server.config["token"]).encode("utf-8")):
             raise APIError(401, "NAS-Verbindungscode erforderlich.")
@@ -418,9 +454,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            self.authorize()
             path = urllib.parse.urlsplit(self.path).path
-            if path == "/songchord/api/library":
+            if path == "/songchord/api/pair/redeem":
+                self.authorize_origin()
+                payload = self.read_payload(1024)
+                self.server.pairing.redeem(payload.get("code"))
+                self.send_json(200, {"token": self.server.config["token"]})
+                return
+            self.authorize()
+            if path == "/songchord/api/pair/create":
+                self.read_payload(1024)
+                self.send_json(200, self.server.pairing.issue())
+            elif path == "/songchord/api/library":
                 self.send_json(200, self.server.library.commit(self.read_payload(MAX_BOOK)))
             elif path == "/songchord/api/import":
                 p = self.read_payload(8192)
@@ -499,6 +544,7 @@ def main():
     server.allowed_networks, server.tls_context = networks, tls_context
     server.config, server.library = config, Library(db)
     server.import_lock, server.last_import = threading.Lock(), 0
+    server.pairing = DevicePairing()
     LOG.info("SongChord listening on %s:%s", *server.server_address)
     server.serve_forever()
 

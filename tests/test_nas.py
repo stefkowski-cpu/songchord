@@ -58,6 +58,66 @@ class Tests(unittest.TestCase):
         with patch.object(server.urllib.request, "urlopen", return_value=FakeResponse(meta)):
             with self.assertRaises(server.APIError):
                 server.extract_with_ai(["test"],"Test",{"openai_api_key":"fake"})
+    def test_pairing_one_time_ttl_limit_and_replacement(self):
+        pairing = server.DevicePairing()
+        issued = pairing.issue()
+        self.assertRegex(issued["code"], r"^[0-9]{6}$")
+        self.assertEqual(issued["expiresIn"], 300)
+        pairing.redeem(issued["code"])
+        with self.assertRaises(server.APIError) as err:
+            pairing.redeem(issued["code"])
+        self.assertEqual(err.exception.status,410)
+        issued = pairing.issue()
+        wrong = "123456" if issued["code"] != "123456" else "654321"
+        for attempt in range(5):
+            with self.assertRaises(server.APIError) as err:
+                pairing.redeem(wrong)
+            self.assertEqual(err.exception.status,429 if attempt == 4 else 400)
+        with self.assertRaises(server.APIError):
+            pairing.redeem(issued["code"])
+        issued = pairing.issue()
+        with patch.object(server.time, "monotonic", return_value=pairing.expires):
+            with self.assertRaises(server.APIError) as err:
+                pairing.redeem(issued["code"])
+            self.assertEqual(err.exception.status,410)
+        with patch.object(server.secrets, "randbelow", side_effect=[123456, 654321]):
+            first, second = pairing.issue(), pairing.issue()
+        with self.assertRaises(server.APIError):
+            pairing.redeem(first["code"])
+        pairing.redeem(second["code"])
+
+    def test_pairing_http(self):
+        httpd=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
+        token='b'*43
+        origin='https://stefkowski-cpu.github.io'
+        httpd.config={'token':token,'allowed_origins':[origin]}
+        httpd.library=self.db
+        httpd.pairing=server.DevicePairing()
+        t=threading.Thread(target=httpd.serve_forever,daemon=True);t.start()
+        base='http://127.0.0.1:%s/songchord/api/'%httpd.server_port
+        def post(path, payload, headers=None):
+            h={'Origin':origin,'Content-Type':'application/json'}
+            h.update(headers or {})
+            return urlopen(Request(base+path,headers=h,data=json.dumps(payload).encode()))
+        try:
+            with self.assertRaises(HTTPError) as err:
+                post('pair/create',{})
+            self.assertEqual(err.exception.code,401)
+            with post('pair/create',{}, {'Authorization':'Bearer '+token}) as r:
+                code=json.load(r)['code']
+                self.assertEqual(r.headers['Cache-Control'],'no-store')
+            with self.assertRaises(HTTPError) as err:
+                post('pair/redeem',{'code':code},{'Origin':'https://evil.example'})
+            self.assertEqual(err.exception.code,403)
+            with post('pair/redeem',{'code':code}) as r:
+                self.assertEqual(json.load(r),{'token':token})
+                self.assertEqual(r.headers['Cache-Control'],'no-store')
+            with self.assertRaises(HTTPError) as err:
+                post('pair/redeem',{'code':code})
+            self.assertEqual(err.exception.code,410)
+        finally:
+            httpd.shutdown();httpd.server_close();t.join()
+
     def test_http_and_auth(self):
         httpd=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
         token='a'*32
