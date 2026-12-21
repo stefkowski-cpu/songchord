@@ -1,4 +1,4 @@
-const CACHE_NAME = 'songchord-v16';
+const CACHE_NAME = 'songchord-v17';
 const ASSETS = [
   '/songchord/',
   '/songchord/index.html',

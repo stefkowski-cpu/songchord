@@ -178,7 +178,10 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 
 /* ===== SONG-EDITOR ===== */
 .song-title-input { width: 100%; background: none; border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 4px 0 10px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
-.song-title-input:focus { outline: none; border-color: var(--accent); }
+.song-title-input:focus, .song-artist-input:focus { outline: none; border-color: var(--accent); }
+.song-artist-input { width: 100%; min-height: 44px; background: none; border: none; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 17px; font-weight: 500; }
+input[list]::-webkit-calendar-picker-indicator { display: none !important; }
+select.pick.artist-pick { width: 100%; margin-top: 12px; }
 .song-meta-fields { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; margin: 14px 0 8px; }
 .field { background: var(--surface); border-radius: var(--r); padding: 8px 4px 4px; min-width: 0; text-align: center; }
 .field > span, .field > label { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); }
@@ -285,8 +288,9 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 #toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
 /* Websuche und Import per Einfuegen */
-.link-row { display: flex; gap: 8px; }
-.modal-box .link-row input { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; }
+.web-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.web-form input { min-width: 0; appearance: none; -webkit-appearance: none; }
+.web-form input:first-child { grid-column: 1 / -1; }
 .modal-box .web-hint { margin: 6px 0 14px; font-size: 14px; }
 .web-search { margin-top: 12px; }
 .paste-clip { width: 100%; margin-bottom: 8px; }
@@ -299,7 +303,10 @@ body[data-view=reviewView] #bottomNav { display: none; }
 .rv-fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin: 12px 0; }
 .rv-fields .field input { font-size: 16px; font-weight: 600; padding: 0 6px; text-overflow: ellipsis; }
 .rv-status { display: flex; gap: 12px; align-items: flex-start; border-radius: var(--r); padding: 12px 14px; background: var(--surface); font-size: 15px; }
+.rv-status { width: 100%; text-align: left; }
+.rv-status > div { flex: 1; min-width: 0; }
 .rv-status .i { color: var(--beta); }
+button.rv-status:active { background: var(--surface-2); }
 .rv-status.ok .i { color: var(--ink-2); }
 .rv-status small { display: block; font-size: 14px; color: var(--ink-2); }
 .rv-hint { margin: 14px 0 6px; font-size: 14px; color: var(--ink-2); }
@@ -623,7 +630,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <main class="view active" id="listView">
   <div class="search">
     <svg class="i"><use href="#i-search"/></svg>
-    <input type="search" id="songSearch" placeholder="Titel oder Textzeile suchen" aria-label="Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
+    <input type="search" id="songSearch" placeholder="Titel, Interpret oder Textzeile" aria-label="Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
     <button class="icon-btn" id="songSearchClear" onclick="clearSongSearch()" aria-label="Suche l&ouml;schen" hidden><svg class="i"><use href="#i-close"/></svg></button>
   </div>
   <div class="list-toolbar" id="listToolbar">
@@ -634,11 +641,13 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div id="songListContainer"></div>
 </main>
 
+<datalist id="artistNames"></datalist>
+
 <!-- VIEW: IMPORT PRUEFEN -->
 <main class="view" id="reviewView">
   <input id="rvTitle" class="song-title-input" placeholder="Songtitel eingeben" aria-label="Songtitel" autocomplete="off">
   <div class="rv-fields">
-    <div class="field"><label for="rvArtist">Interpret</label><input id="rvArtist" autocomplete="off" placeholder="&ndash;"></div>
+    <div class="field"><label for="rvArtist">Interpret</label><input id="rvArtist" list="artistNames" autocomplete="off" autocapitalize="words" placeholder="&ndash;" onchange="this.value = unifyArtist(this.value)"></div>
     <div class="field"><label for="rvKey">Tonart</label><select id="rvKey"></select></div>
     <div class="field"><label for="rvCapo">Kapo</label><input id="rvCapo" type="number" inputmode="numeric" min="0" max="12" placeholder="&ndash;"></div>
   </div>
@@ -654,6 +663,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <!-- VIEW: SONG -->
 <main class="view" id="songView">
   <input id="songTitleInput" class="song-title-input" placeholder="Songtitel" aria-label="Songtitel" autocomplete="off" oninput="onTitleInput(this.value)">
+  <input id="songArtistInput" class="song-artist-input" list="artistNames" placeholder="Interpret" aria-label="Interpret" autocomplete="off" autocapitalize="words" onchange="onArtistChange(this.value)">
   <div class="song-meta-fields">
     <div class="field"><label for="songKeySelect">Tonart</label><select id="songKeySelect" onchange="changeKey(this.value)"></select></div>
     <div class="field" role="group" aria-label="Transponieren"><span>Transponieren</span>
@@ -989,8 +999,9 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div class="modal-overlay" id="importModal">
   <div class="modal-box">
     <h3>Importieren</h3>
-    <form class="link-row" onsubmit="event.preventDefault(); searchWeb(byId('webQuery').value)">
-      <input type="search" id="webQuery" placeholder="Songtitel und Interpret" aria-label="Song im Web suchen" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <form class="web-form" onsubmit="event.preventDefault(); searchWeb(byId('webTitle').value, byId('webArtist').value)">
+      <input type="search" id="webTitle" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <input type="search" id="webArtist" list="artistNames" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search">
       <button class="btn">Suchen</button>
     </form>
     <p class="web-hint">Sucht im Browser nach Chords und Lyrics.</p>
@@ -1483,6 +1494,7 @@ function showSongList() {
 }
 
 function showSong(id) {
+  justImported = null;
   const song = getSong(id);
   if (!song) return;
   if (document.body.dataset.view === 'songView') { flushText(); stopPlayback(); }
@@ -1548,6 +1560,7 @@ function fillPrintSheet() {
   if (song.key) meta.push('Tonart: ' + song.key);
   if (song.bpm) meta.push(song.bpm + ' BPM');
   document.getElementById('printSheet').innerHTML = '<div class="print-head"><h1>' + esc(song.title) + '</h1>' +
+    (song.artist ? '<div class="print-meta">' + esc(song.artist) + '</div>' : '') +
     (meta.length ? '<div class="print-meta">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
     (song.notes ? '<div class="print-notes">' + esc(song.notes) + '</div>' : '') + '</div>' + renderReadonlyChordView(song);
   return true;
@@ -1656,7 +1669,61 @@ function initDarkMode() {
 // ===============================================
 const SORT_KEY = 'chordsheet_sort';
 let songQuery = '';
-let songSort = localStorage.getItem(SORT_KEY) === 'az' ? 'az' : 'new';
+let songSort = ['az', 'artist'].includes(localStorage.getItem(SORT_KEY)) ? localStorage.getItem(SORT_KEY) : 'new';
+let artistFilter = '';   // Schluessel des gewaehlten Interpreten, '-' = ohne Interpret
+let justImported = null; // frisch importierter Song, steht in der Liste oben
+
+// --- Interpreten: gleiche Namen trotz abweichender Schreibweise erkennen ---
+function artistKey(name) {
+  const plain = (name || '').toLowerCase().replace(/\u00df/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&|\+/g, ' und ').replace(/\band\b/g, 'und').replace(/^(.+),\s*(the|die|der|das)$/, '$2 $1').trim();
+  const flat = t => t.replace(/[^\p{L}\p{N}]/gu, '');
+  return flat(plain.replace(/^(the|die|der|das)\s+(?=\S)/, '')) || flat(plain) || plain;
+}
+function knownArtists() {
+  const map = new Map();
+  songs.forEach(s => {
+    if (!s.artist) return;
+    const k = artistKey(s.artist);
+    const e = map.get(k) || { key: k, count: 0, names: {} };
+    e.count++;
+    e.names[s.artist] = (e.names[s.artist] || 0) + 1;
+    map.set(k, e);
+  });
+  return [...map.values()].map(e => ({ key: e.key, count: e.count, name: Object.entries(e.names).sort((a, b) => b[1] - a[1])[0][0] }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+}
+// Bekannter Interpret: vorhandene Schreibweise. Neuer: Leerzeichen und reine Klein-/Grossschreibung glaetten.
+function unifyArtist(raw) {
+  const name = (raw || '').trim().replace(/\s+/g, ' ');
+  if (!name) return '';
+  const known = knownArtists().find(a => a.key === artistKey(name));
+  if (known) return known.name;
+  const shouting = name === name.toUpperCase() && /\s/.test(name) && /\p{L}{3}/u.test(name);
+  if (name !== name.toLowerCase() && !shouting) return name;
+  return name.toLowerCase().replace(/(^|[\s\-/(.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+}
+function refreshArtistNames() {
+  byId('artistNames').innerHTML = knownArtists().map(a => '<option value="' + esc(a.name) + '"></option>').join('');
+}
+function onArtistChange(value) {
+  const song = getSong(currentSongId);
+  if (!song) return;
+  const typed = value.trim().replace(/\s+/g, ' ');
+  if (typed && song.artist && typed !== song.artist && artistKey(typed) === artistKey(song.artist)) {
+    // Nur die Schreibweise korrigiert: fuer alle Songs dieses Interpreten uebernehmen
+    const same = songs.filter(s => s.artist && artistKey(s.artist) === artistKey(typed));
+    same.forEach(s => { s.artist = typed; });
+    if (same.length > 1) toast('Schreibweise f\u00fcr ' + same.length + ' Songs \u00fcbernommen');
+    updateField('artist', typed);
+  } else {
+    const name = unifyArtist(typed);
+    if (name !== (song.artist || '')) updateField('artist', name);
+  }
+  byId('songArtistInput').value = song.artist || '';
+  refreshArtistNames();
+}
+function setArtistFilter(key) { artistFilter = key; renderSongList(); }
 
 function onSongSearch(q) {
   songQuery = q.trim().toLowerCase();
@@ -1672,14 +1739,17 @@ function clearSongSearch() {
 function setSongSort(v) { songSort = v; localStorage.setItem(SORT_KEY, v); renderSongList(); }
 // "Neueste" behaelt die gespeicherte Reihenfolge bei
 function sortSongs(list) {
-  return songSort === 'az' ? [...list].sort((a, b) => a.title.localeCompare(b.title, 'de', { numeric: true, sensitivity: 'base' })) : list;
+  const byTitle = (a, b) => a.title.localeCompare(b.title, 'de', { numeric: true, sensitivity: 'base' });
+  if (songSort === 'artist') return [...list].sort((a, b) => !a.artist - !b.artist || artistKey(a.artist).localeCompare(artistKey(b.artist)) || byTitle(a, b));
+  return songSort === 'az' ? [...list].sort(byTitle) : list;
 }
 
 function renderSongCard(s, metaText, extraClass) {
   const meta = [];
   if (s.bpm) meta.push(s.bpm + ' BPM');
   meta.push(new Date(s.createdAt).toLocaleDateString('de'));
-  const text = typeof metaText === 'string' ? metaText : meta.join(' \u00b7 ');
+  const info = typeof metaText === 'string' ? metaText : meta.join(' \u00b7 ');
+  const text = (extraClass ? [info, s.artist] : [s.artist, info]).filter(Boolean).join(' \u00b7 ');
   return '<div class="song-card' + (extraClass || '') + '" onclick="showSong(\''+s.id+'\')">' +
     '<span class="key-tile" style="' + chordBg(s.key) + '">' + esc(s.key || '\u266a') + '</span>' +
     '<div class="info"><div class="song-title">'+esc(s.title)+'</div>' +
@@ -1693,7 +1763,8 @@ function renderSongCard(s, metaText, extraClass) {
 function searchSongs(q) {
   return songs.map(s => {
     const line = (s.sections || []).flatMap(sec => sec.lines).find(l => (l.text || '').toLowerCase().includes(q));
-    const inTitle = s.title.toLowerCase().includes(q);
+    const head = (s.title + ' ' + (s.artist || '')).toLowerCase();
+    const inTitle = q.split(/\s+/).every(w => head.includes(w));
     const inNotes = (s.notes || '').toLowerCase().includes(q);
     if (!line && !inTitle && !inNotes) return null;
     return { s, rank: inTitle ? 0 : 1, hint: inTitle ? null : line ? '\u201e' + line.text.trim() + '\u201c' : s.notes };
@@ -1707,7 +1778,7 @@ function renderSongList() {
     const hits = searchSongs(songQuery);
     c.innerHTML = (hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
       : '<div class="empty-state">Kein gespeicherter Song passt zu dieser Suche.</div>') +
-      '<button class="row-btn web-search" onclick="searchWeb(byId(\'songSearch\').value)">' + ic('search') + '<span>Chords im Web suchen<small>' + esc(songQuery) + '</small></span></button>';
+      '<button class="row-btn web-search" onclick="openWebSearch(byId(\'songSearch\').value)">' + ic('search') + '<span>Chords im Web suchen<small>' + esc(songQuery) + '</small></span></button>';
     return;
   }
   if (!songs.length && !folders.length) {
@@ -1718,12 +1789,23 @@ function renderSongList() {
   let html = '';
 
   const last = getSong(localStorage.getItem(LAST_SONG_KEY));
-  if (last) html += renderSongCard(last, 'Zuletzt ge\u00f6ffnet', ' resume');
+  const artists = knownArtists();
+  const without = songs.filter(s => !s.artist).length;
+  if (artistFilter && !(artistFilter === '-' ? without : artists.some(a => a.key === artistFilter))) artistFilter = '';
+  const shown = !artistFilter ? songs : songs.filter(s => artistFilter === '-' ? !s.artist : s.artist && artistKey(s.artist) === artistFilter);
+  if (last && !artistFilter) html += renderSongCard(last, last.id === justImported ? 'Gerade importiert' : 'Zuletzt ge\u00f6ffnet', ' resume');
+  if (artists.length) {
+    const opt = (v, label) => '<option value="' + esc(v) + '"' + (v === artistFilter ? ' selected' : '') + '>' + esc(label) + '</option>';
+    html += '<select class="pick artist-pick" aria-label="Songs nach Interpret" onchange="setArtistFilter(this.value)">' + opt('', 'Alle Interpreten') +
+      artists.map(a => opt(a.key, a.name + ' (' + a.count + ')')).join('') + (without ? opt('-', 'Ohne Interpret (' + without + ')') : '') + '</select>';
+  }
 
-  html += '<div class="list-head"><h2>' + songs.length + (songs.length === 1 ? ' Song' : ' Songs') + '</h2>' +
+  html += '<div class="list-head"><h2>' + shown.length + (shown.length === 1 ? ' Song' : ' Songs') + '</h2>' +
     '<select aria-label="Sortierung" onchange="setSongSort(this.value)">' +
     '<option value="new"' + (songSort === 'new' ? ' selected' : '') + '>Neueste zuerst</option>' +
-    '<option value="az"' + (songSort === 'az' ? ' selected' : '') + '>A bis Z</option></select></div>';
+    '<option value="az"' + (songSort === 'az' ? ' selected' : '') + '>Titel A bis Z</option>' +
+    '<option value="artist"' + (songSort === 'artist' ? ' selected' : '') + '>Interpret A bis Z</option></select></div>';
+  if (artistFilter) { c.innerHTML = html + sortSongs(shown).map(s => renderSongCard(s)).join(''); return; }
 
   // Render folders
   folders.forEach(f => {
@@ -1837,6 +1919,8 @@ function renderSongMeta() {
   if (!song) return;
   if (!song.notes) song.notes = '';
   document.getElementById('songTitleInput').value = song.title;
+  byId('songArtistInput').value = song.artist || '';
+  refreshArtistNames();
   const keys = song.key && !ALL_KEYS.includes(song.key) ? [song.key, ...ALL_KEYS] : ALL_KEYS;
   const keySel = document.getElementById('songKeySelect');
   keySel.innerHTML = keys.map(k => '<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');
@@ -1851,7 +1935,7 @@ function renderSongMeta() {
 function updateField(f, v) {
   const song = getSong(currentSongId);
   if (!song) return;
-  const labels = { title: 'Titel', key: 'Tonart', bpm: 'BPM', notes: 'Notizen' };
+  const labels = { title: 'Titel', artist: 'Interpret', key: 'Tonart', bpm: 'BPM', notes: 'Notizen' };
   song[f] = v;
   if (f === 'title') {
     document.getElementById('headerTitle').textContent = v;
@@ -2625,25 +2709,39 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { document.getElementById('importModal').classList.add('visible'); }
+function showImportModal() { byId('webTitle').value = byId('webArtist').value = ''; refreshArtistNames(); document.getElementById('importModal').classList.add('visible'); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
-function searchWeb(query) {
-  const q = query.trim();
-  if (!q) { toast('Bitte einen Songtitel eingeben'); return; }
+function searchWeb(title, artist) {
+  const t = title.trim(), a = unifyArtist(artist);
+  if (!t && !a) { toast('Bitte einen Songtitel eingeben'); return; }
   // Nicht Google: iOS uebergibt google.com-Links an die Google-App, falls installiert
-  window.open('https://duckduckgo.com/?q=' + encodeURIComponent(q + ' chords lyrics'), '_blank', 'noopener');
+  window.open('https://duckduckgo.com/?q=' + encodeURIComponent([t, a, 'chords lyrics'].filter(Boolean).join(' ')), '_blank', 'noopener');
   showPasteModal();
-  webTitle = q;
+  webSong = { title: t && t[0].toUpperCase() + t.slice(1), artist: a };
   byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
 }
-let webTitle = ''; // Suchbegriff als Titelvorschlag
+// Aus der Songsuche: Eingabe auf Titel und Interpret verteilen, soweit erkennbar
+function openWebSearch(query) {
+  let title = query.trim(), artist = '';
+  const dash = title.match(/^(.+?)\s+[-\u2013]\s+(.+)$/);
+  const known = knownArtists().find(a => a.name.length > 2 && title.toLowerCase().includes(a.name.toLowerCase()));
+  if (known) {
+    const i = title.toLowerCase().indexOf(known.name.toLowerCase());
+    artist = known.name;
+    title = (title.slice(0, i) + ' ' + title.slice(i + known.name.length)).replace(/\s+/g, ' ').replace(/^[\s\-\u2013]+|[\s\-\u2013]+$/g, '');
+  } else if (dash) { title = dash[1]; artist = dash[2]; }
+  showImportModal();
+  byId('webTitle').value = title;
+  byId('webArtist').value = artist;
+}
+let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
 let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
 function showPasteModal() {
   closeImportModal();
   pasteMeta = {};
-  webTitle = '';
+  webSong = {};
   byId('pasteHint').textContent = 'Vor dem Speichern siehst du das Ergebnis und kannst es bearbeiten.';
   document.getElementById('pasteModal').classList.add('visible');
   document.getElementById('pasteTextarea').value = '';
@@ -2662,7 +2760,7 @@ function reviewPasted() {
   const text = document.getElementById('pasteTextarea').value;
   if (!text.trim()) { toast('Noch kein Text eingef\u00fcgt'); return; }
   closePasteModal();
-  openReview(text, pasteMeta, webTitle);
+  openReview(text, pasteMeta, webSong);
 }
 
 function importTxtFile(event) {
@@ -2671,7 +2769,7 @@ function importTxtFile(event) {
   const reader = new FileReader();
   reader.onload = (e) => {
     closeImportModal();
-    openReview(e.target.result, {}, file.name.replace(/\.[^.]+$/, ''));
+    openReview(e.target.result, {}, { title: file.name.replace(/\.[^.]+$/, '') });
   };
   reader.readAsText(file);
   event.target.value = '';
@@ -2682,12 +2780,13 @@ function importTxtFile(event) {
 // doubt = Grund, warum die Stelle geprueft werden sollte
 let rv = null;
 
-function openReview(raw, meta, fallbackTitle) {
+function openReview(raw, meta, suggested) {
   const src = cleanChordSource(raw);
-  const pick = k => (meta && meta[k]) || src[k] || '';
+  const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
   rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key') };
-  document.getElementById('rvTitle').value = pick('title') || fallbackTitle || '';
-  document.getElementById('rvArtist').value = pick('artist');
+  document.getElementById('rvTitle').value = pick('title');
+  document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
+  refreshArtistNames();
   document.getElementById('rvCapo').value = pick('capo') || '';
   const key = pick('key') || 'C';
   const keys = ALL_KEYS.includes(key) ? ALL_KEYS : [key, ...ALL_KEYS];
@@ -2740,8 +2839,8 @@ function renderReview() {
     chords ? chords + (chords === 1 ? ' Akkord' : ' Akkorde') : 'Keine Akkorde erkannt',
     !rv.keyKnown && 'Tonart nicht angegeben, bitte pr\u00fcfen',
     rv.tabLines && rv.tabLines + ' Tabulatur-Zeilen weggelassen'].filter(Boolean).join(' \u00b7 ');
-  document.getElementById('rvStatus').innerHTML = '<div class="rv-status' + (open.length ? '' : ' ok') + '">' + ic(open.length ? 'info' : 'check') +
-    '<div><b>' + (open.length ? (open.length === 1 ? '1 Stelle' : open.length + ' Stellen') + ' bitte pr\u00fcfen' : 'Keine offenen Stellen') + '</b><small>' + esc(facts) + '</small></div></div>';
+  document.getElementById('rvStatus').innerHTML = (open.length ? '<button class="rv-status" onclick="reviewNextDoubt()">' : '<div class="rv-status ok">') + ic(open.length ? 'info' : 'check') +
+    '<div><b>' + (open.length ? (open.length === 1 ? '1 Stelle' : open.length + ' Stellen') + ' bitte pr\u00fcfen' : 'Keine offenen Stellen') + '</b><small>' + esc(facts) + '</small></div>' + (open.length ? ic('down') + '</button>' : '</div>');
   document.getElementById('rvNext').hidden = !open.length;
   document.getElementById('rvList').innerHTML = rv.items.map(renderReviewItem).join('') +
     '<div class="rv-acts"><button class="btn quiet" onclick="addReviewLine()">' + ic('plus') + 'Zeile anf\u00fcgen</button></div>';
@@ -2827,7 +2926,7 @@ function reviewNextDoubt() {
 
 function reviewMeta() {
   const val = id => document.getElementById(id).value.trim();
-  return { title: val('rvTitle'), artist: val('rvArtist'), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0 };
+  return { title: val('rvTitle'), artist: unifyArtist(val('rvArtist')), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0 };
 }
 // Zurueck zum Textfeld, mit allen bisherigen Aenderungen
 function reviewToText() {
@@ -3074,13 +3173,20 @@ function sectionsFromItems(items) {
 }
 
 function createImportedSong(meta, sections) {
-  const notes = [meta.artist, meta.capo && 'Kapo ' + meta.capo].filter(Boolean).join('\n');
-  const song = { id: uid(), title: meta.title || 'Importierter Song', key: meta.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
+  const notes = meta.capo ? 'Kapo ' + meta.capo : '';
+  const song = { id: uid(), title: meta.title || 'Importierter Song', artist: meta.artist || '', key: meta.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
   addHistory(song, 'Importiert', '');
   songs.unshift(song);
   saveSongs();
   currentTab = sections.some(sec => sec.lines.some(l => l.chords.length)) ? 'chords' : 'text';
-  showSong(song.id);
+  // Zurueck zur Uebersicht: Suche und Filter aufheben, neuer Song steht oben
+  rememberSong(song.id);
+  justImported = song.id;
+  artistFilter = '';
+  byId('songSearch').value = '';
+  onSongSearch('');
+  listScrollY = 0;
+  showSongList();
   toast('Song gespeichert');
 }
 
@@ -4398,7 +4504,7 @@ function updateTempoUi() {
     '<button type="button" class="' + (k === t.every ? 'active' : '') + '" aria-pressed="' + (k === t.every) + '" onclick="setTempo({ every: \'' + k + '\' }, true)">' + label + '</button>').join('');
   byId('cpTempoRows').hidden = !cpAuto;
   byId('cpAutoToggle').checked = cpAuto;
-  if (song) byId('playScreenSub').textContent = [song.key, song.bpm ? song.bpm + ' BPM' : '', song.notes].filter(Boolean).join(' \u00b7 ');
+  if (song) byId('playScreenSub').textContent = [song.artist, song.key, song.bpm ? song.bpm + ' BPM' : '', song.notes].filter(Boolean).join(' \u00b7 ');
 }
 
 function toggleCpPanel() {
@@ -5117,7 +5223,7 @@ function stopJamAudio() {
 // --- Jam Song Overlay ---
 function openJamSongPicker() {
   const list = document.getElementById('jamSongList');
-  list.innerHTML = songs.map(s => '<button class="row-btn" onclick="selectJamSong(\''+s.id+'\')">' + ic('songs') + '<span>' + esc(s.title) + '</span></button>').join('') ||
+  list.innerHTML = songs.map(s => '<button class="row-btn" onclick="selectJamSong(\''+s.id+'\')">' + ic('songs') + '<span>' + esc(s.title) + (s.artist ? '<small>' + esc(s.artist) + '</small>' : '') + '</span></button>').join('') ||
     '<p>Noch keine Songs vorhanden.</p>';
   document.getElementById('jamSongPickerModal').classList.add('visible');
 }
