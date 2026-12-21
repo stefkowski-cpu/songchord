@@ -1,3 +1,9 @@
 .claude/
 *.code-workspace
 context.md
+
+# Private NAS configuration / database files
+config.local.json
+*.sqlite3
+*.sqlite3-*
+__pycache__/

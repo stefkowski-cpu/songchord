@@ -1,0 +1,9 @@
+{
+  "bind": "127.0.0.1",
+  "port": 8766,
+  "token": "",
+  "allowed_origins": ["https://stefkowski-cpu.github.io", "https://songchord.example"],
+  "database": "/volume1/songchord-data/songchord.sqlite3",
+  "openai_api_key": "",
+  "openai_model": "gpt-5.4-mini"
+}

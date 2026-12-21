@@ -1,0 +1,238 @@
+/* SongChord NAS: offline-first, shared collection, optimistic concurrency. */
+(function (root) {
+  'use strict';
+  const CONFIG = 'songchord_nas_config_v1', BASE = 'songchord_nas_baseline_v1';
+  const canonical = value => value === null || typeof value !== 'object' ? JSON.stringify(value) :
+    Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']' :
+      '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+  const mapOf = arr => new Map(arr.map(item => [item.id, item]));
+  async function fingerprints(items) {
+    const pairs = await Promise.all(items.map(async item => {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical(item)));
+      return [item.id, Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')];
+    }));
+    return Object.fromEntries(pairs);
+  }
+  async function hashes(book) {
+    return {songs: await fingerprints(book.songs), folders: await fingerprints(book.folders)};
+  }
+  const getHash = (obj, id) => Object.prototype.hasOwnProperty.call(obj || {}, id) ? obj[id] : undefined;
+  function mergeItems(local, remote, base, lh, rh, freshId, label) {
+    const lm = mapOf(local), rm = mapOf(remote), result = [], copies = new Map();
+    let conflicts = 0;
+    for (const id of new Set([...rm.keys(), ...lm.keys()])) {
+      const l = lm.get(id), r = rm.get(id), old = getHash(base, id);
+      const left = getHash(lh, id), right = getHash(rh, id);
+      if (left === right) { if (l) result.push(l); }
+      else if (left === old) { if (r) result.push(r); }
+      else if (right === old) { if (l) result.push(l); }
+      else {
+        conflicts++;
+        if (r) result.push(r);
+        if (l) {
+          const copy = JSON.parse(JSON.stringify(l));
+          copy.id = freshId(); copy[label] = (copy[label] || 'Unbenannt') + ' (Sync-Konflikt)';
+          copies.set(id, copy.id); result.push(copy);
+        }
+      }
+    }
+    return {result, copies, conflicts};
+  }
+  async function mergeBooks(local, remote, base, freshId) {
+    const lh = await hashes(local), rh = await hashes(remote);
+    const folders = mergeItems(local.folders, remote.folders, base.folders, lh.folders, rh.folders, freshId, 'name');
+    const songResult = mergeItems(local.songs, remote.songs, base.songs, lh.songs, rh.songs, freshId, 'title');
+    // Keep references valid; ambiguous folder edits preserve both folder versions.
+    const valid = new Set(folders.result.map(f => f.id));
+    const merged = songResult.result.map(s => {
+      if (s.folderId && !valid.has(s.folderId)) return Object.assign({}, s, {folderId: null});
+      return s;
+    });
+    merged.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || a.id.localeCompare(b.id));
+    return {book: {songs: merged, folders: folders.result}, remoteHashes: rh, conflicts: folders.conflicts + songResult.conflicts};
+  }
+  function countPending(current, base) {
+    return ['songs', 'folders'].reduce((n, k) => n + [...new Set([...Object.keys(current[k]), ...Object.keys(base[k] || {})])]
+      .filter(id => getHash(current[k], id) !== getHash(base[k], id)).length, 0);
+  }
+  const core = {canonical, hashes, mergeBooks, countPending};
+  if (typeof module !== 'undefined') { module.exports = core; return; }
+  let cfg = {}, baseline = {}, busy = false, importBusy = false, timer, statusTimer, initialized = false;
+  let state = 'not-configured', detail = '', statusSeq = 0;
+  const el = id => document.getElementById(id);
+  const localBook = () => ({songs: JSON.parse(localStorage.getItem('chordsheet_songs') || '[]'), folders: JSON.parse(localStorage.getItem('chordsheet_folders') || '[]')});
+  const ready = () => !!(cfg.url && cfg.token);
+  const safeView = () => ['listView', 'prefsSheet'].includes(document.body.dataset.view || 'listView') && !document.querySelector('.modal-overlay.visible');
+  function read(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; } }
+  function baseURL(value) {
+    if (!value.trim()) throw new Error('Bitte die HTTPS-Adresse der NAS eintragen.');
+    const u = new URL(value.trim(), location.href);
+    if (u.hostname.endsWith('.github.io')) throw new Error('Bitte die NAS-Adresse, nicht GitHub Pages, eintragen.');
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost','127.0.0.1'].includes(u.hostname))) throw new Error('Bitte eine vertrauenswürdige HTTPS-Adresse der NAS eintragen.');
+    if (u.username || u.password || u.search || u.hash) throw new Error('Bitte die reine SongChord-Adresse eintragen.');
+    return u.href.replace(/\/+$/, '') + '/';
+  }
+  function setStatus(s, message) { state = s; detail = message || ''; refreshStatus(); }
+  async function refreshStatus() {
+    const seq = ++statusSeq;
+    let pending = 0;
+    try { pending = await countPending(await hashes(localBook()), baseline.hashes || {}); } catch (_) {}
+    if (seq !== statusSeq) return;
+    const label = pending ? pending + ' lokale Änderung' + (pending === 1 ? '' : 'en') + ' offen. ' : '';
+    let msg = '';
+    if (!crypto.subtle) msg = 'NAS-Abgleich erfordert eine vertrauenswürdige HTTPS-Verbindung.';
+    else if (!ready()) msg = 'NAS noch nicht verbunden. Abruf und Synchronisation nur im H15-WLAN.';
+    else if (busy) msg = 'NAS wird synchronisiert …';
+    else if (state === 'online') msg = label + (pending ? 'Lokal gespeichert.' : 'Mit NAS synchronisiert.');
+    else if (state === 'error') msg = label + detail;
+    else msg = label + 'Nur im H15-WLAN möglich. Lokal gespeichert; NAS derzeit nicht erreichbar.';
+    ['nasStatus', 'nasPrefsStatus'].forEach(id => { if (el(id)) el(id).textContent = msg; });
+    if (el('nasLastSync')) el('nasLastSync').textContent = baseline.at ? 'Letzter Abgleich: ' + new Date(baseline.at).toLocaleString('de-DE') : 'Noch kein erfolgreicher Abgleich';
+    ['nasSyncBtn','nasPrefsSyncBtn'].forEach(id => {
+      const b = el(id); if (!b) return; b.disabled = busy || importBusy;
+      b.textContent = !ready() ? 'NAS einrichten' : busy ? 'Synchronisiere …' : pending ? 'Jetzt synchronisieren (' + pending + ')' : 'Jetzt synchronisieren';
+    });
+    if (el('nasUrlImportBtn')) { el('nasUrlImportBtn').disabled = importBusy || !ready(); }
+    if (el('nasUrlHint') && !importBusy) el('nasUrlHint').textContent = ready() ?
+      'Nur im H15-WLAN. Die Website wird über die NAS abgerufen.' : 'Zuerst NAS in den Einstellungen verbinden. Manueller Import bleibt verfügbar.';
+    if (el('nasSaveConfig')) el('nasSaveConfig').disabled = busy || importBusy;
+  }
+  async function request(path, payload, timeout) {
+    if (!ready()) throw new Error('NAS noch nicht eingerichtet.');
+    const controller = new AbortController(), handle = setTimeout(() => controller.abort(), timeout || 10000);
+    try {
+      const res = await fetch(new URL('api/' + path, cfg.url), {
+        method: payload === undefined ? 'GET' : 'POST',
+        headers: Object.assign({Authorization: 'Bearer ' + cfg.token, Accept:'application/json'}, payload === undefined ? {} : {'Content-Type':'application/json'}),
+        body: payload === undefined ? undefined : JSON.stringify(payload),
+        cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal
+      });
+      if (res.status === 401 || res.status === 403) throw new Error('NAS-Zugriff verweigert. Verbindungscode / Freigabe prüfen.');
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        const error = new Error(data && data.error || 'NAS-Fehler (' + res.status + ')'); error.code = res.status; throw error;
+      }
+      if (!data) throw new Error('NAS lieferte keine gültigen Daten.');
+      return data;
+    } catch (e) {
+      if (e.name === 'AbortError' || e instanceof TypeError) { const err = new Error('NAS nicht erreichbar. Bitte mit dem H15-WLAN verbinden.'); err.offline = true; throw err; }
+      throw e;
+    } finally { clearTimeout(handle); }
+  }
+  function persist(book, nextBase) {
+    const keys = ['chordsheet_songs','chordsheet_folders',BASE];
+    const old = keys.map(k => localStorage.getItem(k));
+    try {
+      localStorage.setItem(keys[0], JSON.stringify(book.songs)); localStorage.setItem(keys[1], JSON.stringify(book.folders));
+      localStorage.setItem(BASE, JSON.stringify(nextBase));
+    } catch (e) {
+      keys.forEach((key, i) => { try { if (old[i] === null) localStorage.removeItem(key); else localStorage.setItem(key, old[i]); } catch (_) {} });
+      throw new Error('Lokaler Speicher voll. NAS-Abgleich angehalten; bitte zuerst ein Backup erstellen.');
+    }
+    baseline = nextBase;
+    // Only called in a safe view; no in-progress lyric/chord editor is overwritten.
+    const changed = canonical({songs, folders}) !== canonical(book);
+    songs = book.songs; folders = book.folders;
+    if (currentSongId && !getSong(currentSongId)) currentSongId = null;
+    if (changed) renderSongList();
+  }
+  async function synchronize(manual) {
+    if (busy || importBusy || !ready() || !safeView() || !crypto.subtle) return;
+    busy = true; setStatus('syncing');
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const remote = await request('library');
+        if (!Array.isArray(remote.songs) || !Array.isArray(remote.folders) || !remote.serverId || !Number.isInteger(remote.version)) throw new Error('NAS-Bibliothek hat ein unbekanntes Format.');
+        if (baseline.serverId && baseline.serverId !== remote.serverId) throw new Error('NAS-Bibliothek wurde ersetzt. Verbindung in den Einstellungen neu bestätigen.');
+        if (!safeView()) return;
+        const local = localBook(), before = canonical(local), beforeBase = localStorage.getItem(BASE);
+        const merged = await mergeBooks(local, remote, baseline.hashes || {}, uid);
+        const finalHashes = await hashes(merged.book);
+        if (!safeView() || canonical(localBook()) !== before || localStorage.getItem(BASE) !== beforeBase) { schedule(800); return; }
+        // Persist merged data first, together with the remote base. A failed PUT
+        // is then retried without losing local edits or creating conflict copies again.
+        const oldAt = baseline.at;
+        persist(merged.book, {serverId:remote.serverId, hashes:merged.remoteHashes, at:oldAt});
+        if (merged.conflicts) toast(merged.conflicts + ' Sync-Konflikt(e): abweichende Versionen wurden erhalten.');
+        if (canonical(merged.book) !== canonical({songs:remote.songs, folders:remote.folders})) {
+          try { await request('library', Object.assign({serverId:remote.serverId, version:remote.version}, merged.book)); }
+          catch (e) { if (e.code === 409) { if (safeView()) continue; schedule(800); return; } throw e; }
+        }
+        const nextBase = {serverId:remote.serverId, hashes:finalHashes, at:new Date().toISOString()};
+        localStorage.setItem(BASE, JSON.stringify(nextBase)); baseline = nextBase;
+        setStatus('online');
+        if (manual) toast('NAS-Abgleich abgeschlossen. Neue Änderungen werden erneut abgeglichen.');
+        return;
+      }
+      throw new Error('Gleichzeitige Änderungen. Bitte erneut synchronisieren.');
+    } catch (e) {
+      setStatus(e.offline ? 'offline' : 'error', e.message);
+      if (manual) toast(e.message);
+    } finally { busy = false; if (state === 'syncing') state = 'offline'; refreshStatus(); }
+  }
+  function schedule(delay) {
+    clearTimeout(timer);
+    if (!ready()) return;
+    timer = setTimeout(() => synchronize(false), delay === undefined ? 1000 : delay);
+  }
+  function changed() {
+    if (!initialized) return;
+    clearTimeout(statusTimer); statusTimer = setTimeout(refreshStatus, 200);
+    schedule(1200);
+  }
+  function openSettings() {
+    el('nasAddress').value = cfg.url || (location.hostname.endsWith('.github.io') ? '' : new URL('./', location.href).href);
+    el('nasToken').value = cfg.token || '';
+    refreshStatus();
+  }
+  function saveSettings() {
+    if (busy || importBusy) return;
+    try {
+      const url = baseURL(el('nasAddress').value), token = el('nasToken').value.trim();
+      if (token.length < 24) throw new Error('Bitte den NAS-Verbindungscode (mind. 24 Zeichen) eingeben.');
+      if (cfg.url !== url || (baseline.serverId && state === 'error' && detail.includes('ersetzt'))) {
+        if (cfg.url && !confirm('NAS-Verbindung wechseln? Lokale Songs bleiben erhalten; die Bibliotheken werden beim nächsten Abgleich zusammengeführt.')) return;
+        localStorage.removeItem(BASE); baseline = {};
+      }
+      cfg = {url,token}; localStorage.setItem(CONFIG, JSON.stringify(cfg));
+      setStatus('offline'); synchronize(true);
+    } catch (e) { toast(e.message); }
+  }
+  function manual() {
+    if (!ready()) { openPrefsSheet(); openSettings(); return; }
+    synchronize(true);
+  }
+  async function importUrl() {
+    if (busy || importBusy || !ready()) { toast('NAS-Verbindung im H15-WLAN erforderlich.'); return; }
+    const input = el('nasImportUrl'); let url;
+    try { url = new URL(input.value.trim()); if (!['http:','https:'].includes(url.protocol)) throw new Error(); }
+    catch (_) { toast('Bitte eine gültige Webseiten-URL eingeben.'); return; }
+    importBusy = true; el('nasUrlHint').textContent = 'Seite wird geladen und ausgewertet …'; el('nasUrlImportBtn').disabled = true;
+    try {
+      const data = await request('import', {url:url.href}, 90000);
+      if (!data.text || typeof data.text !== 'string') throw new Error('Keine importierbaren Inhalte gefunden.');
+      if (!el('importModal').classList.contains('visible')) { toast('Import abgebrochen.'); return; }
+      closeImportModal(); openReview(data.text, {title:data.title || '', artist:data.artist || '', key:data.key || '', capo:data.capo || 0}, {});
+      input.value = '';
+      toast('URL importiert – bitte Akkorde und Text prüfen.');
+    } catch (e) { el('nasUrlHint').textContent = e.message + ' Manueller Import bleibt möglich.'; toast(e.message); }
+    finally { importBusy = false; el('nasUrlImportBtn').disabled = !ready(); }
+  }
+  function init() {
+    if (initialized) return;
+    initialized = true; cfg = read(CONFIG); baseline = read(BASE); openSettings();
+    setStatus(ready() ? 'offline' : 'not-configured');
+    window.addEventListener('online', () => schedule(100));
+    window.addEventListener('offline', () => setStatus('offline'));
+    window.addEventListener('focus', () => schedule(100));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(100); });
+    window.addEventListener('storage', e => {
+      if ([CONFIG,BASE,'chordsheet_songs','chordsheet_folders'].includes(e.key) && safeView() && !busy) {
+        cfg = read(CONFIG); baseline = read(BASE); const book = localBook(); songs = book.songs; folders = book.folders; renderSongList(); refreshStatus();
+      }
+    });
+    setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
+    schedule(300);
+  }
+  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+})(typeof window !== 'undefined' ? window : globalThis);

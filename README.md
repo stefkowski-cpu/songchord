@@ -1,0 +1,57 @@
+# SongChord mega – NAS-Synchronisation & URL-Import
+
+Die eigenständige PWA bleibt auf GitHub Pages erreichbar: https://stefkowski-cpu.github.io/songchord/
+
+## Verhalten
+
+- Songs (einschließlich Bilder, Akkorde, Notizen und Verlauf) werden wie bisher lokal gespeichert. Ordner werden ebenfalls synchronisiert.
+- Zusätzlich kann jedes Gerät eine gemeinsame Bibliothek auf einer **privaten Synology im H15-WLAN** nutzen. Die NAS wird nicht öffentlich freigegeben.
+- Unterwegs funktionieren lokale Songs und manuelle Importe unverändert. Änderungen werden angezeigt und beim nächsten Abgleich übertragen. **Jetzt synchronisieren** startet den Abruf und Upload; beim Öffnen, Zurückkehren in die Übersicht und periodisch im Vordergrund wird ebenfalls abgeglichen.
+- Die NAS-Erreichbarkeit ist das Erkennungskriterium: Browser stellen den WLAN-Namen (SSID) nicht zuverlässig bereit. Die Netzbegrenzung muss durch NAS/Router-Firewall und private DNS-/IP-Konfiguration erfolgen. Ein VPN mit Zugang zur NAS wäre technisch ebenfalls erreichbar; für eine strikte WLAN-Grenze VPN/andere Netze ausschließen.
+- Konflikte werden pro Datensatz ermittelt. Bei zwei abweichenden Bearbeitungen bleibt die NAS-Version und eine lokale Kopie mit „(Sync-Konflikt)“ erhalten. Wenn ein Gerät löscht und das andere gleichzeitig bearbeitet, bleibt die Bearbeitung erhalten (gegebenenfalls als Kopie). Die letzten 20 vorherigen Serverstände liegen zusätzlich in SQLite.
+- Synchronisation läuft nur in der Übersicht/Einstellungen, nicht während einer Songbearbeitung oder bei offenen Dialogen. Der Browser bleibt maßgeblich für noch nicht synchronisierte Bearbeitungen; bei Speichermangel wird der Abgleich angehalten.
+- GitHub Pages und die auf der NAS installierte PWA besitzen getrennte lokale Browser-Speicher. Beide verbinden sich unabhängig per NAS-Adresse und Verbindungscode mit derselben Bibliothek. Der erste Abgleich führt beide Bestände zusammen, statt ein Gerät zu überschreiben. Bei einem frisch verbundenen Gerät ohne Abgleichverlauf können alte, inzwischen gelöschte Songs wieder aufgenommen werden. Vor dem ersten Abgleich empfiehlt sich ein JSON-Backup auf jedem Gerät. Nur eine aktive SongChord-Registerkarte pro Browser-Origin verwenden, insbesondere beim Bearbeiten.
+- Direktimport: öffentliche URL eingeben, NAS ruft abrufbaren HTML-/Textinhalt ab; OpenAI wählt vorhandene Songzeilen aus, statt Lyrics oder Akkorde zu erfinden. Die bestehende Prüfansicht bleibt obligatorisch. URLs mit Zugriffsschutz, ausschließlich dynamisch nachgeladenen Inhalten oder gesperrtem Abruf funktionieren möglicherweise nicht. Kein Umgehen von Zugangssperren. Nur berechtigt nutzbare Inhalte importieren.
+- API-Key ausschließlich auf der NAS. Die App speichert lediglich den davon getrennten NAS-Verbindungscode lokal.
+
+## Synology-Installation (DSM, DS214play)
+
+Benötigt: Python **3.8 oder neuer**, DSM-Reverse-Proxy mit vertrauenswürdigem HTTPS-Zertifikat und eine im eigenen Netz auflösbare NAS-Adresse. Kein Docker, keine pip-Pakete nötig. Die konkrete DSM-/Python-Version und die HTTPS-Erreichbarkeit müssen am Gerät geprüft werden. Der Dienst ist unabhängig von anderen NAS-Projekten.
+
+1. Repository als ZIP herunterladen und entpacken (z.B. nach `/volume1/songchord-app`). Das Verzeichnis muss `index.html`, `songchord-nas.js`, die Icons, `sw.js` und `nas/server.py` enthalten.
+2. Separates, nicht öffentlich freigegebenes Datenverzeichnis anlegen, z.B. `/volume1/songchord-data`. SSH/Terminal zur Einrichtung oder DSM Aufgabenplaner nutzen. `python3 --version` prüfen. Rechte für den ausführenden DSM-Benutzer setzen, möglichst nur dieser Benutzer.
+3. `nas/config.example.json` in das private Datenverzeichnis als `config.local.json` kopieren. Einen zufälligen, separaten NAS-Verbindungscode erzeugen:
+
+   ```sh
+   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   Dort Token, tatsächliche HTTPS-Origin (ohne abschließenden Schrägstrich und ohne Pfad) und Datenbankpfad eintragen. Der OpenAI-Key kann zunächst leer bleiben (Sync funktioniert ohne ihn); später lokal in `openai_api_key` eintragen. Den Key niemals im GitHub-Repository, Chat oder Frontend hinterlegen. Modell ist konfigurierbar; Standard `gpt-5.4-mini`. Eingaben zur KI werden an den OpenAI-Dienst übertragen, `store: false` gesetzt. API-Nutzung wird getrennt von ChatGPT Plus abgerechnet. Bei Bedarf Projektbudget/Alerts und API-Nutzungslimits einrichten.
+4. Rechte der Konfigurationsdatei einschränken und Dienst zum Test im Terminal starten:
+
+   ```sh
+   chmod 600 /volume1/songchord-data/config.local.json
+   python3 /volume1/songchord-app/nas/server.py --config /volume1/songchord-data/config.local.json
+   ```
+
+   Der Dienst hört standardmäßig nur auf `127.0.0.1:8766`. Er liefert ausschließlich die bekannten PWA-Dateien und die authentisierten API-Endpunkte aus. Keine Konfiguration oder Datenbank wird per HTTP veröffentlicht.
+5. DSM Reverse Proxy einrichten: z.B. `https://songchord.<deine-private-domain>` Port 443 → `http://127.0.0.1:8766`. Die HTTPS-Adresse muss im H15-WLAN auf die private NAS-IP auflösen und auf allen Geräten ein gültiges, vertrauenswürdiges Zertifikat haben. Keine Router-Portfreigaben, keine öffentliche Reverse-Proxy-Freigabe; Firewall nur für das H15-Netz (Gastnetz/VPN ausschließen, wenn Zugriff strikt WLAN-gebunden sein soll). Origin der privaten NAS und `https://stefkowski-cpu.github.io` in `allowed_origins` eintragen. NAS-Dienst anschließend über den DSM-Aufgabenplaner als Startaufgabe mit geeignetem nicht privilegiertem Benutzer starten. Falls Python nicht im Aufgabenplaner-PATH liegt, vollständigen Pfad einsetzen. Neustart nach Konfigurationsänderungen.
+6. Im Browser die NAS-PWA unter `https://songchord.<deine-private-domain>/songchord/` aufrufen. Unter Einstellungen -> NAS-Synchronisation Adresse (einschließlich `/songchord/`) und den NAS-Verbindungscode eintragen. Das gleiche auf der GitHub-PWA und jedem weiteren Gerät wiederholen. **Jetzt synchronisieren** betätigen. Der OpenAI-Key gehört NICHT in das Verbindungsfeld.
+7. Test: Song und Bild auf Gerät A speichern; Gerät B abgleichen; WLAN ausschalten und Song lokal bearbeiten, WLAN wieder einschalten und abgleichen. Für URL-Import unter „Import“ im URL-Feld eine öffentliche Songseite eingeben.
+
+### Browser und HTTPS
+
+Die GitHub-PWA läuft über HTTPS. Ein direkter Aufruf einer unverschlüsselten NAS-API aus der GitHub-PWA kann durch Browser blockiert werden. Deshalb ist ein vertrauenswürdiger privater HTTPS-Endpunkt vorgesehen. Je nach Browser-/iOS-Version kann eine Freigabe für lokales Netzwerk erforderlich sein; manche Browser können Cross-Origin-Zugriffe auf private Netzwerke weiter einschränken. Dann bleibt der NAS-Zugang über dieselbe private HTTPS-Adresse im WLAN und der lokale GitHub-Zugang erhalten; keine Browser-Sicherheitsregeln deaktivieren. Die praktische Freigabe muss auf den tatsächlichen Geräten getestet werden.
+
+### Datensicherung
+
+SQLite-Datenbank im separaten Datenverzeichnis sichern (bei laufendem Prozess SQLite-Backup-API bzw. DSM-Aufgabe mit konsistentem Snapshot nutzen; nicht nur die Hauptdatei kopieren, wenn WAL aktiv ist). Vorhandene JSON-Exportfunktion zusätzlich nutzen. Konfigurationsdatei enthält Geheimnisse und muss gesondert geschützt werden. Die SQLite-Historie ist kein Ersatz für ein externes Backup.
+
+## Entwicklung / Tests
+
+```sh
+node tests/sync.test.js
+python3 -m unittest discover -s tests -v
+```
+
+Webseite und API können lokal unter `http://127.0.0.1:8766/songchord/` getestet werden; hierfür zusätzlich Origin `http://127.0.0.1:8766` freigeben. Loopback ist die einzige akzeptierte HTTP-Ausnahme. Ein echter OpenAI-Aufruf setzt einen konfigurierten Key voraus.

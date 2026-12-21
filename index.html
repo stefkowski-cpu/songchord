@@ -588,6 +588,18 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   .play-chord-line { break-inside: avoid; }
   .play-badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* NAS integration */
+.nas-panel { display:flex; align-items:center; gap:10px; justify-content:space-between; margin:9px 0 14px; padding:11px 12px; border:1px solid var(--border, #505169); border-radius:12px; font-size:13px; }
+.nas-panel strong { font-size:13px; }
+.nas-panel p { margin:4px 0 0; line-height:1.35; color:var(--ink-2, inherit); }
+.nas-panel .btn { flex:none; white-space:normal; max-width:48%; padding:8px 10px; font-size:13px; }
+.nas-settings, .nas-import { display:grid; gap:8px; }
+.nas-settings { padding:12px; }
+.nas-import { margin:12px 0; padding:10px 0; border-top:1px solid var(--border, #505169); border-bottom:1px solid var(--border, #505169); }
+.nas-settings label, .nas-import label { font-size:13px; font-weight:600; }
+.nas-settings input, .nas-import input { width:100%; min-width:0; padding:10px; font:inherit; border:1px solid var(--border, #505169); border-radius:8px; color:inherit; background:transparent; }
+.nas-settings small, .nas-import p { line-height:1.4; }
 </style>
 </head>
 <body data-view="listView">
@@ -648,6 +660,10 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="btn" onclick="createNewSong()"><svg class="i"><use href="#i-plus"/></svg>Neuer Song</button>
     <button class="btn quiet" onclick="showImportModal()">Import</button>
     <button class="btn quiet" onclick="createFolder()">Ordner</button>
+  </div>
+  <div class="nas-panel" aria-label="NAS-Synchronisation">
+    <div><strong>NAS · H15-WLAN</strong><p id="nasStatus" role="status" aria-live="polite">NAS wird geprüft …</p></div>
+    <button class="btn quiet" type="button" id="nasSyncBtn" onclick="SongChordNAS.manual()">Jetzt synchronisieren</button>
   </div>
   <div id="songListContainer"></div>
 </main>
@@ -947,6 +963,17 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="row-btn" onclick="exportAllSongs()"><svg class="i"><use href="#i-export"/></svg><span>Backup speichern<small>Alle Songs in einer Datei sichern</small></span></button>
     <button class="row-btn" onclick="showImportModal()"><svg class="i"><use href="#i-import"/></svg><span>Importieren<small>Text, Song-Datei oder Backup laden</small></span></button>
   </div>
+  <h2 class="prefs-section-title">NAS-Synchronisation</h2>
+  <div class="prefs-card nas-settings">
+    <p id="nasPrefsStatus" role="status"></p><small id="nasLastSync"></small>
+    <label for="nasAddress">SongChord-Adresse der Synology (HTTPS)</label>
+    <input id="nasAddress" type="url" autocomplete="off" placeholder="https://songchord.example/songchord/">
+    <label for="nasToken">NAS-Verbindungscode (nicht OpenAI-Key)</label>
+    <input id="nasToken" type="password" autocomplete="off" placeholder="Verbindungscode">
+    <button class="btn" type="button" id="nasSaveConfig" onclick="SongChordNAS.saveSettings()">Verbindung speichern &amp; abgleichen</button>
+    <button class="btn quiet" type="button" id="nasPrefsSyncBtn" onclick="SongChordNAS.manual()">Jetzt synchronisieren</button>
+    <small>NAS-Abruf und -Speicherung nur im H15-WLAN. Songs bleiben lokal verfügbar.</small>
+  </div>
   <h2 class="prefs-section-title">Akkord-Farben</h2>
   <div class="prefs-card">
     <div id="colorRowsContainer"></div>
@@ -955,7 +982,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
     <p>songchord mega &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
-    <p>Alle importierten Inhalte verbleiben ausschlie&szlig;lich lokal auf deinem Ger&auml;t. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
+    <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
 </main>
@@ -1020,6 +1047,12 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       <button class="btn">Suchen</button>
     </form>
     <p class="web-hint">Sucht im Browser nach Chords und Lyrics.</p>
+    <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
+      <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
+      <input type="url" id="nasImportUrl" placeholder="https://…" aria-label="URL mit Lyrics und Akkorden" autocomplete="off" required>
+      <button class="btn" id="nasUrlImportBtn" type="submit" disabled>URL importieren</button>
+      <p class="web-hint" id="nasUrlHint" role="status">Nur im H15-WLAN verfügbar.</p>
+    </form>
     <div class="import-options">
       <button class="row-btn" onclick="showPasteModal()"><svg class="i"><use href="#i-paste"/></svg><span>Text einf&uuml;gen<small>Kopierte Chords oder Liedtext, wird automatisch bereinigt</small></span></button>
       <label class="row-btn"><svg class="i"><use href="#i-file"/></svg><span>Textdatei (.txt, ChordPro)<small>Liedtext mit oder ohne Akkorde laden</small></span><input type="file" accept=".txt,.cho,.crd,.pro,.chordpro,.chopro,text/plain" onchange="importTxtFile(event)"></label>
@@ -1112,6 +1145,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
+<script src="songchord-nas.js"></script>
 <script>
 // ===============================================
 // DATA
@@ -1138,7 +1172,7 @@ let movingSongId = null;
 function loadFolders() {
   try { folders = JSON.parse(localStorage.getItem(FOLDERS_KEY)) || []; } catch { folders = []; }
 }
-function saveFolders() { localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders)); }
+function saveFolders() { localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders)); if (window.SongChordNAS) SongChordNAS.changed(); }
 function getFolderState() {
   try { return JSON.parse(localStorage.getItem(FOLDER_STATE_KEY)) || {}; } catch { return {}; }
 }
@@ -1309,6 +1343,7 @@ function openPrefsSheet() {
   setView('prefsSheet');
   setHeader('Einstellungen', false);
   setActiveNav('navPrefs');
+  if (window.SongChordNAS) SongChordNAS.openSettings();
 }
 function closePrefsSheet() { showSongList(); }
 function renderColorRows() {
@@ -1477,7 +1512,7 @@ function loadSongs() {
   songs.forEach(s => { if (!s.key) { s.key = 'C'; changed = true; } });
   if (changed) saveSongs();
 }
-function saveSongs() { localStorage.setItem(STORAGE_KEY, JSON.stringify(songs)); }
+function saveSongs() { localStorage.setItem(STORAGE_KEY, JSON.stringify(songs)); if (window.SongChordNAS) SongChordNAS.changed(); }
 function getSong(id) { return songs.find(s => s.id === id); }
 
 // ===============================================
@@ -1540,6 +1575,7 @@ function setView(id) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.body.dataset.view = id;
+  if (window.SongChordNAS) SongChordNAS.viewChanged();
   if (id !== prev) window.scrollTo(0, 0);
 }
 
@@ -5449,6 +5485,7 @@ syncInstrumentSelects();
 renderJamSongCta('Song einblenden');
 renderSongList();
 installSfPreloadTrigger();
+if (window.SongChordNAS) SongChordNAS.init();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
