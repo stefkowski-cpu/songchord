@@ -287,7 +287,36 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 /* Import per Einfuegen */
 .paste-clip { width: 100%; margin-bottom: 8px; }
 #pasteModal textarea { margin-top: 8px; font-family: var(--mono); white-space: pre; overflow: auto; }
-#pasteSummary { margin: 6px 0 0; font-size: 14px; }
+#pasteHint { margin: 8px 0 0; font-size: 14px; }
+
+/* Import pruefen */
+body[data-view=reviewView] #bottomNav { display: none; }
+#reviewView { padding-bottom: 40px; }
+.rv-fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin: 12px 0; }
+.rv-fields .field input { font-size: 16px; font-weight: 600; padding: 0 6px; text-overflow: ellipsis; }
+.rv-status { display: flex; gap: 12px; align-items: flex-start; border-radius: var(--r); padding: 12px 14px; background: var(--surface); font-size: 15px; }
+.rv-status .i { color: var(--beta); }
+.rv-status.ok .i { color: var(--ink-2); }
+.rv-status small { display: block; font-size: 14px; color: var(--ink-2); }
+.rv-hint { margin: 14px 0 6px; font-size: 14px; color: var(--ink-2); }
+#rvList { font-size: 17px; }
+.rv-line { display: block; width: 100%; text-align: left; padding: 2px 8px; margin: 0; border-radius: 10px; cursor: pointer; min-height: 32px; }
+.rv-line:active { background: var(--surface-2); }
+.rv-line .play-chord-line { margin: 0; padding-inline: 0; pointer-events: none; }
+.rv-line.head { padding-top: 16px; min-height: 48px; }
+.rv-line.gap { min-height: 24px; }
+.rv-doubt { margin: 8px 0; padding: 8px 4px; border-radius: var(--r); border: 1.5px solid var(--beta); scroll-margin: calc(var(--head-h) + 60px) 0 120px; }
+.rv-doubt.now { background: var(--surface); }
+.rv-why { display: flex; gap: 8px; align-items: flex-start; padding: 0 8px 4px; font-size: 14px; color: var(--beta); }
+.rv-why .i { width: 18px; height: 18px; margin-top: 1px; }
+.rv-doubt.ad .rv-line { text-decoration: line-through; color: var(--ink-2); }
+.rv-acts { display: flex; gap: 8px; padding: 6px 8px 2px; }
+.rv-acts .btn { flex: 1; min-height: 44px; padding: 0 8px; font-size: 15px; }
+.rv-edit { margin: 8px 0; padding: 8px; border-radius: var(--r); background: var(--surface); scroll-margin: calc(var(--head-h) + 12px) 0 120px; }
+.rv-edit textarea { width: 100%; font-family: var(--mono); font-size: 16px; line-height: 1.5; white-space: pre; overflow-x: auto; resize: none; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.rv-edit p { font-size: 13px; color: var(--ink-2); padding: 4px 2px 0; }
+.rv-bar { position: fixed; z-index: 100; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px var(--gx) max(10px, calc(var(--sab) - 8px)); background: var(--surface); border-top: 1px solid var(--line); }
+.rv-bar .btn { flex: 1; }
 
 /* ===== AKKORD-AUSWAHL ===== */
 #chordPopup {
@@ -595,6 +624,23 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="btn quiet" onclick="createFolder()">Ordner</button>
   </div>
   <div id="songListContainer"></div>
+</main>
+
+<!-- VIEW: IMPORT PRUEFEN -->
+<main class="view" id="reviewView">
+  <input id="rvTitle" class="song-title-input" placeholder="Songtitel eingeben" aria-label="Songtitel" autocomplete="off">
+  <div class="rv-fields">
+    <div class="field"><label for="rvArtist">Interpret</label><input id="rvArtist" autocomplete="off" placeholder="&ndash;"></div>
+    <div class="field"><label for="rvKey">Tonart</label><select id="rvKey"></select></div>
+    <div class="field"><label for="rvCapo">Kapo</label><input id="rvCapo" type="number" inputmode="numeric" min="0" max="12" placeholder="&ndash;"></div>
+  </div>
+  <div id="rvStatus" aria-live="polite"></div>
+  <p class="rv-hint">Tippe auf eine Zeile, um sie zu bearbeiten.</p>
+  <div id="rvList"></div>
+  <div class="rv-bar">
+    <button class="btn quiet" onclick="reviewNextDoubt()" id="rvNext">N&auml;chste Stelle</button>
+    <button class="btn" onclick="saveReview()">Song speichern</button>
+  </div>
 </main>
 
 <!-- VIEW: SONG -->
@@ -943,12 +989,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div class="modal-box">
     <h3>Song &uuml;bernehmen</h3>
     <button class="btn quiet paste-clip" id="pasteClipBtn" onclick="pasteFromClipboard()"><svg class="i"><use href="#i-paste"/></svg>Aus Zwischenablage einf&uuml;gen</button>
-    <input type="text" id="pasteTitle" placeholder="Songtitel" aria-label="Songtitel" autocomplete="off">
-    <textarea id="pasteTextarea" aria-label="Liedtext mit Akkorden" oninput="updatePasteSummary()" onpaste="setTimeout(tidyPasted)" placeholder="[Verse 1]&#10;Am        F&#10;Hier steht der Text&#10;&#10;[Chorus]&#10;Refrain Text hier"></textarea>
-    <p id="pasteSummary" aria-live="polite"></p>
+    <textarea id="pasteTextarea" aria-label="Liedtext mit Akkorden" onpaste="if (!this.value.trim()) setTimeout(reviewPasted)" placeholder="[Verse 1]&#10;Am        F&#10;Hier steht der Text&#10;&#10;[Chorus]&#10;Refrain Text hier"></textarea>
+    <p id="pasteHint">Vor dem Speichern siehst du das Ergebnis und kannst es bearbeiten.</p>
     <div class="modal-actions" style="flex-direction:row">
       <button class="btn-cancel" style="flex:1" onclick="closePasteModal()">Abbrechen</button>
-      <button class="btn-primary" style="flex:1" onclick="importPastedText()">Importieren</button>
+      <button class="btn-primary" style="flex:1" onclick="reviewPasted()">Weiter</button>
     </div>
   </div>
 </div>
@@ -1435,6 +1480,7 @@ function showSong(id) {
 }
 
 function navigateBack() {
+  if (document.body.dataset.view === 'reviewView') { reviewToText(); return; }
   if (document.body.dataset.view === 'viewJam' && jamReturnSong && getSong(jamReturnSong)) showSong(jamReturnSong);
   else showSongList();
 }
@@ -2562,15 +2608,13 @@ function downloadJSON(data, filename) {
 // ===============================================
 function showImportModal() { document.getElementById('importModal').classList.add('visible'); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
-let pasteMeta = {}; // Interpret, Tonart, Kapo des Imports
+let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
 function showPasteModal() {
   closeImportModal();
   pasteMeta = {};
   document.getElementById('pasteModal').classList.add('visible');
-  document.getElementById('pasteTitle').value = '';
   document.getElementById('pasteTextarea').value = '';
   document.getElementById('pasteClipBtn').hidden = !(navigator.clipboard && navigator.clipboard.readText);
-  updatePasteSummary();
 }
 function closePasteModal() { document.getElementById('pasteModal').classList.remove('visible'); }
 
@@ -2579,33 +2623,13 @@ async function pasteFromClipboard() {
   try { text = await navigator.clipboard.readText(); } catch { toast('Bitte ins Textfeld tippen und dort einf\u00fcgen'); return; }
   if (!text.trim()) { toast('Die Zwischenablage ist leer'); return; }
   document.getElementById('pasteTextarea').value = text;
-  tidyPasted();
+  reviewPasted();
 }
-
-// Bereinigt Eingefuegtes sofort, damit man vor dem Import sieht, was ankommt
-function tidyPasted() {
-  const ta = document.getElementById('pasteTextarea');
-  const src = cleanChordSource(ta.value);
-  ta.value = src.text;
-  ta.scrollTop = 0;
-  const pending = pasteMeta;
-  pasteMeta = { ...pending, ...Object.fromEntries(Object.entries(src).filter(([k, v]) => v && k !== 'text')) };
-  const titleEl = document.getElementById('pasteTitle');
-  if (!titleEl.value.trim() || (src.title && titleEl.value === pending.title)) titleEl.value = pasteMeta.title || '';
-  updatePasteSummary();
-}
-
-function updatePasteSummary() {
-  const el = document.getElementById('pasteSummary');
+function reviewPasted() {
   const text = document.getElementById('pasteTextarea').value;
-  if (!text.trim()) { el.textContent = 'Akkordzeilen, [Abschnitte] und ChordPro werden erkannt.'; return; }
-  const sections = parseSongSections(cleanChordSource(text).text);
-  const chords = sections.reduce((n, sec) => n + sec.lines.reduce((m, l) => m + l.chords.length, 0), 0);
-  el.textContent = [sections.length + (sections.length === 1 ? ' Abschnitt' : ' Abschnitte'),
-    chords ? chords + (chords === 1 ? ' Akkord' : ' Akkorde') : 'keine Akkorde erkannt',
-    pasteMeta.key && 'Tonart ' + pasteMeta.key, pasteMeta.capo && 'Kapo ' + pasteMeta.capo,
-    pasteMeta.tabLines && 'Tabulatur-Zeilen weggelassen',
-    pasteMeta.ads && 'Werbung entfernt: \u201e' + (pasteMeta.ads.length > 90 ? pasteMeta.ads.slice(0, 90) + '\u2026' : pasteMeta.ads) + '\u201c'].filter(Boolean).join(' \u00b7 ');
+  if (!text.trim()) { toast('Noch kein Text eingef\u00fcgt'); return; }
+  closePasteModal();
+  openReview(text, pasteMeta);
 }
 
 function importTxtFile(event) {
@@ -2613,19 +2637,188 @@ function importTxtFile(event) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
-    const src = cleanChordSource(e.target.result);
-    createSongFromText(src.title || file.name.replace(/\.[^.]+$/, ''), e.target.result);
     closeImportModal();
+    openReview(e.target.result, {}, file.name.replace(/\.[^.]+$/, ''));
   };
   reader.readAsText(file);
   event.target.value = '';
 }
 
-function importPastedText() {
-  const text = document.getElementById('pasteTextarea').value;
-  if (!text.trim()) return;
-  closePasteModal();
-  createSongFromText(document.getElementById('pasteTitle').value.trim() || 'Importierter Song', text, pasteMeta);
+// --- Import pruefen: Ergebnis zeigen, zweifelhafte Stellen markieren, direkt bearbeiten ---
+// Eintraege: { id, head } Abschnitt, { id, src } Zeile (Akkordzeile + Text), { id, ad } vermutete Werbung;
+// doubt = Grund, warum die Stelle geprueft werden sollte
+let rv = null;
+
+function openReview(raw, meta, fallbackTitle) {
+  const src = cleanChordSource(raw);
+  const pick = k => (meta && meta[k]) || src[k] || '';
+  rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key') };
+  document.getElementById('rvTitle').value = pick('title') || fallbackTitle || '';
+  document.getElementById('rvArtist').value = pick('artist');
+  document.getElementById('rvCapo').value = pick('capo') || '';
+  const key = pick('key') || 'C';
+  const keys = ALL_KEYS.includes(key) ? ALL_KEYS : [key, ...ALL_KEYS];
+  document.getElementById('rvKey').innerHTML = keys.map(k => '<option' + (k === key ? ' selected' : '') + '>' + esc(k) + '</option>').join('');
+  setView('reviewView');
+  setHeader('Import pr\u00fcfen', true, '<button class="icon-btn" onclick="discardReview()" aria-label="Import verwerfen">' + ic('close') + '</button>');
+  renderReview();
+  window.scrollTo(0, 0);
+}
+
+function markDoubts(items) {
+  const linesOf = it => it.src === undefined ? [] : parseItemLines(it);
+  for (let i = 0; i < items.length; i++) { // je Abschnitt
+    let j = i + 1;
+    while (j < items.length && items[j].head === undefined) j++;
+    const sec = items.slice(i, j);
+    const withText = sec.filter(it => it.src !== undefined && it.src.trim());
+    const withChords = withText.filter(it => linesOf(it).some(l => l.chords.length));
+    withText.forEach(it => {
+      const first = it.src.split('\n')[0];
+      if (!withChords.includes(it)) {
+        const tokens = chordTokens(first);
+        const bad = tokens.filter(t => !isValidChord(t.chord) && !CHORD_FILLER_RE.test(t.raw));
+        const good = tokens.filter(t => isValidChord(t.chord)).length;
+        if (good && bad.length && good >= bad.length && bad.every(t => /^[A-H][#b]?[\w#+()\/-]*$/.test(t.chord)) && (/\s{2,}\S/.test(first.trim()) || good > bad.length)) {
+          it.doubt = 'Akkordzeile? Nicht erkannt: ' + bad.map(t => t.raw).join(', ');
+          const next = items[items.indexOf(it) + 1]; // Text darunter gleich mitnehmen
+          if (next && next.src && next.src.trim() && next.src.indexOf('\n') < 0 && !isChordLine(next.src)) { it.src += '\n' + next.src; next.gone = true; }
+        }
+      } else {
+        const extra = first.match(/(?:^|\s)(\(?x\s?\d+\)?|\(?\d+x\)?|N\.?C\.?)(?=\s|$)/i);
+        if (isChordLine(first) && extra) it.doubt = '\u201e' + extra[1] + '\u201c wird nicht \u00fcbernommen. Bei Bedarf Zeile wiederholen.';
+      }
+    });
+    // Einzelne Textzeilen ohne Akkorde in einem sonst akkordierten Abschnitt
+    const bare = withText.filter(it => !it.gone && !it.doubt && !withChords.includes(it));
+    if (withText.filter(it => !it.gone).length > 2 * bare.length) bare.forEach(it => { it.doubt = 'Zeile ohne Akkorde. Geh\u00f6rt sie zum Song?'; });
+    i = j - 1;
+  }
+  return items.filter(it => !it.gone);
+}
+
+function parseItemLines(it) { return sectionsFromItems(itemizeSong(it.src)).flatMap(sec => sec.lines); }
+
+function renderReview() {
+  const open = rv.items.filter(it => it.ad !== undefined || it.doubt);
+  const chords = rv.items.reduce((n, it) => n + (it.src ? parseItemLines(it).reduce((m, l) => m + l.chords.length, 0) : 0), 0);
+  const heads = rv.items.filter(it => it.head !== undefined).length;
+  const facts = [heads && heads + (heads === 1 ? ' Abschnitt' : ' Abschnitte'),
+    chords ? chords + (chords === 1 ? ' Akkord' : ' Akkorde') : 'Keine Akkorde erkannt',
+    !rv.keyKnown && 'Tonart nicht angegeben, bitte pr\u00fcfen',
+    rv.tabLines && rv.tabLines + ' Tabulatur-Zeilen weggelassen'].filter(Boolean).join(' \u00b7 ');
+  document.getElementById('rvStatus').innerHTML = '<div class="rv-status' + (open.length ? '' : ' ok') + '">' + ic(open.length ? 'info' : 'check') +
+    '<div><b>' + (open.length ? (open.length === 1 ? '1 Stelle' : open.length + ' Stellen') + ' bitte pr\u00fcfen' : 'Keine offenen Stellen') + '</b><small>' + esc(facts) + '</small></div></div>';
+  document.getElementById('rvNext').hidden = !open.length;
+  document.getElementById('rvList').innerHTML = rv.items.map(renderReviewItem).join('') +
+    '<div class="rv-acts"><button class="btn quiet" onclick="addReviewLine()">' + ic('plus') + 'Zeile anf\u00fcgen</button></div>';
+}
+
+function renderReviewItem(it) {
+  if (rv.editing === it.id) {
+    const text = it.head !== undefined ? it.head : it.src;
+    return '<div class="rv-edit" id="rv-' + it.id + '"><textarea id="rvEdit" aria-label="Zeile bearbeiten" rows="' + Math.max(2, text.split('\n').length) +
+      '" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="this.rows = Math.max(2, this.value.split(\'\\n\').length)">\n' + esc(text) + '</textarea>' +
+      '<p>Akkorde in die Zeile \u00fcber den Text. [Chorus] in eigener Zeile beginnt einen Abschnitt.</p>' +
+      '<div class="rv-acts"><button class="btn quiet" onclick="deleteReviewItem(\'' + it.id + '\')">L\u00f6schen</button><button class="btn" onclick="closeReviewEdit()">Fertig</button></div></div>';
+  }
+  const act = (fn, label, quiet) => '<button class="btn' + (quiet ? ' quiet' : '') + '" onclick="' + fn + '(\'' + it.id + '\')">' + label + '</button>';
+  const now = rv.now === it.id ? ' now' : '';
+  if (it.ad !== undefined) {
+    return '<div class="rv-doubt ad' + now + '" id="rv-' + it.id + '"><div class="rv-why">' + ic('info') + 'Vermutlich Werbung, wird weggelassen</div><div class="rv-line">' + esc(it.ad) + '</div>' +
+      '<div class="rv-acts">' + act('keepReviewAd', 'Doch behalten', true) + act('deleteReviewItem', 'Weglassen', true) + '</div></div>';
+  }
+  const body = it.head !== undefined
+    ? '<span class="section-badge ' + esc(detectSectionType(it.head)) + '">' + esc(matchSectionHeader(it.head.trim())[1]) + '</span>'
+    : it.src.trim() ? parseItemLines(it).map(l => renderPlayChordLine(l.chords, l.text)).join('') : '';
+  const line = '<div role="button" tabindex="0" class="rv-line' + (it.head !== undefined ? ' head' : body ? '' : ' gap') + '"' + (body ? '' : ' aria-label="Leerzeile"') +
+    ' onclick="editReviewItem(\'' + it.id + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.click()}">' + body + '</div>';
+  if (!it.doubt) return line;
+  return '<div class="rv-doubt' + now + '" id="rv-' + it.id + '"><div class="rv-why">' + ic('info') + '<span>' + esc(it.doubt) + '</span></div>' + line +
+    '<div class="rv-acts">' + act('deleteReviewItem', 'L\u00f6schen', true) + act('editReviewItem', 'Bearbeiten', true) + act('confirmReviewItem', 'Passt', true) + '</div></div>';
+}
+
+// Uebernimmt das offene Textfeld; daraus koennen mehrere Zeilen oder Abschnitte werden
+function commitReviewEdit() {
+  if (!rv || !rv.editing) return;
+  const i = rv.items.findIndex(it => it.id === rv.editing);
+  const ta = document.getElementById('rvEdit');
+  rv.editing = null;
+  if (i < 0 || !ta) return;
+  const old = rv.items[i], text = ta.value.replace(/\s+$/, '');
+  if (text === (old.head !== undefined ? old.head : old.src).replace(/\s+$/, '')) return;
+  rv.items.splice(i, 1, ...(text ? itemizeSong(text) : []));
+}
+function closeReviewEdit() { commitReviewEdit(); renderReview(); }
+function editReviewItem(id) {
+  commitReviewEdit();
+  if (!rv.items.some(it => it.id === id)) { renderReview(); return; }
+  rv.editing = id;
+  renderReview();
+  const ta = document.getElementById('rvEdit');
+  ta.focus({ preventScroll: true });
+  document.getElementById('rv-' + id).scrollIntoView({ block: 'nearest' });
+}
+function deleteReviewItem(id) {
+  if (rv.editing === id) rv.editing = null; else commitReviewEdit();
+  rv.items = rv.items.filter(it => it.id !== id);
+  renderReview();
+}
+function confirmReviewItem(id) {
+  commitReviewEdit();
+  const it = rv.items.find(x => x.id === id);
+  if (it) delete it.doubt;
+  renderReview();
+}
+function keepReviewAd(id) {
+  commitReviewEdit();
+  rv.items = rv.items.map(it => it.id === id ? { id, src: it.ad } : it);
+  renderReview();
+}
+function addReviewLine() {
+  commitReviewEdit();
+  const it = { id: uid(), src: '' };
+  rv.items.push(it);
+  editReviewItem(it.id);
+}
+function reviewNextDoubt() {
+  commitReviewEdit();
+  const open = rv.items.filter(it => it.ad !== undefined || it.doubt);
+  if (!open.length) { renderReview(); return; }
+  const pos = rv.items.findIndex(it => it.id === rv.now);
+  const next = open.find(it => rv.items.indexOf(it) > pos) || open[0];
+  rv.now = next.id;
+  renderReview();
+  document.getElementById('rv-' + next.id).scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function reviewMeta() {
+  const val = id => document.getElementById(id).value.trim();
+  return { title: val('rvTitle'), artist: val('rvArtist'), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0 };
+}
+// Zurueck zum Textfeld, mit allen bisherigen Aenderungen
+function reviewToText() {
+  commitReviewEdit();
+  const text = rv.items.filter(it => it.ad === undefined).map(it => it.head !== undefined ? it.head : it.src).join('\n');
+  const meta = reviewMeta();
+  if (!rv.keyKnown && meta.key === 'C') meta.key = '';
+  rv = null;
+  showSongList();
+  showPasteModal();
+  pasteMeta = meta;
+  document.getElementById('pasteTextarea').value = text;
+}
+function discardReview() {
+  if (!confirm('Import verwerfen?')) return;
+  rv = null;
+  showSongList();
+}
+function saveReview() {
+  commitReviewEdit();
+  const meta = reviewMeta();
+  const sections = sectionsFromItems(rv.items);
+  rv = null;
+  createImportedSong(meta, sections);
 }
 
 // Chord-over-lyrics parser
@@ -2740,7 +2933,7 @@ function joinWrappedLines(lines) {
 
 // Macht aus kopierten Seiten, Ultimate-Guitar-Markup und ChordPro einheitlich "Akkorde ueber Text"
 function cleanChordSource(raw) {
-  const out = { text: '', title: '', artist: '', key: '', capo: 0, tabLines: 0, ads: '' };
+  const out = { text: '', title: '', artist: '', key: '', capo: 0, tabLines: 0, adsAt: {} };
   let lines = fixLookalikes(raw).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[\u200b\ufeff]/g, '').replace(/\u266f/g, '#').replace(/\u266d/g, 'b')
     .replace(/\[\/?(?:ch|tab)\]/gi, '').split('\n').map(l => l.replace(/\t/g, '    '));
 
@@ -2782,8 +2975,14 @@ function cleanChordSource(raw) {
     if (end > 0) lines = lines.slice(0, end);
   }
   lines = joinWrappedLines(markIsolatedAds(lines)).map(l => l.trimEnd());
-  out.ads = lines.filter(l => l[0] === AD_MARK).map(l => l.slice(1)).join(' / ');
-  // Werbung samt Leerraum entfernen; Akkord- und Textzeile bleiben dabei zusammen
+  // Werbung samt Leerraum herausnehmen; Akkord- und Textzeile bleiben dabei zusammen.
+  // adsAt merkt sich, vor welcher Textzeile sie stand.
+  const adsBefore = [];
+  let filled = 0;
+  lines.forEach(l => {
+    if (l[0] === AD_MARK) (adsBefore[filled] = adsBefore[filled] || []).push(l.slice(1));
+    else if (l) filled++;
+  });
   lines = lines.filter((l, i) => {
     if (l[0] === AD_MARK) return false;
     if (l) return true;
@@ -2795,53 +2994,61 @@ function cleanChordSource(raw) {
   // Leerzeilen: hoechstens eine, keine direkt um Ueberschriften
   lines = lines.filter((l, i, a) => l.trim() || (i > 0 && a[i - 1].trim() && !matchSectionHeader(a[i - 1].trim())));
   lines = lines.filter((l, i, a) => l.trim() || (i < a.length - 1 && !matchSectionHeader(a[i + 1].trim())));
+  let n = 0;
+  lines.concat('\u0000').forEach((l, i) => { if (l) { if (adsBefore[n]) out.adsAt[i] = adsBefore[n]; n++; } });
   out.text = lines.join('\n');
   return out;
 }
 
-function parseSongSections(rawText) {
-  const allLines = rawText.split('\n');
-  const sections = [];
-  let currentLines = [];
-  let currentType = 'Verse';
-  let currentLabel = 'Verse';
-  const pushSection = () => {
-    if (currentLines.length) sections.push({ id: uid(), type: currentType, label: currentLabel, lines: currentLines });
-    currentLines = [];
-  };
-  for (let i = 0; i < allLines.length; i++) {
-    const raw = allLines[i];
-    const hm = matchSectionHeader(raw.trim());
-    if (hm) {
-      pushSection();
-      currentLabel = hm[1];
-      currentType = detectSectionType(hm[1]);
-    } else if (isChordLine(raw)) {
-      const next = allLines[i + 1];
-      const nextIsText = next !== undefined && next.trim() && !isChordLine(next) && !matchSectionHeader(next.trim());
-      currentLines.push({ id: uid(), text: nextIsText ? next : '', chords: parseChordsFromLine(raw) });
-      if (nextIsText) i++;
-    } else {
-      currentLines.push({ id: uid(), text: raw, chords: [] });
-    }
+// Zerlegt bereinigten Text in Eintraege: Abschnitt, Zeile (Akkorde + Text darunter) oder Werbung
+function itemizeSong(text, adsAt) {
+  const lines = text.split('\n');
+  const items = [];
+  const ads = i => ((adsAt && adsAt[i]) || []).forEach(ad => items.push({ id: uid(), ad }));
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i], next = lines[i + 1];
+    ads(i);
+    if (matchSectionHeader(raw.trim())) items.push({ id: uid(), head: raw });
+    else if (isChordLine(raw) && next !== undefined && next.trim() && !isChordLine(next) && !matchSectionHeader(next.trim())) {
+      ads(++i);
+      items.push({ id: uid(), src: raw + '\n' + next });
+    } else items.push({ id: uid(), src: raw });
   }
-  pushSection();
-  if (!sections.length) sections.push({ id: uid(), type: 'Verse', label: 'Verse', lines: [{ id: uid(), text: '', chords: [] }] });
-  return sections;
+  ads(lines.length);
+  return items;
 }
 
-function createSongFromText(title, rawText, meta) {
-  const src = cleanChordSource(rawText);
-  const m = meta || {};
-  const capo = m.capo || src.capo;
-  const notes = [m.artist || src.artist, capo && 'Kapo ' + capo].filter(Boolean).join('\n');
-  const sections = parseSongSections(src.text);
-  const song = { id: uid(), title, key: m.key || src.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
+function sectionsFromItems(items) {
+  const sections = [];
+  let sec = { id: uid(), type: 'Verse', label: 'Verse', lines: [] };
+  const push = () => {
+    while (sec.lines.length && !sec.lines[sec.lines.length - 1].text.trim() && !sec.lines[sec.lines.length - 1].chords.length) sec.lines.pop();
+    if (sec.lines.length) sections.push(sec);
+  };
+  items.forEach(it => {
+    if (it.head !== undefined) {
+      push();
+      const label = matchSectionHeader(it.head.trim())[1];
+      sec = { id: uid(), type: detectSectionType(label), label, lines: [] };
+    } else if (it.src !== undefined) {
+      const [a, ...rest] = it.src.split('\n');
+      if (isChordLine(a)) sec.lines.push({ id: uid(), text: rest.join(' '), chords: parseChordsFromLine(a) });
+      else [a, ...rest].forEach(text => sec.lines.push({ id: uid(), text, chords: [] }));
+    }
+  });
+  push();
+  return sections.length ? sections : [{ ...sec, lines: [{ id: uid(), text: '', chords: [] }] }];
+}
+
+function createImportedSong(meta, sections) {
+  const notes = [meta.artist, meta.capo && 'Kapo ' + meta.capo].filter(Boolean).join('\n');
+  const song = { id: uid(), title: meta.title || 'Importierter Song', key: meta.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
   addHistory(song, 'Importiert', '');
   songs.unshift(song);
   saveSongs();
   currentTab = sections.some(sec => sec.lines.some(l => l.chords.length)) ? 'chords' : 'text';
   showSong(song.id);
+  toast('Song gespeichert');
 }
 
 function importChordJson(event) {
