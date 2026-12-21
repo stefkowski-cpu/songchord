@@ -264,7 +264,7 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 .modal-actions button { min-height: 50px; border-radius: var(--r); font-size: 16px; font-weight: 600; }
 .btn-primary { background: var(--accent-fill); color: #fff; }
 .btn-secondary, .btn-cancel { background: var(--surface-2); color: var(--ink); }
-.modal-box input[type=text], .modal-box textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.modal-box input[type=text], .modal-box input[type=search], .modal-box textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .modal-box textarea { min-height: 200px; height: 32vh; resize: none; line-height: 1.5; }
 .modal-box input:focus, .modal-box textarea:focus { outline: none; border-color: var(--accent); }
 
@@ -284,7 +284,11 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 600; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); }
 #toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-/* Import per Einfuegen */
+/* Websuche und Import per Einfuegen */
+.link-row { display: flex; gap: 8px; }
+.modal-box .link-row input { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; }
+.modal-box .web-hint { margin: 6px 0 14px; font-size: 14px; }
+.web-search { margin-top: 12px; }
 .paste-clip { width: 100%; margin-bottom: 8px; }
 #pasteModal textarea { margin-top: 8px; font-family: var(--mono); white-space: pre; overflow: auto; }
 #pasteHint { margin: 8px 0 0; font-size: 14px; }
@@ -405,6 +409,10 @@ body.chord-open { padding-bottom: 72dvh; }
 .speed-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .speed-row .icon-btn { background: var(--surface-2); }
 .speed-row input { margin: 0 6px; }
+.cp-panel .speed-row select.pick { width: 74px; flex: none; }
+.cp-every-label { font-size: 13px; color: var(--ink-2); margin: 6px 0 4px; }
+#cpEvery button { font-size: 13px; padding: 0 2px; white-space: nowrap; }
+#cpSpeedVal { display: block; color: var(--ink-2); font-weight: 500; }
 #tpDock .btn.main { flex: 0 0 56px; }
 #tpDock .btn.main span { display: none; }
 #tpDock input { flex: 1; margin: 0 6px; }
@@ -682,8 +690,8 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       <button class="play-btn" id="playBtn" onclick="playSong()" aria-label="Akkorde anh&ouml;ren"><svg class="i"><use href="#i-play"/></svg></button>
       <button class="stop-btn" id="stopBtn" onclick="stopPlayback()" aria-label="Stopp" style="display:none"><svg class="i"><use href="#i-stop"/></svg></button>
       <div class="tempo">
-        <label for="previewTempo"><span>Akkord alle</span><output id="previewTempoVal"></output></label>
-        <input type="range" id="previewTempo" min="0.5" max="8" step="0.5" oninput="setChordSec(this.value)" onchange="saveSongs()">
+        <label for="previewTempo"><span>Tempo</span><output id="previewTempoVal"></output></label>
+        <input type="range" id="previewTempo" min="40" max="220" step="1" oninput="setTempo({ bpm: +this.value })" onchange="saveSongs()">
       </div>
       <select class="pick instrument-select" id="instrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>
     </div>
@@ -716,10 +724,15 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
         <label class="switch cp-auto"><input type="checkbox" id="cpAutoToggle" onchange="setCpAuto(this.checked)"><span>Automatisch weiter<b id="cpSpeedVal"></b></span></label>
         <select class="pick instrument-select" id="cpInstrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>
       </div>
-      <div class="speed-row" id="cpSpeedRow">
-        <button class="icon-btn" onclick="nudgeChordSec(-0.5)" aria-label="Schneller weiter"><svg class="i"><use href="#i-minus"/></svg></button>
-        <input type="range" id="cpSpeed" min="0.5" max="8" step="0.5" aria-label="Sekunden pro Akkord" oninput="setChordSec(this.value)" onchange="saveSongs()">
-        <button class="icon-btn" onclick="nudgeChordSec(0.5)" aria-label="Langsamer weiter"><svg class="i"><use href="#i-plus"/></svg></button>
+      <div id="cpTempoRows">
+        <div class="speed-row">
+          <select class="pick" id="cpMeter" aria-label="Taktart" onchange="setTempo({ meter: this.value }, true)"><option>4/4</option><option>3/4</option><option>6/8</option></select>
+          <button class="icon-btn" onclick="nudgeBpm(-1)" aria-label="Langsamer"><svg class="i"><use href="#i-minus"/></svg></button>
+          <input type="range" id="cpSpeed" min="40" max="220" step="1" aria-label="Tempo in BPM" oninput="setTempo({ bpm: +this.value })" onchange="saveSongs()">
+          <button class="icon-btn" onclick="nudgeBpm(1)" aria-label="Schneller"><svg class="i"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="cp-every-label" id="cpEveryLabel">Akkordwechsel nach</div>
+        <div class="seg" id="cpEvery" role="group" aria-labelledby="cpEveryLabel"></div>
       </div>
     </div>
     <div class="dock-line">
@@ -976,6 +989,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div class="modal-overlay" id="importModal">
   <div class="modal-box">
     <h3>Importieren</h3>
+    <form class="link-row" onsubmit="event.preventDefault(); searchWeb(byId('webQuery').value)">
+      <input type="search" id="webQuery" placeholder="Songtitel und Interpret" aria-label="Song im Web suchen" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <button class="btn">Suchen</button>
+    </form>
+    <p class="web-hint">Sucht im Browser nach Chords und Lyrics.</p>
     <div class="import-options">
       <button class="row-btn" onclick="showPasteModal()"><svg class="i"><use href="#i-paste"/></svg><span>Text einf&uuml;gen<small>Kopierte Chords oder Liedtext, wird automatisch bereinigt</small></span></button>
       <label class="row-btn"><svg class="i"><use href="#i-file"/></svg><span>Textdatei (.txt, ChordPro)<small>Liedtext mit oder ohne Akkorde laden</small></span><input type="file" accept=".txt,.cho,.crd,.pro,.chordpro,.chopro,text/plain" onchange="importTxtFile(event)"></label>
@@ -1687,8 +1705,9 @@ function renderSongList() {
   document.getElementById('listToolbar').hidden = !!songQuery;
   if (songQuery) {
     const hits = searchSongs(songQuery);
-    c.innerHTML = hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
-      : '<div class="empty-state">Kein Song passt zu dieser Suche.</div>';
+    c.innerHTML = (hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
+      : '<div class="empty-state">Kein gespeicherter Song passt zu dieser Suche.</div>') +
+      '<button class="row-btn web-search" onclick="searchWeb(byId(\'songSearch\').value)">' + ic('search') + '<span>Chords im Web suchen<small>' + esc(songQuery) + '</small></span></button>';
     return;
   }
   if (!songs.length && !folders.length) {
@@ -1827,7 +1846,7 @@ function renderSongMeta() {
   notesEl.value = song.notes;
   autoGrowTextarea(notesEl);
   syncInstrumentSelects();
-  updateChordSecUi();
+  updateTempoUi();
 }
 function updateField(f, v) {
   const song = getSong(currentSongId);
@@ -1840,7 +1859,7 @@ function updateField(f, v) {
   }
   addHistory(song, labels[f] || f, String(v || ''));
   saveSongs();
-  if (f === 'bpm') updateChordSecUi();
+  if (f === 'bpm') { delete song.chordSec; updateTempoUi(); }
 }
 
 function changeKey(newKey) {
@@ -2608,10 +2627,23 @@ function downloadJSON(data, filename) {
 // ===============================================
 function showImportModal() { document.getElementById('importModal').classList.add('visible'); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
+
+// Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
+function searchWeb(query) {
+  const q = query.trim();
+  if (!q) { toast('Bitte einen Songtitel eingeben'); return; }
+  window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' chords lyrics'), '_blank', 'noopener');
+  showPasteModal();
+  webTitle = q;
+  byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
+}
+let webTitle = ''; // Suchbegriff als Titelvorschlag
 let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
 function showPasteModal() {
   closeImportModal();
   pasteMeta = {};
+  webTitle = '';
+  byId('pasteHint').textContent = 'Vor dem Speichern siehst du das Ergebnis und kannst es bearbeiten.';
   document.getElementById('pasteModal').classList.add('visible');
   document.getElementById('pasteTextarea').value = '';
   document.getElementById('pasteClipBtn').hidden = !(navigator.clipboard && navigator.clipboard.readText);
@@ -2629,7 +2661,7 @@ function reviewPasted() {
   const text = document.getElementById('pasteTextarea').value;
   if (!text.trim()) { toast('Noch kein Text eingef\u00fcgt'); return; }
   closePasteModal();
-  openReview(text, pasteMeta);
+  openReview(text, pasteMeta, webTitle);
 }
 
 function importTxtFile(event) {
@@ -4185,7 +4217,9 @@ function stopPlayback() {
 const FONT_KEY = 'chordsheet_font_size';
 const CP_AUTO_KEY = 'chordsheet_cp_auto';
 const SCROLL_MIN = 2, SCROLL_MAX = 40;     // Zeilen pro Minute
-const CHORD_SEC_MIN = 0.5, CHORD_SEC_MAX = 8; // Sekunden pro Akkord
+const BPM_MIN = 40, BPM_MAX = 220;
+const METERS = { '4/4': 4, '3/4': 3, '6/8': 2 }; // Schlaege pro Takt, 6/8 in punktierten Vierteln
+const CHORD_EVERY = [['beat', '1 Schlag'], ['half', '\u00bd Takt'], ['1', '1 Takt'], ['2', '2 Takte'], ['4', '4 Takte']];
 
 let playScreenMode = 'teleprompter';
 let playReturnToList = false;
@@ -4203,6 +4237,7 @@ const byId = id => document.getElementById(id);
 function fillRange(el) {
   el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
 }
+
 function fmtSec(s) { return s.toLocaleString('de', { minimumFractionDigits: 1 }) + ' s'; }
 
 function playFromList(id) {
@@ -4218,7 +4253,6 @@ function openPlayScreen() {
   if (!song) return;
   setView('viewPlay');
   byId('playScreenTitle').textContent = song.title;
-  byId('playScreenSub').textContent = [song.key, song.bpm ? song.bpm + ' BPM' : '', song.notes].filter(Boolean).join(' \u00b7 ');
   byId('playSheetInner').innerHTML = song.sections.length ? renderReadonlyChordView(song)
     : '<div class="empty-state">Dieser Song hat noch keinen Text.</div>';
   byId('playSheet').scrollTop = 0;
@@ -4226,7 +4260,7 @@ function openPlayScreen() {
   syncInstrumentSelects();
   cpChords = collectPlaybackChords();
   resetChordPlayer();
-  updateChordSecUi();
+  updateTempoUi();
   switchPlayMode('teleprompter'); // jeder Start beginnt im Teleprompter
   requestWakeLock();
 }
@@ -4309,32 +4343,61 @@ function renderPlayChordLine(chords, text) {
 }
 
 // --- Tempo: pro Song gespeichert, Startwert aus den BPM ---
+function beatsPerChord(meter, every) {
+  return every === 'beat' ? 1 : every === 'half' ? METERS[meter] / 2 : METERS[meter] * every;
+}
+// Halbe Takte gibt es im 3/4 nicht, im 6/8 ist der Schlag schon ein halber Takt
+function everyOptions(meter) {
+  return CHORD_EVERY.filter(([k]) => !(meter === '3/4' && k === 'half') && !(meter === '6/8' && k === 'beat'));
+}
+function tempoOf(song) {
+  const meter = song && METERS[song.meter] ? song.meter : '4/4';
+  let bpm = (song && song.bpm > 0 && song.bpm) || 0;
+  let every = (song && song.chordEvery) || '1';
+  if (song && song.chordSec && !song.chordEvery) { // aeltere Songs: Sekunden pro Akkord in Takte umrechnen
+    const fit = ['beat', 'half', '1', '2', '4'].map(k => ({ k, bpm: 60 * beatsPerChord(meter, k) / song.chordSec }));
+    const best = fit.reduce((a, b) => Math.abs(Math.log(b.bpm / (bpm || 100))) < Math.abs(Math.log(a.bpm / (bpm || 100))) ? b : a);
+    every = best.k;
+    bpm = bpm || Math.round(best.bpm);
+  }
+  if (!everyOptions(meter).some(([k]) => k === every)) every = meter === '6/8' ? 'half' : '1';
+  return { bpm: bpm || 100, meter, every };
+}
 function chordSecOf(song) {
-  if (song && song.chordSec) return clamp(song.chordSec, CHORD_SEC_MIN, CHORD_SEC_MAX);
-  if (song && song.bpm > 0) return clamp(Math.round(240 / song.bpm * 2) / 2, CHORD_SEC_MIN, CHORD_SEC_MAX); // 1 Takt (4/4)
-  return 2;
+  const t = tempoOf(song);
+  return 60 / t.bpm * beatsPerChord(t.meter, t.every);
 }
 function scrollSpeedOf(song) {
   if (song && song.scrollSpeed) return clamp(song.scrollSpeed, SCROLL_MIN, SCROLL_MAX);
   if (song && song.bpm > 0) return clamp(Math.round(song.bpm / 8), SCROLL_MIN, SCROLL_MAX); // 2 Takte pro Zeile
   return 12;
 }
-function setChordSec(v) {
+function setTempo(change, save) {
   const song = getSong(currentSongId);
   if (!song) return;
-  song.chordSec = clamp(parseFloat(v), CHORD_SEC_MIN, CHORD_SEC_MAX);
-  updateChordSecUi();
+  const t = { ...tempoOf(song), ...change };
+  Object.assign(song, { bpm: clamp(Math.round(t.bpm), BPM_MIN, BPM_MAX), meter: t.meter, chordEvery: t.every });
+  song.chordEvery = tempoOf(song).every;
+  delete song.chordSec;
+  byId('songBpmInput').value = song.bpm;
+  updateTempoUi();
   if (cpTimer) scheduleCpAuto();
+  if (save) saveSongs();
 }
-function nudgeChordSec(d) { setChordSec(chordSecOf(getSong(currentSongId)) + d); saveSongs(); }
-function updateChordSecUi() {
-  const sec = chordSecOf(getSong(currentSongId));
-  ['cpSpeed', 'previewTempo'].forEach(id => { const el = byId(id); el.value = sec; fillRange(el); });
-  byId('previewTempoVal').textContent = fmtSec(sec);
-  byId('cpTempoLabel').textContent = cpAuto ? fmtSec(sec) : 'Tempo';
-  byId('cpSpeedVal').textContent = cpAuto ? ' alle ' + fmtSec(sec) : '';
-  byId('cpSpeedRow').hidden = !cpAuto;
+function nudgeBpm(d) { setTempo({ bpm: tempoOf(getSong(currentSongId)).bpm + d }, true); }
+function updateTempoUi() {
+  const song = getSong(currentSongId);
+  const t = tempoOf(song);
+  ['cpSpeed', 'previewTempo'].forEach(id => { const el = byId(id); el.value = t.bpm; fillRange(el); });
+  byId('previewTempoVal').textContent = t.bpm + ' BPM';
+  byId('cpTempoLabel').textContent = cpAuto ? t.bpm + ' BPM' : 'Tempo';
+  byId('cpSpeedVal').textContent = cpAuto ? t.bpm + ' BPM im ' + t.meter + '-Takt' : '';
+  byId('cpMeter').value = t.meter;
+  byId('cpEvery').innerHTML = everyOptions(t.meter).map(([k, label]) =>
+    '<button type="button" class="' + (k === t.every ? 'active' : '') + '" aria-pressed="' + (k === t.every) + '" onclick="setTempo({ every: \'' + k + '\' }, true)">' + label + '</button>').join('');
+  byId('cpTempoRows').hidden = !cpAuto;
   byId('cpAutoToggle').checked = cpAuto;
+  if (song) byId('playScreenSub').textContent = [song.key, song.bpm ? song.bpm + ' BPM' : '', song.notes].filter(Boolean).join(' \u00b7 ');
 }
 
 function toggleCpPanel() {
@@ -4379,7 +4442,7 @@ function setCpAuto(on) {
   cpAuto = on;
   localStorage.setItem(CP_AUTO_KEY, on ? '1' : '0');
   if (!on) { clearTimeout(cpTimer); cpTimer = null; }
-  updateChordSecUi();
+  updateTempoUi();
   updateCpCta();
 }
 
