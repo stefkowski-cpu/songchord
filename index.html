@@ -284,19 +284,7 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 600; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); }
 #toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-/* Import von Chord-Seiten */
-.link-row { display: flex; gap: 8px; }
-.link-row input { flex: 1; min-width: 0; }
-#linkResult { margin-top: 12px; }
-#linkResult:empty { display: none; }
-#linkResult .btn { width: 100%; margin-top: 8px; text-decoration: none; }
-#linkResult b { overflow-wrap: anywhere; }
-.link-setup { margin-top: 14px; border-radius: 12px; background: var(--surface-2); padding: 0 14px; }
-.link-setup summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; font-size: 15px; cursor: pointer; }
-.link-setup p { margin: 0 0 8px; }
-.link-setup .btn { width: 100%; margin: 8px 0 4px; background: var(--line); }
-.modal-box ol { padding: 0 0 12px 22px; font-size: 15px; color: var(--ink-2); }
-.modal-box li { margin: 6px 0; }
+/* Import per Einfuegen */
 .paste-clip { width: 100%; margin-bottom: 8px; }
 #pasteModal textarea { margin-top: 8px; font-family: var(--mono); white-space: pre; overflow: auto; }
 #pasteSummary { margin: 6px 0 0; font-size: 14px; }
@@ -581,7 +569,6 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8L18.5 8v12.5H6zM9 12h6M9 16h6"/></symbol>
   <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H6v15.5h12V5h-3"/><rect x="9" y="3.5" width="6" height="3.5" rx="1"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3A4 4 0 0013 5.300l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-3"/></symbol>
@@ -944,33 +931,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div class="modal-box">
     <h3>Importieren</h3>
     <div class="import-options">
-      <button class="row-btn" onclick="showLinkModal()"><svg class="i"><use href="#i-link"/></svg><span>Von einer Chord-Seite<small>Link eingeben, z. B. von Ultimate Guitar</small></span></button>
       <button class="row-btn" onclick="showPasteModal()"><svg class="i"><use href="#i-paste"/></svg><span>Text einf&uuml;gen<small>Kopierte Chords oder Liedtext, wird automatisch bereinigt</small></span></button>
       <label class="row-btn"><svg class="i"><use href="#i-file"/></svg><span>Textdatei (.txt, ChordPro)<small>Liedtext mit oder ohne Akkorde laden</small></span><input type="file" accept=".txt,.cho,.crd,.pro,.chordpro,.chopro,text/plain" onchange="importTxtFile(event)"></label>
       <label class="row-btn"><svg class="i"><use href="#i-songs"/></svg><span>Song-Datei oder Backup (.json)<small>Gespeicherte Songs mit Akkorden laden</small></span><input type="file" accept=".json" onchange="importChordJson(event)"></label>
     </div>
     <div class="modal-actions"><button class="btn-cancel" onclick="closeImportModal()">Abbrechen</button></div>
-  </div>
-</div>
-
-<div class="modal-overlay top" id="linkModal">
-  <div class="modal-box">
-    <h3>Von einer Chord-Seite</h3>
-    <div class="link-row">
-      <input type="text" inputmode="url" id="linkInput" placeholder="Link zur Chord-Seite" aria-label="Link zur Chord-Seite" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" oninput="resetLinkResult()" onkeydown="if(event.key==='Enter')checkLink()">
-      <button class="btn" id="linkGo" onclick="checkLink()">Weiter</button>
-    </div>
-    <div id="linkResult" aria-live="polite"></div>
-    <details class="link-setup" id="linkSetup">
-      <summary>Import-Lesezeichen einrichten (einmalig)</summary>
-      <p>Damit &uuml;bernimmst du Songs mit einem Tipp, ohne etwas zu markieren.</p>
-      <ol>
-        <li>Lesezeichen-Code kopieren:<button class="btn quiet" onclick="copyBookmarklet()">Code kopieren</button></li>
-        <li>In Safari &uuml;ber Teilen ein Lesezeichen f&uuml;r diese Seite sichern und &bdquo;songchord import&ldquo; nennen.</li>
-        <li>Lesezeichen &ouml;ffnen, gedr&uuml;ckt halten, &bdquo;Bearbeiten&ldquo; w&auml;hlen, die Adresse l&ouml;schen und den Code einf&uuml;gen.</li>
-      </ol>
-    </details>
-    <div class="modal-actions"><button class="btn-cancel" onclick="closeLinkModal()">Schlie&szlig;en</button></div>
   </div>
 </div>
 
@@ -2597,15 +2562,14 @@ function downloadJSON(data, filename) {
 // ===============================================
 function showImportModal() { document.getElementById('importModal').classList.add('visible'); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
-let pasteMeta = {}; // Interpret, Tonart, Kapo, Quelle des Imports
-function showPasteModal(src) {
+let pasteMeta = {}; // Interpret, Tonart, Kapo des Imports
+function showPasteModal() {
   closeImportModal();
-  closeLinkModal();
-  pasteMeta = src || {};
+  pasteMeta = {};
   document.getElementById('pasteModal').classList.add('visible');
-  document.getElementById('pasteTitle').value = pasteMeta.title || '';
-  document.getElementById('pasteTextarea').value = pasteMeta.text || '';
-  document.getElementById('pasteClipBtn').hidden = !!pasteMeta.text || !(navigator.clipboard && navigator.clipboard.readText);
+  document.getElementById('pasteTitle').value = '';
+  document.getElementById('pasteTextarea').value = '';
+  document.getElementById('pasteClipBtn').hidden = !(navigator.clipboard && navigator.clipboard.readText);
   updatePasteSummary();
 }
 function closePasteModal() { document.getElementById('pasteModal').classList.remove('visible'); }
@@ -2621,12 +2585,6 @@ async function pasteFromClipboard() {
 // Bereinigt Eingefuegtes sofort, damit man vor dem Import sieht, was ankommt
 function tidyPasted() {
   const ta = document.getElementById('pasteTextarea');
-  if (/^https?:\/\/\S+$/.test(ta.value.trim())) { // nur ein Link: weiter zum Link-Import
-    const url = ta.value.trim();
-    closePasteModal();
-    showLinkModal(url);
-    return;
-  }
   const src = cleanChordSource(ta.value);
   ta.value = src.text;
   ta.scrollTop = 0;
@@ -2646,132 +2604,9 @@ function updatePasteSummary() {
   el.textContent = [sections.length + (sections.length === 1 ? ' Abschnitt' : ' Abschnitte'),
     chords ? chords + (chords === 1 ? ' Akkord' : ' Akkorde') : 'keine Akkorde erkannt',
     pasteMeta.key && 'Tonart ' + pasteMeta.key, pasteMeta.capo && 'Kapo ' + pasteMeta.capo,
-    pasteMeta.tabLines && 'Tabulatur-Zeilen weggelassen'].filter(Boolean).join(' \u00b7 ');
+    pasteMeta.tabLines && 'Tabulatur-Zeilen weggelassen',
+    pasteMeta.ads && 'Werbung entfernt: \u201e' + (pasteMeta.ads.length > 90 ? pasteMeta.ads.slice(0, 90) + '\u2026' : pasteMeta.ads) + '\u201c'].filter(Boolean).join(' \u00b7 ');
 }
-
-// --- Import ueber Link ---
-const BOOKMARKLET_KEY = 'chordsheet_bookmarklet_ok';
-
-function showLinkModal(url) {
-  closeImportModal();
-  document.getElementById('linkInput').value = typeof url === 'string' ? url : '';
-  resetLinkResult();
-  document.getElementById('linkSetup').open = false;
-  document.getElementById('linkModal').classList.add('visible');
-  if (typeof url === 'string') checkLink();
-  else document.getElementById('linkInput').focus();
-}
-function closeLinkModal() { document.getElementById('linkModal').classList.remove('visible'); }
-function resetLinkResult() { document.getElementById('linkResult').innerHTML = ''; }
-
-function parseLink(raw) {
-  const m = raw.match(/https?:\/\/\S+/) || (/^[\w-]+(\.[\w-]+)+\/\S+$/.test(raw.trim()) ? ['https://' + raw.trim()] : null);
-  if (!m) return null;
-  try { return new URL(m[0]); } catch { return null; }
-}
-// Titel und Interpret stehen bei Ultimate Guitar schon im Link
-function metaFromUrl(u) {
-  const words = t => t.split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
-  const m = /(^|\.)ultimate-guitar\.com$/.test(u.hostname) && u.pathname.match(/\/tab\/([^/]+)\/(.+?)-(?:chords|tabs?|ukulele(?:-chords)?|bass(?:-tabs)?|official|pro)-\d+\/?$/);
-  return m ? { artist: words(m[1]), title: words(m[2]), url: u.origin + u.pathname } : { url: u.origin + u.pathname };
-}
-
-async function checkLink() {
-  const u = parseLink(document.getElementById('linkInput').value);
-  const out = document.getElementById('linkResult');
-  if (!u) { out.innerHTML = '<p>Das ist kein vollst\u00e4ndiger Link.</p>'; return; }
-  document.getElementById('linkInput').blur();
-  const meta = metaFromUrl(u);
-  if (!meta.title) { // Manche Seiten (z. B. reine Textdateien) erlauben direktes Laden
-    out.innerHTML = '<p>Seite wird gepr\u00fcft \u2026</p>';
-    const text = await fetchChordPage(u.href);
-    if (!document.getElementById('linkModal').classList.contains('visible') || !out.innerHTML) return;
-    if (text) {
-      const src = cleanChordSource(text);
-      if (parseSongSections(src.text).some(sec => sec.lines.some(l => l.chords.length))) { showPasteModal({ ...meta, ...src }); return; }
-    }
-  }
-  pasteMeta = meta;
-  const ready = localStorage.getItem(BOOKMARKLET_KEY) === '1';
-  out.innerHTML = (meta.title ? '<p style="margin-bottom:6px"><b>' + esc(meta.title) + '</b> von ' + esc(meta.artist) + '</p>' : '') +
-    '<p style="margin-bottom:4px">Diese Seite l\u00e4sst sich nicht direkt auslesen. So kommt der Song her\u00fcber:</p><ol>' +
-    '<li>Seite \u00f6ffnen.</li>' +
-    (ready ? '<li>Adresszeile antippen, \u201esongchord\u201c tippen und das Import-Lesezeichen w\u00e4hlen.</li>'
-      : '<li>Dort das Import-Lesezeichen antippen (unten einrichten). Oder Text und Akkorde markieren, kopieren und hier einf\u00fcgen.</li>') + '</ol>' +
-    '<a class="btn" href="' + esc(u.href) + '" target="_blank" rel="noopener">Seite \u00f6ffnen</a>' +
-    '<button class="btn quiet" onclick="pasteCopiedPage()">Kopierten Text einf\u00fcgen</button>';
-  document.getElementById('linkSetup').hidden = ready;
-}
-function pasteCopiedPage() {
-  showPasteModal({ ...pasteMeta });
-  if (navigator.clipboard && navigator.clipboard.readText) pasteFromClipboard();
-}
-
-async function fetchChordPage(url) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 6000);
-  try {
-    const res = await fetch(url, { signal: ctl.signal, credentials: 'omit' });
-    if (!res.ok) return '';
-    const text = (await res.text()).slice(0, 2000000);
-    if (!/<html|<body|<!doctype/i.test(text)) return text;
-    const pres = [...new DOMParser().parseFromString(text, 'text/html').querySelectorAll('pre')].map(p => p.textContent);
-    return pres.sort((a, b) => b.length - a.length)[0] || '';
-  } catch { return ''; } finally { clearTimeout(t); }
-}
-
-// Laeuft als Lesezeichen auf der geoeffneten Chord-Seite, die der Nutzer gerade sieht,
-// und reicht Text und Titel ueber den Link-Anhang (#import=) an die App weiter.
-function bookmarkletCode() {
-  const run = function (app) {
-    var m = { u: location.href.split(/[?#]/)[0], h: document.title }, x = '', best = '';
-    try {
-      var d = JSON.parse(document.querySelector('.js-store').getAttribute('data-content')).store.page.data;
-      if (location.href.indexOf(d.tab.id) > 0) {
-        var v = d.tab_view.meta || {};
-        x = d.tab_view.wiki_tab.content;
-        m.t = d.tab.song_name; m.a = d.tab.artist_name; m.k = v.tonality || d.tab.tonality_name; m.c = v.capo;
-      }
-    } catch (e) {}
-    if (!x) x = String(getSelection());
-    if (!x.trim()) {
-      document.querySelectorAll('pre').forEach(function (p) { if (p.innerText.length > best.length) best = p.innerText; });
-      x = best;
-    }
-    if (!x.trim()) { alert('Keine Akkorde gefunden. Markiere den Text und starte das Lesezeichen noch einmal.'); return; }
-    m.x = x;
-    location.href = app + '#import=' + encodeURIComponent(JSON.stringify(m));
-  };
-  return 'javascript:(' + run.toString().replace(/\s*\n\s*/g, ' ') + ')(' + JSON.stringify(location.origin + location.pathname) + ')';
-}
-async function copyBookmarklet() {
-  try { await navigator.clipboard.writeText(bookmarkletCode()); toast('Code kopiert'); }
-  catch { window.prompt('Diesen Code kopieren:', bookmarkletCode()); }
-}
-
-function decodeEntities(t) { const el = document.createElement('textarea'); el.innerHTML = t; return el.value; }
-function receiveImport() {
-  if (!location.hash.startsWith('#import=')) return;
-  const payload = location.hash.slice(8);
-  history.replaceState(null, '', location.pathname + location.search);
-  let m;
-  try { m = JSON.parse(decodeURIComponent(payload)); } catch { toast('Der Import war unvollst\u00e4ndig'); return; }
-  if (!m || typeof m.x !== 'string') return;
-  localStorage.setItem(BOOKMARKLET_KEY, '1');
-  const str = v => typeof v === 'string' || typeof v === 'number' ? decodeEntities(String(v)).trim().slice(0, 200) : '';
-  const src = cleanChordSource(decodeEntities(m.x.slice(0, 200000)));
-  const fromTitle = titleFromHeading(str(m.h)) || {};
-  const url = parseLink(str(m.u));
-  showPasteModal({
-    text: src.text, tabLines: src.tabLines,
-    title: str(m.t) || src.title || fromTitle.title || '',
-    artist: str(m.a) || src.artist || fromTitle.artist || '',
-    key: normKey(str(m.k)) || src.key || '',
-    capo: parseInt(str(m.c)) || src.capo || 0,
-    url: url ? url.href : ''
-  });
-}
-window.addEventListener('hashchange', receiveImport);
 
 function importTxtFile(event) {
   const file = event.target.files[0];
@@ -2854,11 +2689,60 @@ function splitInlineChords(line) {
   return text.trim() ? [chords, text] : [chords];
 }
 
+// Zeilen, die nur aus einem typischen Werbe-Text oder einer Webadresse bestehen
+const AD_LINE_RE = /^(?:ad|ads|ad\s*[\u00b7\u2022|:].*|advert|advertisements?|advertising|sponsored(?: (?:by|content)\b.*)?|promoted|werbung|anzeigen?|gesponsert|(?:remove|hide|close|skip|report)(?: this)? ads?|werbung (?:entfernen|schlie\u00dfen|\u00fcberspringen)|learn more|mehr erfahren|shop now|jetzt (?:kaufen|shoppen|einkaufen)|install now|jetzt installieren|(?:https?:\/\/|www\.)\S+)$/i;
+
+const AD_MARK = '\u0000';
+// Manche Seiten tauschen einzelne Buchstaben gegen gleich aussehende kyrillische aus
+const LOOKALIKES = { '\u0430':'a','\u0435':'e','\u043e':'o','\u0440':'p','\u0441':'c','\u0443':'y','\u0445':'x','\u0456':'i','\u0410':'A','\u0412':'B','\u0415':'E','\u041a':'K','\u041c':'M','\u041d':'H','\u041e':'O','\u0420':'P','\u0421':'C','\u0422':'T','\u0425':'X','\u0406':'I' };
+function fixLookalikes(t) {
+  return t.replace(/[a-z\u0400-\u04ff]+/gi, w => /[a-z]/i.test(w) ? w.replace(/[\u0400-\u04ff]/g, c => LOOKALIKES[c] || c) : w);
+}
+
+// Werbung zwischen den Songzeilen: kurzer Block ohne Akkorde und Ueberschrift,
+// auf beiden Seiten durch mindestens zwei Leerzeilen abgesetzt
+function markIsolatedAds(lines) {
+  const hasChords = lines.some(isChordLine);
+  const blocks = [];
+  lines.forEach((l, i) => {
+    if (!l.trim()) return;
+    const last = blocks[blocks.length - 1];
+    if (last && last.end === i - 1) last.end = i; else blocks.push({ start: i, end: i });
+  });
+  if (!hasChords) return lines;
+  const out = lines.slice();
+  blocks.forEach((b, k) => {
+    const prev = blocks[k - 1], next = blocks[k + 1];
+    if (!prev || !next || b.start - prev.end < 3 || next.start - b.end < 3 || b.end - b.start > 3) return;
+    const block = lines.slice(b.start, b.end + 1);
+    if (block.some(l => isChordLine(l) || matchSectionHeader(l.trim()))) return;
+    for (let i = b.start; i <= b.end; i++) out[i] = AD_MARK + lines[i].trim();
+  });
+  return out;
+}
+
+// Auf dem iPhone kopierte Seiten sind hart umbrochen: Fortsetzung ohne eigene Akkorde wieder anhaengen.
+// Erkennbar daran, dass das naechste Wort nicht mehr in die Breite passte und das Leerzeichen erhalten blieb.
+function joinWrappedLines(lines) {
+  const isText = l => l !== undefined && l.trim() && l[0] !== AD_MARK && !isChordLine(l) && !matchSectionHeader(l.trim());
+  const width = Math.max(0, ...lines.filter(isText).map(l => l.trimEnd().length));
+  if (width > 60 || !lines.some(isChordLine)) return lines;
+  const out = [];
+  lines.forEach((l, i) => {
+    const prev = lines[i - 1];
+    if (isText(l) && isText(prev) && (/\s$/.test(prev) || /^\s\S/.test(l)) &&
+        prev.trimEnd().length + 1 + l.trim().split(/\s+/)[0].length > width) {
+      out[out.length - 1] = out[out.length - 1].trimEnd() + ' ' + l.trimStart();
+    } else out.push(l);
+  });
+  return out;
+}
+
 // Macht aus kopierten Seiten, Ultimate-Guitar-Markup und ChordPro einheitlich "Akkorde ueber Text"
 function cleanChordSource(raw) {
-  const out = { text: '', title: '', artist: '', key: '', capo: 0, tabLines: 0 };
-  let lines = raw.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[\u200b\ufeff]/g, '').replace(/\u266f/g, '#').replace(/\u266d/g, 'b')
-    .replace(/\[\/?(?:ch|tab)\]/gi, '').split('\n').map(l => l.replace(/\t/g, '    ').trimEnd());
+  const out = { text: '', title: '', artist: '', key: '', capo: 0, tabLines: 0, ads: '' };
+  let lines = fixLookalikes(raw).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[\u200b\ufeff]/g, '').replace(/\u266f/g, '#').replace(/\u266d/g, 'b')
+    .replace(/\[\/?(?:ch|tab)\]/gi, '').split('\n').map(l => l.replace(/\t/g, '    '));
 
   let isPage = false;
   lines = lines.flatMap(l => {
@@ -2876,6 +2760,7 @@ function cleanChordSource(raw) {
       else if (/^(c|comment)$/.test(k) && matchSectionHeader(v)) return ['[' + v.replace(/^\[|\]?:?$/g, '') + ']'];
       return [];
     }
+    if (AD_LINE_RE.test(t)) return [AD_MARK + t];
     if (!out.title) {
       const h = titleFromHeading(t);
       if (h) { Object.assign(out, h); isPage = true; return []; }
@@ -2896,6 +2781,17 @@ function cleanChordSource(raw) {
     const end = lines.findIndex((l, i) => i > 3 && /^(?:last update|report bad tab|related tabs|please,? rate|rate this tab|comments?\b.{0,8}$|more versions|\u00a9)/i.test(l.trim()));
     if (end > 0) lines = lines.slice(0, end);
   }
+  lines = joinWrappedLines(markIsolatedAds(lines)).map(l => l.trimEnd());
+  out.ads = lines.filter(l => l[0] === AD_MARK).map(l => l.slice(1)).join(' / ');
+  // Werbung samt Leerraum entfernen; Akkord- und Textzeile bleiben dabei zusammen
+  lines = lines.filter((l, i) => {
+    if (l[0] === AD_MARK) return false;
+    if (l) return true;
+    let a = i, b = i;
+    while (a >= 0 && (!lines[a] || lines[a][0] === AD_MARK)) a--;
+    while (b < lines.length && (!lines[b] || lines[b][0] === AD_MARK)) b++;
+    return a < 0 || !isChordLine(lines[a]) || !lines.slice(a + 1, b).some(x => x[0] === AD_MARK);
+  });
   // Leerzeilen: hoechstens eine, keine direkt um Ueberschriften
   lines = lines.filter((l, i, a) => l.trim() || (i > 0 && a[i - 1].trim() && !matchSectionHeader(a[i - 1].trim())));
   lines = lines.filter((l, i, a) => l.trim() || (i < a.length - 1 && !matchSectionHeader(a[i + 1].trim())));
@@ -2938,10 +2834,10 @@ function createSongFromText(title, rawText, meta) {
   const src = cleanChordSource(rawText);
   const m = meta || {};
   const capo = m.capo || src.capo;
-  const notes = [m.artist || src.artist, capo && 'Kapo ' + capo, m.url && 'Quelle: ' + m.url].filter(Boolean).join('\n');
+  const notes = [m.artist || src.artist, capo && 'Kapo ' + capo].filter(Boolean).join('\n');
   const sections = parseSongSections(src.text);
   const song = { id: uid(), title, key: m.key || src.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
-  addHistory(song, 'Importiert', m.url || '');
+  addHistory(song, 'Importiert', '');
   songs.unshift(song);
   saveSongs();
   currentTab = sections.some(sec => sec.lines.some(l => l.chords.length)) ? 'chords' : 'text';
@@ -5043,7 +4939,6 @@ syncInstrumentSelects();
 renderJamSongCta('Song einblenden');
 renderSongList();
 installSfPreloadTrigger();
-receiveImport();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
