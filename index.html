@@ -326,12 +326,13 @@ body.chord-open { padding-bottom: 72dvh; }
 
 /* ===== PLAY-SCREEN ===== */
 #viewPlay.active { position: fixed; inset: 0; z-index: 60; max-width: none; padding: 0; display: flex; flex-direction: column; background: var(--sheet); }
-.play-top-bar { display: flex; align-items: center; padding: var(--sat) max(6px, var(--sar)) 0 max(6px, var(--sal)); height: var(--head-h); flex: none; background: var(--bg); }
-.play-head { flex: 1; min-width: 0; padding: 0 6px; }
-.play-title { font-size: 16px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.play-sub { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.play-tabs-wrap { flex: none; padding: 2px var(--gx) 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.play-tabs-wrap .seg { max-width: 520px; margin: 0 auto; }
+.play-top-bar { display: flex; align-items: center; padding: var(--sat) max(4px, var(--sar)) 0 max(4px, var(--sal)); height: calc(46px + var(--sat)); flex: none; background: var(--bg); border-bottom: 1px solid var(--line); }
+.play-top-bar .icon-btn { width: 40px; }
+.play-top-bar .seg { flex: 1; min-width: 0; max-width: 420px; margin: 0 auto; padding: 2px; border-radius: 11px; }
+.play-top-bar .seg button { min-height: 34px; padding: 0 4px; border-radius: 9px; font-size: 13px; white-space: nowrap; }
+.play-head { max-width: 800px; margin: 0 auto; padding: 12px var(--gx) 0; }
+.play-title { font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.play-sub { font-size: 13px; color: var(--ink-2); }
 #playSheet { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; font-size: var(--fs, 19px); }
 #playSheetInner { max-width: 800px; margin: 0 auto; padding: 16px var(--gx) 8px; }
 .play-tail { height: 45%; display: flex; justify-content: center; padding-top: 20px; font-size: 14px; color: var(--ink-3); }
@@ -353,37 +354,34 @@ body.chord-open { padding-bottom: 72dvh; }
 .play-chord-line.current-line { background: var(--accent-soft); }
 .play-badge.current { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-.dock { flex: none; background: var(--surface); border-radius: 20px 20px 0 0; box-shadow: var(--shadow); padding: 12px max(16px, var(--sar)) calc(10px + max(var(--sab) - 8px, 0px)) max(16px, var(--sal)); }
-.dock > * { max-width: 600px; margin-inline: auto; }
-.dock-line { display: flex; align-items: center; gap: 8px; }
-.dock .btn.main { flex: 1; min-height: 56px; font-size: 18px; font-weight: 700; padding: 0 10px; }
-.dock .sq { width: 56px; height: 56px; border-radius: var(--r); background: var(--surface-2); }
-.speed-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; color: var(--ink-2); }
-.speed-head b { color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
-.speed-head span { font-variant-numeric: tabular-nums; }
-.speed-row { display: flex; align-items: center; gap: 6px; margin: 2px auto 8px; }
+.dock { flex: none; background: var(--surface); border-top: 1px solid var(--line); padding: 6px max(10px, var(--sar)) max(6px, calc(var(--sab) - 14px)) max(10px, var(--sal)); }
+.dock > * { max-width: 640px; margin-inline: auto; }
+.dock-line { display: flex; align-items: center; gap: 6px; }
+.dock .btn.main { flex: 1; min-width: 0; min-height: 46px; font-size: 16px; font-weight: 700; padding: 0 8px; border-radius: 12px; }
+.dock .sq { width: 44px; height: 46px; border-radius: 12px; background: var(--surface-2); }
+.cp-chord-current { min-width: 54px; height: 46px; padding: 0 8px; border-radius: 12px; font-size: 21px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; background: var(--surface-2); color: var(--ink-3); }
+.cp-next-wrap { width: 52px; flex: none; font-size: 12px; color: var(--ink-2); line-height: 1.2; }
+.cp-chord-next { font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock .tempo-btn { width: 50px; flex-direction: column; gap: 1px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tempo-btn .i { width: 18px; height: 18px; }
+.tempo-btn[aria-expanded=true] { color: var(--accent); }
+.cp-panel { padding: 2px 4px 6px; }
+.cp-panel .cp-auto { flex: 1; min-width: 0; font-size: 14px; line-height: 1.25; }
+.cp-panel select.pick { width: 116px; }
+.speed-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .speed-row .icon-btn { background: var(--surface-2); }
 .speed-row input { margin: 0 6px; }
-.cp-now { display: flex; align-items: center; gap: 12px; min-height: 56px; }
-.cp-chord-current { min-width: 76px; height: 54px; padding: 0 14px; border-radius: 14px; font-size: 30px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: var(--surface-2); color: var(--ink-3); }
-.cp-next-wrap { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); line-height: 1.25; }
-.cp-chord-next { font-size: 20px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-now select.pick { width: 116px; }
-.cp-auto { justify-content: space-between; min-height: 48px; }
-.cp-auto b { font-variant-numeric: tabular-nums; }
-#cpSpeedRow[hidden] { display: none; }
+#tpDock .btn.main { flex: 0 0 56px; }
+#tpDock .btn.main span { display: none; }
+#tpDock input { flex: 1; margin: 0 6px; }
+.tp-info { flex: none; width: 66px; font-size: 12px; color: var(--ink-2); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.tp-info b { display: block; color: var(--ink); font-size: 13px; white-space: nowrap; }
 
 /* Buehnenmodus: nur Blatt + schmale Leiste */
-.stage-focus .play-top-bar, .stage-focus .play-tabs-wrap, .stage-focus .speed-head, .stage-focus .cp-auto, .stage-focus #cpSpeedRow, .stage-focus .cp-now select { display: none; }
+.stage-focus .play-top-bar, .stage-focus #cpPanel, .stage-focus .tempo-btn, .stage-focus #tpDock .sq { display: none; }
 .stage-focus #viewPlay { padding-top: var(--sat); }
-.stage-focus #tpDock { display: flex; align-items: center; gap: 8px; }
-.stage-focus #tpDock > * { margin: 0; }
-.stage-focus #tpDock .speed-row { flex: 1; order: 2; }
-.stage-focus #tpDock .speed-row .icon-btn, .stage-focus #tpDock .sq { display: none; }
-.stage-focus #tpDock .btn.main { min-width: 56px; }
-.stage-focus #tpDock .btn.main span { display: none; }
 .stage-exit { display: none; }
-.stage-focus .stage-exit { display: flex; order: 3; width: 52px; height: 52px; border-radius: var(--r); background: var(--surface-2); align-items: center; justify-content: center; flex: none; }
+.stage-focus .stage-exit { display: flex; width: 44px; height: 46px; border-radius: 12px; background: var(--surface-2); align-items: center; justify-content: center; flex: none; }
 
 /* ===== JAM BOARD ===== */
 .jam-active-keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -510,20 +508,6 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 @media (min-width: 700px) {
   .modal-overlay, .jr-info-modal { align-items: center; padding: 20px; }
   .modal-box, .jr-info-content { border-radius: 22px; padding-bottom: 16px; }
-}
-/* Querformat iPhone: Hoehe ist knapp */
-@media (orientation: landscape) and (max-height: 500px) {
-  .play-tabs-wrap { display: none; }
-  .dock { padding-top: 6px; }
-  .speed-head { display: none; }
-  #tpDock { display: flex; align-items: center; gap: 12px; }
-  #tpDock > * { margin: 0; flex: 1; }
-  .cp-auto, #cpSpeedRow { display: none; }
-  #cpDock { display: flex; align-items: center; gap: 12px; }
-  #cpDock > * { margin: 0; flex: 1; }
-  .cp-now { min-height: 0; }
-  .cp-chord-current { height: 40px; font-size: 22px; }
-  .dock .btn.main, .dock .sq { min-height: 46px; height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -662,50 +646,49 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <main class="view" id="viewPlay" data-mode="chords">
   <div class="play-top-bar" id="playTopBar">
     <button class="icon-btn" onclick="exitPlayScreen()" aria-label="Zur&uuml;ck"><svg class="i"><use href="#i-back"/></svg></button>
-    <div class="play-head"><div class="play-title" id="playScreenTitle">Song</div><div class="play-sub" id="playScreenSub"></div></div>
+    <div class="seg" id="playModeTabs">
+      <button id="tabChordPlayer" onclick="switchPlayMode('chords')">Chord Player</button>
+      <button id="tabTeleprompter" onclick="switchPlayMode('teleprompter')">Teleprompter</button>
+    </div>
     <button class="icon-btn txt small" onclick="tpChangeFontSize(-1)" aria-label="Schrift kleiner">A&minus;</button>
     <button class="icon-btn txt" onclick="tpChangeFontSize(1)" aria-label="Schrift gr&ouml;&szlig;er">A+</button>
     <button class="icon-btn" onclick="openTeleprompter()" aria-label="Vollbild"><svg class="i"><use href="#i-expand"/></svg></button>
   </div>
-  <div class="play-tabs-wrap" id="playModeTabs">
-    <div class="seg">
-      <button id="tabChordPlayer" onclick="switchPlayMode('chords')">Chord Player</button>
-      <button id="tabTeleprompter" onclick="switchPlayMode('teleprompter')">Teleprompter</button>
-    </div>
+  <div id="playSheet">
+    <div class="play-head"><h2 class="play-title" id="playScreenTitle">Song</h2><div class="play-sub" id="playScreenSub"></div></div>
+    <div id="playSheetInner"></div><div class="play-tail">Ende</div>
   </div>
-  <div id="playSheet"><div id="playSheetInner"></div><div class="play-tail">Ende</div></div>
 
   <div class="dock" id="cpDock">
-    <div class="cp-now">
-      <div class="cp-chord-current" id="cpCurrentChord">&ndash;</div>
-      <div class="cp-next-wrap">Danach<div class="cp-chord-next" id="cpNextChord">&ndash;</div></div>
-      <select class="pick instrument-select" id="cpInstrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>
-    </div>
-    <label class="switch cp-auto" for="cpAutoToggle"><span>Automatisch weiter<b id="cpSpeedVal"></b></span><input type="checkbox" id="cpAutoToggle" onchange="setCpAuto(this.checked)"></label>
-    <div class="speed-row" id="cpSpeedRow">
-      <button class="icon-btn" onclick="nudgeChordSec(-0.5)" aria-label="Schneller weiter"><svg class="i"><use href="#i-minus"/></svg></button>
-      <input type="range" id="cpSpeed" min="0.5" max="8" step="0.5" aria-label="Sekunden pro Akkord" oninput="setChordSec(this.value)" onchange="saveSongs()">
-      <button class="icon-btn" onclick="nudgeChordSec(0.5)" aria-label="Langsamer weiter"><svg class="i"><use href="#i-plus"/></svg></button>
+    <div class="cp-panel" id="cpPanel" hidden>
+      <div class="dock-line">
+        <label class="switch cp-auto"><input type="checkbox" id="cpAutoToggle" onchange="setCpAuto(this.checked)"><span>Automatisch weiter<b id="cpSpeedVal"></b></span></label>
+        <select class="pick instrument-select" id="cpInstrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>
+      </div>
+      <div class="speed-row" id="cpSpeedRow">
+        <button class="icon-btn" onclick="nudgeChordSec(-0.5)" aria-label="Schneller weiter"><svg class="i"><use href="#i-minus"/></svg></button>
+        <input type="range" id="cpSpeed" min="0.5" max="8" step="0.5" aria-label="Sekunden pro Akkord" oninput="setChordSec(this.value)" onchange="saveSongs()">
+        <button class="icon-btn" onclick="nudgeChordSec(0.5)" aria-label="Langsamer weiter"><svg class="i"><use href="#i-plus"/></svg></button>
+      </div>
     </div>
     <div class="dock-line">
+      <div class="cp-chord-current" id="cpCurrentChord">&ndash;</div>
+      <div class="cp-next-wrap">Danach<div class="cp-chord-next" id="cpNextChord">&ndash;</div></div>
       <button class="icon-btn sq" id="cpPrevBtn" onclick="cpStepBack()" aria-label="Vorheriger Akkord"><svg class="i"><use href="#i-back"/></svg></button>
+      <button class="icon-btn sq tempo-btn" id="cpTempoBtn" onclick="toggleCpPanel()" aria-expanded="false" aria-controls="cpPanel" aria-label="Tempo und Instrument"><svg class="i"><use href="#i-gear"/></svg><span id="cpTempoLabel"></span></button>
       <button class="btn main" id="cpBottomCta" onclick="onCpCta()"></button>
       <button class="stage-exit" onclick="closeTeleprompter()" aria-label="Vollbild beenden"><svg class="i"><use href="#i-shrink"/></svg></button>
     </div>
   </div>
 
   <div class="dock" id="tpDock">
-    <div class="speed-head"><label for="tpSpeed">Scroll-Tempo <b id="tpSpeedVal"></b></label><span id="tpRemain"></span></div>
-    <div class="speed-row">
-      <button class="icon-btn" onclick="nudgeScrollSpeed(-1)" aria-label="Langsamer scrollen"><svg class="i"><use href="#i-minus"/></svg></button>
-      <input type="range" id="tpSpeed" min="2" max="40" step="1" oninput="setScrollSpeed(this.value)" onchange="saveSongs()">
-      <button class="icon-btn" onclick="nudgeScrollSpeed(1)" aria-label="Schneller scrollen"><svg class="i"><use href="#i-plus"/></svg></button>
-    </div>
     <div class="dock-line">
-      <button class="icon-btn sq" onclick="scrollSheetToTop()" aria-label="Zum Anfang"><svg class="i"><use href="#i-top"/></svg></button>
       <button class="btn main" id="tpCta" onclick="toggleAutoScroll()"></button>
+      <input type="range" id="tpSpeed" min="2" max="40" step="1" aria-label="Scroll-Tempo" oninput="setScrollSpeed(this.value)" onchange="saveSongs()">
+      <div class="tp-info"><b id="tpSpeedVal"></b><span id="tpRemain"></span></div>
+      <button class="icon-btn sq" onclick="scrollSheetToTop()" aria-label="Zum Anfang"><svg class="i"><use href="#i-top"/></svg></button>
+      <button class="stage-exit" onclick="closeTeleprompter()" aria-label="Vollbild beenden"><svg class="i"><use href="#i-shrink"/></svg></button>
     </div>
-    <button class="stage-exit" onclick="closeTeleprompter()" aria-label="Vollbild beenden"><svg class="i"><use href="#i-shrink"/></svg></button>
   </div>
 </main>
 
@@ -4029,9 +4012,16 @@ function updateChordSecUi() {
   const sec = chordSecOf(getSong(currentSongId));
   ['cpSpeed', 'previewTempo'].forEach(id => { const el = byId(id); el.value = sec; fillRange(el); });
   byId('previewTempoVal').textContent = fmtSec(sec);
+  byId('cpTempoLabel').textContent = cpAuto ? fmtSec(sec) : 'Tempo';
   byId('cpSpeedVal').textContent = cpAuto ? ' alle ' + fmtSec(sec) : '';
   byId('cpSpeedRow').hidden = !cpAuto;
   byId('cpAutoToggle').checked = cpAuto;
+}
+
+function toggleCpPanel() {
+  const panel = byId('cpPanel');
+  panel.hidden = !panel.hidden;
+  byId('cpTempoBtn').setAttribute('aria-expanded', String(!panel.hidden));
 }
 
 // --- Chord Player ---
@@ -4062,7 +4052,7 @@ function updateCpCta() {
   if (cpTimer) { icon = 'pause'; label = 'Pause'; }
   else if (cpIsPlaying && cpIndex >= cpChords.length) { icon = 'top'; label = 'Von vorn'; }
   else if (cpIsPlaying && cpAuto) label = 'Weiter';
-  else if (cpIsPlaying) { icon = 'next'; label = 'N\u00e4chster Akkord'; }
+  else if (cpIsPlaying) { icon = 'next'; label = 'N\u00e4chster'; }
   btn.innerHTML = ic(icon) + '<span>' + label + '</span>';
 }
 
@@ -4217,7 +4207,7 @@ function updateScrollUi() {
   slider.value = speed;
   slider.setAttribute('aria-valuetext', speed + ' Zeilen pro Minute');
   fillRange(slider);
-  byId('tpSpeedVal').textContent = speed + ' Zeilen/min';
+  byId('tpSpeedVal').textContent = speed + ' Z./min';
   updateScrollRemain();
   const ended = !autoScroll.on && sheetMax() > 0 && byId('playSheet').scrollTop >= sheetMax() - 2;
   byId('tpCta').innerHTML = ic(autoScroll.on ? 'pause' : ended ? 'top' : 'play') +
