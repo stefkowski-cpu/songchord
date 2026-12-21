@@ -446,6 +446,28 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(500, {"error":"NAS-Verarbeitung fehlgeschlagen."})
 
 
+class SongChordHTTPServer(ThreadingHTTPServer):
+    """Optional direct HTTPS and client-subnet enforcement for private LAN use."""
+    allowed_networks = ()
+    tls_context = None
+
+    def verify_request(self, request, client_address):
+        if not self.allowed_networks:
+            return True
+        addr = ipaddress.ip_address(client_address[0])
+        return any(addr in network for network in self.allowed_networks)
+
+    def process_request_thread(self, request, client_address):
+        if self.tls_context is not None:
+            try:
+                request.settimeout(12)
+                request = self.tls_context.wrap_socket(request, server_side=True)
+            except (OSError, ssl.SSLError):
+                request.close()
+                return
+        super().process_request_thread(request, client_address)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, help="Private JSON-Konfiguration außerhalb der App")
@@ -457,7 +479,24 @@ def main():
     db = Path(config.get("database", str(config_path.parent / "songchord.sqlite3"))).resolve()
     db.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    server = ThreadingHTTPServer((config.get("bind", "127.0.0.1"), int(config.get("port", 8766))), Handler)
+    try:
+        bind = config.get("bind", "127.0.0.1")
+        bind_ip = ipaddress.ip_address(bind)
+        networks = tuple(ipaddress.ip_network(n, strict=False) for n in config.get("allowed_networks", []))
+        cert, key = config.get("tls_cert"), config.get("tls_key")
+        if bool(cert) != bool(key):
+            raise ValueError("Both TLS certificate and key are required.")
+        if not bind_ip.is_loopback and (not cert or not networks):
+            raise ValueError("Non-loopback bind requires HTTPS and an explicit subnet allowlist.")
+        tls_context = None
+        if cert:
+            tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+            tls_context.load_cert_chain(certfile=cert, keyfile=key)
+    except (ValueError, OSError, TypeError) as e:
+        parser.error("Ungültige TLS-/LAN-Konfiguration: " + str(e))
+    server = SongChordHTTPServer((bind, int(config.get("port", 8766))), Handler)
+    server.allowed_networks, server.tls_context = networks, tls_context
     server.config, server.library = config, Library(db)
     server.import_lock, server.last_import = threading.Lock(), 0
     LOG.info("SongChord listening on %s:%s", *server.server_address)

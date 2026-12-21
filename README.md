@@ -47,6 +47,10 @@ Die GitHub-PWA läuft über HTTPS. Ein direkter Aufruf einer unverschlüsselten 
 
 SQLite-Datenbank im separaten Datenverzeichnis sichern (bei laufendem Prozess SQLite-Backup-API bzw. DSM-Aufgabe mit konsistentem Snapshot nutzen; nicht nur die Hauptdatei kopieren, wenn WAL aktiv ist). Vorhandene JSON-Exportfunktion zusätzlich nutzen. Konfigurationsdatei enthält Geheimnisse und muss gesondert geschützt werden. Die SQLite-Historie ist kein Ersatz für ein externes Backup.
 
+### Alternative: direktes HTTPS ohne DSM-Reverse-Proxy
+
+Der Backend-Dienst kann auch mit einem eigenen TLS-Zertifikat betrieben werden. Die private Konfigurationsdatei benötigt dafür `tls_cert` und `tls_key` (absolute Pfade), `bind` (private numerische NAS-IP), einen freien `port`, `allowed_networks` (z. B. das tatsächliche Heimnetz als CIDR) sowie den vollständigen HTTPS-Origin einschließlich Port in `allowed_origins`. Externe Bindings ohne TLS und explizite Subnetzfreigabe lehnt der Server ab. Das Zertifikat muss die private IP im Subject Alternative Name enthalten; die ausstellende CA muss auf den zugreifenden Geräten vertrauenswürdig sein. Keine private Schlüsseldatei in einem freigegebenen App-Verzeichnis speichern. Router-/NAS-Firewall und Gastnetz-/VPN-Trennung zusätzlich prüfen. Direktes HTTPS ersetzt den bisherigen laufenden HTTP-Dienst; nicht zwei Instanzen für die gleiche Bibliothek dauerhaft starten.
+
 ## Entwicklung / Tests
 
 ```sh
