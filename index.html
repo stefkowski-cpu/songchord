@@ -180,7 +180,17 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 .song-title-input { width: 100%; background: none; border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 4px 0 10px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
 .song-title-input:focus, .song-artist-input:focus { outline: none; border-color: var(--accent); }
 .song-artist-input { width: 100%; min-height: 44px; background: none; border: none; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 17px; font-weight: 500; }
-input[list]::-webkit-calendar-picker-indicator { display: none !important; }
+.song-head { display: flex; align-items: flex-start; gap: 14px; }
+.song-head > div { flex: 1; min-width: 0; }
+.tile-btn { position: relative; flex: none; margin-top: 4px; border-radius: 16px; }
+.tile-btn .key-tile { width: 72px; height: 72px; border-radius: 16px; font-size: 24px; }
+.tile-btn > .i { position: absolute; right: -6px; bottom: -6px; width: 28px; height: 28px; padding: 6px; border-radius: 50%; background: var(--surface-2); color: var(--ink); border: 2px solid var(--bg); }
+img.key-tile { object-fit: cover; background: var(--surface-2); }
+.artist-box { position: relative; display: block; min-width: 0; }
+.artist-box input { width: 100%; }
+#artistList { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(300px, 78vw); max-height: 232px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.4); }
+#artistList button { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; text-align: left; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+#artistList button:active, #artistList button.on { background: var(--line); }
 select.pick.artist-pick { width: 100%; margin-top: 12px; }
 .song-meta-fields { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; margin: 14px 0 8px; }
 .field { background: var(--surface); border-radius: var(--r); padding: 8px 4px 4px; min-width: 0; text-align: center; }
@@ -613,6 +623,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8L18.5 8v12.5H6zM9 12h6M9 16h6"/></symbol>
   <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H6v15.5h12V5h-3"/><rect x="9" y="3.5" width="6" height="3.5" rx="1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.700"/><path d="M4 17l5-4.500 3.500 3 3-2.500 4.500 4"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-3"/></symbol>
@@ -641,13 +652,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div id="songListContainer"></div>
 </main>
 
-<datalist id="artistNames"></datalist>
-
 <!-- VIEW: IMPORT PRUEFEN -->
 <main class="view" id="reviewView">
   <input id="rvTitle" class="song-title-input" placeholder="Songtitel eingeben" aria-label="Songtitel" autocomplete="off">
   <div class="rv-fields">
-    <div class="field"><label for="rvArtist">Interpret</label><input id="rvArtist" list="artistNames" autocomplete="off" autocapitalize="words" placeholder="&ndash;" onchange="this.value = unifyArtist(this.value)"></div>
+    <div class="field"><label for="rvArtist">Interpret</label><span class="artist-box"><input id="rvArtist" autocomplete="off" autocapitalize="words" placeholder="&ndash;" onchange="this.value = unifyArtist(this.value)" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span></div>
     <div class="field"><label for="rvKey">Tonart</label><select id="rvKey"></select></div>
     <div class="field"><label for="rvCapo">Kapo</label><input id="rvCapo" type="number" inputmode="numeric" min="0" max="12" placeholder="&ndash;"></div>
   </div>
@@ -662,8 +671,14 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 
 <!-- VIEW: SONG -->
 <main class="view" id="songView">
-  <input id="songTitleInput" class="song-title-input" placeholder="Songtitel" aria-label="Songtitel" autocomplete="off" oninput="onTitleInput(this.value)">
-  <input id="songArtistInput" class="song-artist-input" list="artistNames" placeholder="Interpret" aria-label="Interpret" autocomplete="off" autocapitalize="words" onchange="onArtistChange(this.value)">
+  <div class="song-head">
+    <button class="tile-btn" id="songTileBtn" onclick="openImageMenu(currentSongId)" aria-label="Songbild &auml;ndern"></button>
+    <div>
+      <input id="songTitleInput" class="song-title-input" placeholder="Songtitel" aria-label="Songtitel" autocomplete="off" oninput="onTitleInput(this.value)">
+      <span class="artist-box"><input id="songArtistInput" class="song-artist-input" placeholder="Interpret" aria-label="Interpret" autocomplete="off" autocapitalize="words" onchange="onArtistChange(this.value)" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
+    </div>
+  </div>
+  <input type="file" id="songImageFile" accept="image/*" hidden onchange="onImageFile(event)">
   <div class="song-meta-fields">
     <div class="field"><label for="songKeySelect">Tonart</label><select id="songKeySelect" onchange="changeKey(this.value)"></select></div>
     <div class="field" role="group" aria-label="Transponieren"><span>Transponieren</span>
@@ -1001,7 +1016,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <h3>Importieren</h3>
     <form class="web-form" onsubmit="event.preventDefault(); searchWeb(byId('webTitle').value, byId('webArtist').value)">
       <input type="search" id="webTitle" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
-      <input type="search" id="webArtist" list="artistNames" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search">
+      <span class="artist-box"><input type="search" id="webArtist" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
       <button class="btn">Suchen</button>
     </form>
     <p class="web-hint">Sucht im Browser nach Chords und Lyrics.</p>
@@ -1589,6 +1604,7 @@ function openSongMenu(id) {
   if (!song) return;
   openActionSheet(song.title, [
     { icon: 'jam', label: 'Jam mit diesem Song', run: () => openJamWithSong(id) },
+    { icon: 'image', label: 'Songbild \u00e4ndern', run: () => openImageMenu(id) },
     { icon: 'folder', label: 'In Ordner verschieben', run: () => showMoveFolderModal(id) },
     { icon: 'copy', label: 'Duplizieren', run: () => { duplicateSong(id); toast('Kopie erstellt'); } },
     { icon: 'print', label: 'Drucken oder als PDF sichern', run: () => printSong(id) },
@@ -1703,9 +1719,125 @@ function unifyArtist(raw) {
   if (name !== name.toLowerCase() && !shouting) return name;
   return name.toLowerCase().replace(/(^|[\s\-/(.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 }
-function refreshArtistNames() {
-  byId('artistNames').innerHTML = knownArtists().map(a => '<option value="' + esc(a.name) + '"></option>').join('');
+// Vorschlagsliste mit gespeicherten Interpreten unter dem Eingabefeld
+function showArtists(input, all) {
+  hideArtists();
+  const q = all ? '' : artistKey(input.value);
+  const hits = knownArtists().filter(a => a.name !== input.value.trim() && a.key.includes(q))
+    .sort((a, b) => b.key.startsWith(q) - a.key.startsWith(q));
+  if (!hits.length) return;
+  const box = document.createElement('div');
+  box.id = 'artistList';
+  box.setAttribute('role', 'listbox');
+  box.innerHTML = hits.map(a => '<button type="button" tabindex="-1" role="option">' + esc(a.name) + '</button>').join('');
+  box.addEventListener('mousedown', e => e.preventDefault()); // Feld behaelt den Fokus, bis gewaehlt ist
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) pickArtist(input, b.textContent);
+  });
+  input.parentNode.appendChild(box);
+  input.setAttribute('aria-expanded', 'true');
 }
+function hideArtists() {
+  const box = byId('artistList');
+  if (!box) return;
+  box.parentNode.querySelector('input').setAttribute('aria-expanded', 'false');
+  box.remove();
+}
+function pickArtist(input, name) {
+  input.value = name;
+  hideArtists();
+  input.dispatchEvent(new Event('change'));
+  input.blur();
+}
+function artistKeys(e) {
+  const box = byId('artistList');
+  if (!box) return;
+  const opts = [...box.children], at = opts.findIndex(o => o.classList.contains('on'));
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hideArtists(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const next = opts[(at + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length] || opts[0];
+    opts.forEach(o => o.classList.toggle('on', o === next));
+    next.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); pickArtist(e.target, opts[at].textContent); }
+}
+
+// --- Songbild: ersetzt die farbige Tonart-Kachel ---
+const IMAGE_SIZE = 192; // quadratisch zugeschnitten, haelt den Speicherbedarf bei wenigen KB
+let imageSongId = null;
+const hasImage = s => /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(s.image || '');
+function songTile(s) {
+  return hasImage(s) ? '<img class="key-tile" src="' + s.image + '" alt="">'
+    : '<span class="key-tile" style="' + chordBg(s.key) + '">' + esc(s.key || '\u266a') + '</span>';
+}
+function renderSongTileBtn() {
+  const song = getSong(currentSongId);
+  if (song) byId('songTileBtn').innerHTML = songTile(song) + ic('pencil');
+}
+function openImageMenu(id) {
+  const song = getSong(id);
+  if (!song) return;
+  imageSongId = id;
+  const items = [{ icon: 'image', label: 'Aus Fotos w\u00e4hlen', run: () => byId('songImageFile').click() }];
+  if (navigator.clipboard && navigator.clipboard.read) items.push({ icon: 'paste', label: 'Aus Zwischenablage einf\u00fcgen', run: pasteSongImage });
+  if (hasImage(song)) items.push({ icon: 'trash', label: 'Bild entfernen', danger: true, run: () => storeSongImage(id, '') });
+  openActionSheet('Songbild', items);
+}
+function onImageFile(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (file) setSongImage(imageSongId, file);
+}
+async function pasteSongImage() {
+  const id = imageSongId;
+  let blob = null;
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (type) { blob = await item.getType(type); break; }
+    }
+  } catch { toast('Kein Zugriff auf die Zwischenablage'); return; }
+  if (!blob) { toast('In der Zwischenablage ist kein Bild'); return; }
+  setSongImage(id, blob);
+}
+// Schneidet mittig quadratisch zu und skaliert
+async function setSongImage(id, blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((ok, fail) => {
+      const el = new Image();
+      el.onload = () => ok(el);
+      el.onerror = fail;
+      el.src = url;
+    });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    if (!side) throw new Error('leer');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = IMAGE_SIZE;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; // durchsichtige Stellen
+    ctx.fillRect(0, 0, IMAGE_SIZE, IMAGE_SIZE);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, IMAGE_SIZE, IMAGE_SIZE);
+    storeSongImage(id, canvas.toDataURL('image/jpeg', 0.82));
+  } catch { toast('Dieses Bild l\u00e4sst sich nicht \u00f6ffnen'); } finally { URL.revokeObjectURL(url); }
+}
+function storeSongImage(id, data) {
+  const song = getSong(id);
+  if (!song) return;
+  const old = song.image;
+  if (data) song.image = data; else delete song.image;
+  try { saveSongs(); } catch {
+    if (old) song.image = old; else delete song.image;
+    toast('Speicher voll, Bild nicht gesichert');
+    return;
+  }
+  renderSongTileBtn();
+  renderSongList();
+  toast(data ? 'Songbild gespeichert' : 'Songbild entfernt');
+}
+
 function onArtistChange(value) {
   const song = getSong(currentSongId);
   if (!song) return;
@@ -1721,7 +1853,6 @@ function onArtistChange(value) {
     if (name !== (song.artist || '')) updateField('artist', name);
   }
   byId('songArtistInput').value = song.artist || '';
-  refreshArtistNames();
 }
 function setArtistFilter(key) { artistFilter = key; renderSongList(); }
 
@@ -1746,12 +1877,13 @@ function sortSongs(list) {
 
 function renderSongCard(s, metaText, extraClass) {
   const meta = [];
+  if (hasImage(s) && s.key) meta.push(s.key); // Tonart steht sonst in der Kachel
   if (s.bpm) meta.push(s.bpm + ' BPM');
   meta.push(new Date(s.createdAt).toLocaleDateString('de'));
   const info = typeof metaText === 'string' ? metaText : meta.join(' \u00b7 ');
   const text = (extraClass ? [info, s.artist] : [s.artist, info]).filter(Boolean).join(' \u00b7 ');
   return '<div class="song-card' + (extraClass || '') + '" onclick="showSong(\''+s.id+'\')">' +
-    '<span class="key-tile" style="' + chordBg(s.key) + '">' + esc(s.key || '\u266a') + '</span>' +
+    songTile(s) +
     '<div class="info"><div class="song-title">'+esc(s.title)+'</div>' +
     '<div class="song-meta">'+esc(text)+'</div></div>' +
     '<div class="card-actions">' +
@@ -1920,7 +2052,7 @@ function renderSongMeta() {
   if (!song.notes) song.notes = '';
   document.getElementById('songTitleInput').value = song.title;
   byId('songArtistInput').value = song.artist || '';
-  refreshArtistNames();
+  renderSongTileBtn();
   const keys = song.key && !ALL_KEYS.includes(song.key) ? [song.key, ...ALL_KEYS] : ALL_KEYS;
   const keySel = document.getElementById('songKeySelect');
   keySel.innerHTML = keys.map(k => '<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');
@@ -1937,6 +2069,7 @@ function updateField(f, v) {
   if (!song) return;
   const labels = { title: 'Titel', artist: 'Interpret', key: 'Tonart', bpm: 'BPM', notes: 'Notizen' };
   song[f] = v;
+  if (f === 'key') renderSongTileBtn();
   if (f === 'title') {
     document.getElementById('headerTitle').textContent = v;
     renderSongList();
@@ -1976,6 +2109,7 @@ function changeKey(newKey) {
   });
   addHistory(song, 'Tonart', oldKey + ' \u2192 ' + newKey);
   saveSongs();
+  renderSongTileBtn();
   if (currentTab === 'chords') renderChordTab();
 }
 
@@ -2709,7 +2843,7 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { byId('webTitle').value = byId('webArtist').value = ''; refreshArtistNames(); document.getElementById('importModal').classList.add('visible'); }
+function showImportModal() { byId('webTitle').value = byId('webArtist').value = ''; document.getElementById('importModal').classList.add('visible'); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
@@ -2786,7 +2920,6 @@ function openReview(raw, meta, suggested) {
   rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key') };
   document.getElementById('rvTitle').value = pick('title');
   document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
-  refreshArtistNames();
   document.getElementById('rvCapo').value = pick('capo') || '';
   const key = pick('key') || 'C';
   const keys = ALL_KEYS.includes(key) ? ALL_KEYS : [key, ...ALL_KEYS];
