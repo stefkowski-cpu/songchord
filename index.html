@@ -647,8 +647,8 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div class="play-top-bar" id="playTopBar">
     <button class="icon-btn" onclick="exitPlayScreen()" aria-label="Zur&uuml;ck"><svg class="i"><use href="#i-back"/></svg></button>
     <div class="seg" id="playModeTabs">
-      <button id="tabChordPlayer" onclick="switchPlayMode('chords')">Chord Player</button>
       <button id="tabTeleprompter" onclick="switchPlayMode('teleprompter')">Teleprompter</button>
+      <button id="tabChordPlayer" onclick="switchPlayMode('chords')">Chord Player</button>
     </div>
     <button class="icon-btn txt small" onclick="tpChangeFontSize(-1)" aria-label="Schrift kleiner">A&minus;</button>
     <button class="icon-btn txt" onclick="tpChangeFontSize(1)" aria-label="Schrift gr&ouml;&szlig;er">A+</button>
@@ -3862,12 +3862,11 @@ function stopPlayback() {
 // PLAY SCREEN
 // ===============================================
 const FONT_KEY = 'chordsheet_font_size';
-const PLAY_MODE_KEY = 'chordsheet_play_mode';
 const CP_AUTO_KEY = 'chordsheet_cp_auto';
 const SCROLL_MIN = 2, SCROLL_MAX = 40;     // Zeilen pro Minute
 const CHORD_SEC_MIN = 0.5, CHORD_SEC_MAX = 8; // Sekunden pro Akkord
 
-let playScreenMode = localStorage.getItem(PLAY_MODE_KEY) === 'teleprompter' ? 'teleprompter' : 'chords';
+let playScreenMode = 'teleprompter';
 let playReturnToList = false;
 let cpChords = [];
 let cpIndex = 0;
@@ -3907,7 +3906,7 @@ function openPlayScreen() {
   cpChords = collectPlaybackChords();
   resetChordPlayer();
   updateChordSecUi();
-  switchPlayMode(playScreenMode);
+  switchPlayMode('teleprompter'); // jeder Start beginnt im Teleprompter
   requestWakeLock();
 }
 
@@ -3923,7 +3922,6 @@ function exitPlayScreen() {
 
 function switchPlayMode(mode) {
   playScreenMode = mode;
-  localStorage.setItem(PLAY_MODE_KEY, mode);
   const chords = mode === 'chords';
   byId('viewPlay').dataset.mode = mode;
   byId('tabChordPlayer').classList.toggle('active', chords);
