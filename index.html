@@ -2632,7 +2632,8 @@ function closeImportModal() { document.getElementById('importModal').classList.r
 function searchWeb(query) {
   const q = query.trim();
   if (!q) { toast('Bitte einen Songtitel eingeben'); return; }
-  window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' chords lyrics'), '_blank', 'noopener');
+  // Nicht Google: iOS uebergibt google.com-Links an die Google-App, falls installiert
+  window.open('https://duckduckgo.com/?q=' + encodeURIComponent(q + ' chords lyrics'), '_blank', 'noopener');
   showPasteModal();
   webTitle = q;
   byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
