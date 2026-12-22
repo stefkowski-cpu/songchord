@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>songchord mega</title>
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png?v=2" type="image/png" sizes="192x192">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="manifest" href="manifest.json?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="songchord">
@@ -116,6 +118,10 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 
 #header .actions { display: flex; align-items: center; }
 #header .actions select.pick { margin-right: 8px; }
 body:not([data-view=listView]):not([data-view=prefsSheet]) #darkModeToggle { display: none; }
+body:not([data-view=listView]) #addSongBtn, #addSongBtn[hidden] { display: none; }
+#addSongBtn { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: 0 8px 0 6px; border-radius: 50%; background: var(--accent-fill); color: #fff; position: relative; }
+#addSongBtn::after { content: ''; position: absolute; inset: -4px; }
+#addSongBtn:active { background: var(--accent-press); }
 body[data-view=viewPlay] #header, body[data-view=viewPlay] #bottomNav { display: none; }
 /* Statusleiste der installierten App hat immer weisse Schrift – im hellen Modus dunkel hinterlegen */
 body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: #1b1c2e; z-index: 400; }
@@ -163,6 +169,25 @@ body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 
 .empty-state .big { display: flex; justify-content: center; margin-bottom: 12px; color: var(--accent); }
 .empty-state .big .i { width: 48px; height: 48px; stroke-width: 1.5; }
 
+/* Katalog: Ansichten und Interpreten-Gruppen */
+.catalog-views { margin: 0 0 12px; }
+.catalog-views[hidden] { display: none; }
+.hits-back { display: flex; align-items: center; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r); }
+.hits-back button:first-child { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 14px; font-weight: 600; font-size: 15px; text-align: left; }
+.hits-back button:first-child .i { width: 20px; height: 20px; color: var(--accent); }
+.hits-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-head .text-btn { min-height: 44px; color: var(--accent); font-weight: 600; font-size: 15px; }
+.artist-group { margin-bottom: 6px; }
+.artist-head { position: sticky; top: var(--head-h); z-index: 5; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 2px; background: var(--bg); text-align: left; }
+.artist-head b { flex: 0 1 auto; min-width: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist-head small { flex: 1; font-size: 14px; color: var(--ink-2); }
+.artist-head .i { width: 18px; height: 18px; color: var(--ink-2); transition: transform .2s; }
+.artist-head[aria-expanded=false] .i { transform: rotate(-90deg); }
+.artist-songs { background: var(--surface); border-radius: var(--r); overflow: hidden; }
+.artist-songs .song-card { margin: 0; border-radius: 0; min-height: 62px; background: none; }
+.artist-songs .song-card + .song-card { border-top: 1px solid var(--line); }
+.artist-songs .song-card:active { background: var(--surface-2); }
+
 /* Ordner */
 .folder-card { margin-bottom: 10px; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
 .folder-header { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 4px 4px 14px; cursor: pointer; }
@@ -191,7 +216,7 @@ img.key-tile { object-fit: cover; background: var(--surface-2); }
 #artistList { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(300px, 78vw); max-height: 232px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.4); }
 #artistList button { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; text-align: left; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
 #artistList button:active, #artistList button.on { background: var(--line); }
-select.pick.artist-pick { width: 100%; margin-top: 12px; }
+select.pick.artist-pick { width: 100%; }
 .song-meta-fields { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; margin: 14px 0 8px; }
 .field { background: var(--surface); border-radius: var(--r); padding: 8px 4px 4px; min-width: 0; text-align: center; }
 .field > span, .field > label { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); }
@@ -773,6 +798,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <h1 class="title" id="headerTitle">Songkatalog</h1>
   <div class="actions" id="headerActions"></div>
   <button class="icon-btn" id="darkModeToggle" onclick="toggleDarkMode()" aria-label="Hell/Dunkel umschalten"></button>
+  <button class="icon-btn" id="addSongBtn" onclick="addSong()" aria-label="Neuen Song hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
 </header>
 
 <!-- VIEW: NEUER SONG / SONGKATALOG (gemeinsamer NAS-sicherer listView) -->
@@ -805,6 +831,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       <input type="search" id="songSearch" placeholder="Im Songkatalog suchen" aria-label="Gespeicherte Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
       <button class="icon-btn" id="songSearchClear" onclick="clearSongSearch()" aria-label="Suche löschen" hidden><svg class="i"><use href="#i-close"/></svg></button>
     </div>
+    <div class="seg catalog-views" id="catalogViews" role="group" aria-label="Songs anzeigen nach" hidden></div>
     <div class="list-toolbar catalog-toolbar" id="listToolbar">
       <button class="btn quiet" onclick="createFolder()"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Ordner erstellen</button>
     </div>
@@ -1171,7 +1198,6 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 </main>
 
 <nav id="bottomNav" aria-label="Hauptnavigation">
-  <button id="navNew" onclick="showNewSongMenu()"><svg class="i"><use href="#i-plus"/></svg>Neuer Song</button>
   <button id="navList" class="active" onclick="showSongList()" aria-current="page"><svg class="i"><use href="#i-songs"/></svg>Songkatalog</button>
   <button id="navJam" onclick="showJamBoard()"><svg class="i"><use href="#i-jam"/></svg>Jam Board</button>
   <button id="navRec" onclick="openRecorderTab()"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
@@ -1779,6 +1805,7 @@ function showSongList() {
   byId('newSongPanel').hidden = true;
   byId('nasPanel').hidden = false;
   byId('catalogPanel').hidden = false;
+  byId('addSongBtn').hidden = false;
   setHeader('Songkatalog', false);
   setActiveNav('navList');
   renderSongList();
@@ -1791,10 +1818,22 @@ function showNewSongMenu(query = '') {
   byId('catalogPanel').hidden = true;
   byId('newSongPanel').hidden = false;
   byId('nasPanel').hidden = true;
-  setHeader('Neuer Song', false);
-  setActiveNav('navNew');
+  byId('addSongBtn').hidden = true;
+  setHeader('Neuer Song', true);
+  setActiveNav('navList');
   if (typeof query === 'string' && query.trim()) { byId('newSongQuery').value = query.trim(); onNewSongQuery(); }
   window.scrollTo(0, 0);
+}
+
+// Plus im Songkatalog: bei leerer Suche gleich lostippen, sonst zurueck zu den Treffern
+function addSong() {
+  showNewSongMenu();
+  if (!byId('newSongQuery').value.trim()) byId('newSongQuery').focus();
+}
+function dropNewSongHits() {
+  byId('newSongQuery').value = '';
+  onNewSongQuery();
+  renderSongList();
 }
 
 function openNewSongFromCatalog() {
@@ -1989,6 +2028,8 @@ function initDarkMode() {
 const SORT_KEY = 'chordsheet_sort';
 let songQuery = '';
 let songSort = ['az', 'artist'].includes(localStorage.getItem(SORT_KEY)) ? localStorage.getItem(SORT_KEY) : 'new';
+const VIEW_KEY = 'chordsheet_catalog_view', GROUPS_KEY = 'chordsheet_artist_groups';
+let catalogView = ['folders', 'all'].includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'artists';
 let artistFilter = '';   // Schluessel des gewaehlten Interpreten, '-' = ohne Interpret
 let justImported = null; // frisch importierter Song, steht in der Liste oben
 
@@ -2199,7 +2240,8 @@ function renderSongCard(s, metaText, extraClass) {
   if (s.bpm) meta.push(s.bpm + ' BPM');
   meta.push(new Date(s.createdAt).toLocaleDateString('de'));
   const info = typeof metaText === 'string' ? metaText : meta.join(' \u00b7 ');
-  const text = (extraClass ? [info, s.artist] : [s.artist, info]).filter(Boolean).join(' \u00b7 ');
+  const folder = extraClass === ' grouped' && folders.find(f => f.id === s.folderId);
+  const text = (extraClass === ' grouped' ? [info, folder && folder.name] : extraClass ? [info, s.artist] : [s.artist, info]).filter(Boolean).join(' \u00b7 ');
   return '<div class="song-card' + (extraClass || '') + '" onclick="showSong(\''+s.id+'\')">' +
     songTile(s) +
     '<div class="info"><div class="song-title">'+esc(s.title)+'</div>' +
@@ -2221,9 +2263,52 @@ function searchSongs(q) {
   }).filter(Boolean).sort((a, b) => a.rank - b.rank);
 }
 
+function setCatalogView(v) {
+  catalogView = v;
+  localStorage.setItem(VIEW_KEY, v);
+  renderSongList();
+}
+// Eingeklappte Interpreten merken (nur auf diesem Geraet)
+function closedArtists() { try { return JSON.parse(localStorage.getItem(GROUPS_KEY)) || []; } catch { return []; } }
+function toggleArtist(btn) {
+  const key = btn.dataset.key, closed = closedArtists();
+  const top = btn.getBoundingClientRect().top;
+  localStorage.setItem(GROUPS_KEY, JSON.stringify(closed.includes(key) ? closed.filter(k => k !== key) : [...closed, key]));
+  renderSongList();
+  // Die angetippte Ueberschrift bleibt unter dem Finger
+  const again = [...document.querySelectorAll('.artist-head')].find(b => b.dataset.key === key);
+  if (again) { window.scrollBy(0, again.parentNode.getBoundingClientRect().top - top); again.focus({ preventScroll: true }); }
+}
+function toggleAllArtists(close) {
+  localStorage.setItem(GROUPS_KEY, JSON.stringify(close ? artistGroups().map(g => g.key) : []));
+  renderSongList();
+}
+function artistGroups() {
+  const byTitle = (a, b) => a.title.localeCompare(b.title, 'de', { numeric: true, sensitivity: 'base' });
+  const groups = knownArtists().map(a => ({ key: a.key, name: a.name, songs: songs.filter(s => s.artist && artistKey(s.artist) === a.key) }))
+    .sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true }));
+  const without = songs.filter(s => !s.artist);
+  if (without.length) groups.push({ key: '-', name: 'Ohne Interpret', songs: without });
+  groups.forEach(g => g.songs.sort(byTitle));
+  return groups;
+}
+function renderArtistGroups() {
+  const closed = closedArtists();
+  return artistGroups().map(g => {
+    const open = !closed.includes(g.key);
+    return '<section class="artist-group"><button type="button" class="artist-head" data-key="' + esc(g.key) + '" aria-expanded="' + open + '" onclick="toggleArtist(this)">' +
+      '<b>' + esc(g.name) + '</b><small>' + g.songs.length + '</small>' + ic('down') + '</button>' +
+      (open ? '<div class="artist-songs">' + g.songs.map(s => renderSongCard(s, undefined, ' grouped')).join('') + '</div>' : '') + '</section>';
+  }).join('');
+}
+
 function renderSongList() {
   const c = document.getElementById('songListContainer');
-  document.getElementById('listToolbar').hidden = !!songQuery;
+  const views = byId('catalogViews');
+  views.hidden = !!songQuery || (!songs.length && !folders.length);
+  views.innerHTML = [['artists', 'Interpreten'], ['folders', 'Ordner'], ['all', 'Alle Songs']].map(([v, label]) =>
+    '<button type="button" class="' + (v === catalogView ? 'active' : '') + '" aria-pressed="' + (v === catalogView) + '" onclick="setCatalogView(\'' + v + '\')">' + label + '</button>').join('');
+  document.getElementById('listToolbar').hidden = views.hidden || catalogView !== 'folders';
   if (songQuery) {
     const hits = searchSongs(songQuery);
     c.innerHTML = hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
@@ -2239,24 +2324,36 @@ function renderSongList() {
   const folderState = getFolderState();
   let html = '';
 
+  const pending = byId('newSongQuery').value.trim();
+  if (pending.length > 1) html += '<div class="hits-back"><button type="button" onclick="showNewSongMenu()">' + ic('search') + '<span>Zur\u00fcck zu den Treffern: \u201e' + esc(pending) + '\u201c</span></button>' +
+    '<button type="button" class="icon-btn" onclick="dropNewSongHits()" aria-label="Treffer verwerfen">' + ic('close') + '</button></div>';
+
   const last = getSong(localStorage.getItem(LAST_SONG_KEY));
+  if (last && !(catalogView === 'all' && artistFilter)) html += renderSongCard(last, last.id === justImported ? 'Gerade importiert' : 'Zuletzt ge\u00f6ffnet', ' resume');
+
   const artists = knownArtists();
   const without = songs.filter(s => !s.artist).length;
   if (artistFilter && !(artistFilter === '-' ? without : artists.some(a => a.key === artistFilter))) artistFilter = '';
-  const shown = !artistFilter ? songs : songs.filter(s => artistFilter === '-' ? !s.artist : s.artist && artistKey(s.artist) === artistFilter);
-  if (last && !artistFilter) html += renderSongCard(last, last.id === justImported ? 'Gerade importiert' : 'Zuletzt ge\u00f6ffnet', ' resume');
-  if (artists.length) {
-    const opt = (v, label) => '<option value="' + esc(v) + '"' + (v === artistFilter ? ' selected' : '') + '>' + esc(label) + '</option>';
+  const filter = catalogView === 'all' ? artistFilter : '';
+  const shown = !filter ? songs : songs.filter(s => filter === '-' ? !s.artist : s.artist && artistKey(s.artist) === filter);
+  if (catalogView === 'all' && artists.length) {
+    const opt = (v, label) => '<option value="' + esc(v) + '"' + (v === filter ? ' selected' : '') + '>' + esc(label) + '</option>';
     html += '<select class="pick artist-pick" aria-label="Songs nach Interpret" onchange="setArtistFilter(this.value)">' + opt('', 'Alle Interpreten') +
       artists.map(a => opt(a.key, a.name + ' (' + a.count + ')')).join('') + (without ? opt('-', 'Ohne Interpret (' + without + ')') : '') + '</select>';
   }
 
-  html += '<div class="list-head"><h2>' + shown.length + (shown.length === 1 ? ' Song' : ' Songs') + '</h2>' +
+  const count = '<h2>' + shown.length + (shown.length === 1 ? ' Song' : ' Songs') + '</h2>';
+  if (catalogView === 'artists') {
+    const closed = closedArtists(), anyOpen = artistGroups().some(g => !closed.includes(g.key));
+    c.innerHTML = html + '<div class="list-head">' + count + '<button type="button" class="text-btn" onclick="toggleAllArtists(' + anyOpen + ')">' + (anyOpen ? 'Alle einklappen' : 'Alle ausklappen') + '</button></div>' + renderArtistGroups();
+    return;
+  }
+  html += '<div class="list-head">' + count +
     '<select aria-label="Sortierung" onchange="setSongSort(this.value)">' +
     '<option value="new"' + (songSort === 'new' ? ' selected' : '') + '>Neueste zuerst</option>' +
     '<option value="az"' + (songSort === 'az' ? ' selected' : '') + '>Titel A bis Z</option>' +
     '<option value="artist"' + (songSort === 'artist' ? ' selected' : '') + '>Interpret A bis Z</option></select></div>';
-  if (artistFilter) { c.innerHTML = html + sortSongs(shown).map(s => renderSongCard(s)).join(''); return; }
+  if (catalogView === 'all') { c.innerHTML = html + sortSongs(shown).map(s => renderSongCard(s)).join(''); return; }
 
   // Render folders
   folders.forEach(f => {

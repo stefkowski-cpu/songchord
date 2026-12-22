@@ -5,7 +5,9 @@ const html = fs.readFileSync(require('node:path').join(__dirname,'../index.html'
 const nas = fs.readFileSync(require('node:path').join(__dirname,'../songchord-nas.js'),'utf8');
 
 const panel = (id, endId) => html.slice(html.indexOf('id="'+id+'"'), html.indexOf('id="'+endId+'"'));
-assert.match(html, /id="navNew"[^>]*onclick="showNewSongMenu\(\)"/);
+assert.doesNotMatch(html, /id="navNew"/);
+assert.match(html, /id="addSongBtn"[^>]*onclick="addSong\(\)"/);
+assert.match(html, /setHeader\('Neuer Song', true\)/);
 assert.match(html, /id="navList"[^>]*onclick="showSongList\(\)"[^>]*>[\s\S]*?Songkatalog<\/button>/);
 const createPanel = panel('newSongPanel','catalogPanel');
 assert.match(createPanel, /id="newSongQuery"/);
@@ -26,9 +28,9 @@ assert.match(nas, /\['listView', 'prefsSheet'\]/);
 
 const elements = new Map([
   ['catalogPanel',{hidden:false}], ['newSongPanel',{hidden:true}],
-  ['nasPanel',{hidden:false}], ['importTitle',{textContent:''}], ['importModal',{classList:{add(){},contains(){return false;}}}],
+  ['addSongBtn',{hidden:false}], ['nasPanel',{hidden:false}], ['importTitle',{textContent:''}], ['importModal',{classList:{add(){},contains(){return false;}}}],
   ['newSongQuery',{value:''}], ['songSearch',{value:'queen bycicle race'}],
-  ['nasOtherImportDetails',{open:false}], ['listToolbar',{hidden:false}],
+  ['nasOtherImportDetails',{open:false}], ['listToolbar',{hidden:false}], ['catalogViews',{hidden:true,innerHTML:''}],
   ['songListContainer',{innerHTML:''}]
 ]);
 const el=id=>elements.get(id);
@@ -42,7 +44,7 @@ const ctx={
   toast(text){calls.push(['toast',text]);},
   onNewSongQuery(){calls.push(['live',el('newSongQuery').value]);},
   showImportModal(){calls.push(['importModal']);},
-  songQuery:'queen bycicle race', songs:[],folders:[],
+  catalogView:'artists', songQuery:'queen bycicle race', songs:[],folders:[],
   searchSongs(){return [];},ic(){return '';},renderSongCard(s){return s.title;}
 };
 vm.createContext(ctx);
@@ -61,7 +63,8 @@ assert.equal(el('newSongPanel').hidden,false);
 assert.equal(el('newSongQuery').value,'queen bycicle race');
 assert.equal(el('nasPanel').hidden,true);
 assert(calls.some(c=>c[0]==='live'&&c[1]==='queen bycicle race'));
-assert(calls.some(c=>c[0]==='nav'&&c[1]==='navNew'));
+assert(calls.some(c=>c[0]==='header'&&c[1]==='Neuer Song'));
+assert.equal(el('addSongBtn').hidden,true);
 ctx.showOtherImports();
 assert.equal(el('nasOtherImportDetails').open,true);
 ctx.showSongList();

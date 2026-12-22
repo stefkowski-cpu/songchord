@@ -1,23 +1,5 @@
-<svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
-  <rect width="180" height="180" rx="40" fill="#0f0f23"/>
-  <!-- Staff lines -->
-  <line x1="14" y1="48" x2="166" y2="48" stroke="#2a2a5a" stroke-width="2"/>
-  <line x1="14" y1="61" x2="166" y2="61" stroke="#2a2a5a" stroke-width="2"/>
-  <line x1="14" y1="74" x2="166" y2="74" stroke="#2a2a5a" stroke-width="2"/>
-  <line x1="14" y1="87" x2="166" y2="87" stroke="#2a2a5a" stroke-width="2"/>
-  <line x1="14" y1="100" x2="166" y2="100" stroke="#2a2a5a" stroke-width="2"/>
-  <!-- Chord pills -->
-  <rect x="14" y="40" width="38" height="20" rx="10" fill="#e94560"/>
-  <text x="33" y="55" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" font-weight="700" fill="white">Am</text>
-  <rect x="60" y="66" width="32" height="20" rx="10" fill="#1a6b9a"/>
-  <text x="76" y="81" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" font-weight="700" fill="white">F</text>
-  <rect x="100" y="53" width="66" height="20" rx="10" fill="#8e44ad"/>
-  <text x="133" y="68" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" font-weight="700" fill="white">Cmaj7</text>
-  <rect x="36" y="92" width="46" height="20" rx="10" fill="#e67e22"/>
-  <text x="59" y="107" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" font-weight="700" fill="white">G7</text>
-  <!-- Divider -->
-  <line x1="14" y1="122" x2="166" y2="122" stroke="#2a2a5a" stroke-width="1"/>
-  <!-- App name -->
-  <text x="90" y="141" text-anchor="middle" font-family="'Courier New', monospace" font-size="14" font-weight="700" fill="#e94560" letter-spacing="1">songchord</text>
-  <text x="90" y="160" text-anchor="middle" font-family="'Courier New', monospace" font-size="14" font-weight="700" fill="#f0ece2" letter-spacing="2">mega</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><radialGradient id="n" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#e8133f"/><stop offset=".5" stop-color="#a80431"/><stop offset="1" stop-color="#4a0019"/></radialGradient>
+<linearGradient id="g" x1=".1" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".28" stop-color="#ffd257"/><stop offset=".5" stop-color="#ffe794"/><stop offset=".72" stop-color="#f2ab23"/><stop offset="1" stop-color="#b96a06"/></linearGradient>
+<linearGradient id="e" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".5" stop-color="#ffd76a"/><stop offset="1" stop-color="#8a4a00"/></linearGradient>
+<radialGradient id="s"><stop offset="0" stop-color="#1c0009" stop-opacity=".65"/><stop offset="1" stop-color="#1c0009" stop-opacity="0"/></radialGradient>
+<mask id="m"><rect width="1024" height="1024" fill="#fff"/><g fill="#000"><ellipse cx="455" cy="590" rx="74" ry="55" transform="rotate(-22 455 590)"/><path d="M492 322h34v253h-34z"/><path d="M525 322h1c6 74 116 92 116 190 0 34-12 62-28 84 8-78-34-112-89-128z"/></g></mask></defs><rect width="1024" height="1024" rx="230" fill="url(#n)"/><g transform="translate(512 512) scale(1.28) translate(-512 -518)"><ellipse cx="512" cy="570" rx="400" ry="390" fill="url(#s)"/><path mask="url(#m)" fill="url(#g)" d="M512 836C446 836 226 548 226 376C226 262 352 214 512 214C672 214 798 262 798 376C798 548 578 836 512 836Z"/><path fill="none" stroke="url(#e)" stroke-width="13" d="M512 836C446 836 226 548 226 376C226 262 352 214 512 214C672 214 798 262 798 376C798 548 578 836 512 836Z"/></g></svg>
