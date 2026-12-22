@@ -589,6 +589,27 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   .play-badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
+/* Separate creation and catalog tabs; the underlying listView remains unchanged. */
+#newSongPanel[hidden], #catalogPanel[hidden] { display:none !important; }
+.new-song-panel { display:grid; gap:12px; }
+.new-song-search-card { background:var(--surface); border-radius:var(--r); padding:18px 16px; border:1px solid var(--line); }
+.new-song-card-heading { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.new-song-card-heading .i { width:24px; height:24px; color:var(--accent); }
+.new-song-card-heading h2 { font-size:18px; font-weight:700; margin:0; }
+.new-song-query-form { display:grid; gap:9px; }
+.new-song-query-form label { color:var(--ink-2); font-size:13px; font-weight:600; }
+.new-song-query-form input { width:100%; min-width:0; border:1px solid var(--line); border-radius:12px; padding:13px 12px; font:inherit; background:var(--bg); color:var(--ink); }
+.new-song-query-form input:focus { outline:none; border-color:var(--accent); }
+.new-song-search-btn { width:100%; justify-content:center; min-height:48px; height:auto; padding:10px 12px; text-align:center; white-space:normal; }
+.new-song-search-btn .i { flex:none; }
+.new-song-panel .row-btn { min-height:70px; padding:14px; }
+.new-song-panel .row-btn .new-song-chevron { margin-left:auto; color:var(--ink-3); width:18px; height:18px; flex:none; }
+.new-song-other { opacity:.9; }
+.catalog-toolbar { justify-content:flex-end; margin-bottom:10px; }
+.catalog-toolbar .btn, .catalog-toolbar .btn:first-child { flex:0 1 auto; }
+#bottomNav button { text-align:center; line-height:1.15; }
+@media (max-width:380px) { #bottomNav button { font-size:10px; } #bottomNav button .i { width:22px; height:22px; } }
+
 /* NAS integration */
 .nas-panel { display:flex; align-items:center; gap:10px; justify-content:space-between; margin:9px 0 14px; padding:11px 12px; border:1px solid var(--border, #505169); border-radius:12px; font-size:13px; }
 .nas-panel strong { font-size:13px; }
@@ -616,7 +637,9 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .nas-hit-chords span { background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:3px 7px; color:var(--ink); font-size:13px; font-weight:650; }
 .nas-hit-excerpt { color:var(--ink-2); font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
 .nas-hit-action { width:100%; min-height:42px; margin-top:3px; justify-content:center; }
-.nas-query-form input:first-child { grid-column:auto; }
+.nas-query-form { grid-template-columns:1fr; }
+.nas-query-form input:first-child { grid-column:1 / -1; }
+.nas-query-form .btn { width:100%; min-height:46px; justify-content:center; }
 .nas-query-form input { width:100%; min-width:0; }
 .nas-best-import { width:100%; justify-content:center; min-height:46px; }
 .nas-best-import[hidden] { display:none; }
@@ -674,28 +697,48 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 
 <header id="header">
   <button class="icon-btn" id="backBtn" onclick="navigateBack()" aria-label="Zur&uuml;ck" hidden><svg class="i"><use href="#i-back"/></svg></button>
-  <h1 class="title" id="headerTitle">songchord mega</h1>
+  <h1 class="title" id="headerTitle">Songkatalog</h1>
   <div class="actions" id="headerActions"></div>
   <button class="icon-btn" id="darkModeToggle" onclick="toggleDarkMode()" aria-label="Hell/Dunkel umschalten"></button>
 </header>
 
-<!-- VIEW: SONG LIST -->
+<!-- VIEW: NEUER SONG / SONGKATALOG (gemeinsamer NAS-sicherer listView) -->
 <main class="view active" id="listView">
-  <div class="search">
-    <svg class="i"><use href="#i-search"/></svg>
-    <input type="search" id="songSearch" placeholder="Titel, Interpret oder Textzeile" aria-label="Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
-    <button class="icon-btn" id="songSearchClear" onclick="clearSongSearch()" aria-label="Suche l&ouml;schen" hidden><svg class="i"><use href="#i-close"/></svg></button>
-  </div>
-  <div class="list-toolbar" id="listToolbar">
-    <button class="btn" onclick="createNewSong()"><svg class="i"><use href="#i-plus"/></svg>Neuer Song</button>
-    <button class="btn quiet" onclick="showImportModal()">Import</button>
-    <button class="btn quiet" onclick="createFolder()">Ordner</button>
-  </div>
   <div class="nas-panel" aria-label="NAS-Synchronisation">
     <div><strong>NAS · H15-WLAN</strong><p id="nasStatus" role="status" aria-live="polite">NAS wird geprüft …</p></div>
     <button class="btn quiet" type="button" id="nasSyncBtn" onclick="SongChordNAS.manual()">Jetzt synchronisieren</button>
   </div>
-  <div id="songListContainer"></div>
+  <section id="newSongPanel" class="new-song-panel" aria-label="Neuen Song hinzufügen" hidden>
+    <div class="new-song-search-card">
+      <div class="new-song-card-heading"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><h2>Chords &amp; Lyrics finden</h2></div>
+      <form class="new-song-query-form" onsubmit="event.preventDefault(); searchNewSong()">
+        <label for="newSongQuery">Songtitel, optional Interpret</label>
+        <input type="search" id="newSongQuery" maxlength="160" placeholder="z. B. Queen Bicycle Race" autocomplete="off" autocorrect="off" enterkeyhint="search" required>
+        <button class="btn new-song-search-btn" type="submit"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Chords &amp; Lyrics im Internet suchen</button>
+      </form>
+    </div>
+    <button class="row-btn new-song-manual" type="button" onclick="createNewSong()">
+      <svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>
+      <span>Song manuell eingeben<small>Songtext und Akkorde selbst erfassen</small></span>
+      <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
+    </button>
+    <button class="row-btn new-song-other" type="button" onclick="showOtherImports()">
+      <svg class="i" aria-hidden="true"><use href="#i-import"/></svg>
+      <span>Weitere Importmöglichkeiten<small>URL, Text, Songdatei oder Backup</small></span>
+      <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
+    </button>
+  </section>
+  <section id="catalogPanel" aria-label="Gespeicherte Songs">
+    <div class="search">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input type="search" id="songSearch" placeholder="Im Songkatalog suchen" aria-label="Gespeicherte Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
+      <button class="icon-btn" id="songSearchClear" onclick="clearSongSearch()" aria-label="Suche löschen" hidden><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="list-toolbar catalog-toolbar" id="listToolbar">
+      <button class="btn quiet" onclick="createFolder()"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Ordner erstellen</button>
+    </div>
+    <div id="songListContainer"></div>
+  </section>
 </main>
 
 <!-- VIEW: IMPORT PRUEFEN -->
@@ -1056,7 +1099,8 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 </main>
 
 <nav id="bottomNav" aria-label="Hauptnavigation">
-  <button id="navList" class="active" onclick="showSongList()"><svg class="i"><use href="#i-songs"/></svg>Songs</button>
+  <button id="navNew" onclick="showNewSongMenu()"><svg class="i"><use href="#i-plus"/></svg>Neuer Song</button>
+  <button id="navList" class="active" onclick="showSongList()" aria-current="page"><svg class="i"><use href="#i-songs"/></svg>Songkatalog</button>
   <button id="navJam" onclick="showJamBoard()"><svg class="i"><use href="#i-jam"/></svg>Jam Board</button>
   <button id="navRec" onclick="openRecorderTab()"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
   <button id="navPrefs" onclick="openPrefsSheet()"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
@@ -1108,15 +1152,15 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <!-- IMPORT -->
 <div class="modal-overlay" id="importModal">
   <div class="modal-box">
-    <h3>Importieren</h3>
+    <h3>Chords &amp; Lyrics suchen</h3>
     <form class="web-form nas-query-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
       <input type="search" id="webTitle" oninput="SongChordNAS.resetSearch()" maxlength="160" placeholder="Songtitel, optional Interpret" aria-label="Songtitel mit oder ohne Interpret" autocomplete="off" autocorrect="off" enterkeyhint="search">
-      <button class="btn" type="submit" id="nasSearchBtn">Suchen</button>
+      <button class="btn" type="submit" id="nasSearchBtn"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Chords &amp; Lyrics suchen</button>
     </form>
     <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI findet passende Songversionen. Nur im H15-WLAN.</p>
     <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="SongChordNAS.importBest()" hidden>KI-Import aus bestem Treffer</button>
     <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Songvorschläge"></div>
-    <details class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
+    <details id="nasOtherImportDetails" class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
     <div class="nas-import-alternatives"><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, '')">Browsersuche öffnen</button>
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
       <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
@@ -1610,10 +1654,38 @@ function rememberSong(id) {
 
 function showSongList() {
   setView('listView');
-  setHeader('songchord mega', false);
+  byId('newSongPanel').hidden = true;
+  byId('catalogPanel').hidden = false;
+  setHeader('Songkatalog', false);
   setActiveNav('navList');
   renderSongList();
   window.scrollTo(0, listScrollY);
+}
+
+function showNewSongMenu(query = '') {
+  if (document.body.dataset.view === 'listView' && !byId('catalogPanel').hidden) listScrollY = window.scrollY;
+  setView('listView');
+  byId('catalogPanel').hidden = true;
+  byId('newSongPanel').hidden = false;
+  setHeader('Neuer Song', false);
+  setActiveNav('navNew');
+  if (typeof query === 'string' && query.trim()) byId('newSongQuery').value = query.trim();
+  window.scrollTo(0, 0);
+}
+
+function searchNewSong() {
+  const query = byId('newSongQuery').value.trim();
+  if (!query) { toast('Bitte einen Songtitel eingeben'); return; }
+  openWebSearch(query);
+}
+
+function openNewSongFromCatalog() {
+  showNewSongMenu(byId('songSearch').value);
+}
+
+function showOtherImports() {
+  showImportModal();
+  byId('nasOtherImportDetails').open = true;
 }
 
 function showSong(id) {
@@ -1641,7 +1713,7 @@ function navigateBack() {
 // Zentrale Stelle fuer Ansichtswechsel: raeumt die verlassene Ansicht auf
 function setView(id) {
   const prev = document.body.dataset.view;
-  if (prev === 'listView' && id !== prev) listScrollY = window.scrollY;
+  if (prev === 'listView' && id !== prev && !byId('catalogPanel').hidden) listScrollY = window.scrollY;
   if (prev === 'songView' && id !== prev) { flushText(); stopPlayback(); closeChordPopup(); }
   if (prev === 'viewJam' && id !== prev) { stopJamAudio(); closeJamSongOverlay(); }
   if (prev === 'jamRecorderView' && id !== prev && window.jr_stopIfRecording) jr_stopIfRecording();
@@ -2032,13 +2104,14 @@ function renderSongList() {
   document.getElementById('listToolbar').hidden = !!songQuery;
   if (songQuery) {
     const hits = searchSongs(songQuery);
-    c.innerHTML = (hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
-      : '<div class="empty-state">Kein gespeicherter Song passt zu dieser Suche.</div>') +
-      '<button class="row-btn web-search" onclick="openWebSearch(byId(\'songSearch\').value)">' + ic('search') + '<span>Chords im Web suchen<small>' + esc(songQuery) + '</small></span></button>';
+    c.innerHTML = hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
+      : '<div class="empty-state">Kein gespeicherter Song passt zu dieser Suche.</div>' +
+        '<button class="row-btn web-search" onclick="openNewSongFromCatalog()">' + ic('plus') + '<span>Neuen Song hinzufügen<small>Suchbegriff in die Songsuche übernehmen</small></span></button>';
     return;
   }
   if (!songs.length && !folders.length) {
-    c.innerHTML = '<div class="empty-state"><div class="big">' + ic('songs') + '</div>Noch keine Songs.<br>Lege einen neuen an oder importiere einen Text.</div>';
+    c.innerHTML = '<div class="empty-state"><div class="big">' + ic('songs') + '</div>Dein Songkatalog ist noch leer.</div>' +
+      '<button class="row-btn" onclick="showNewSongMenu()">' + ic('plus') + '<span>Neuen Song hinzufügen</span></button>';
     return;
   }
   const folderState = getFolderState();
@@ -2967,7 +3040,7 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { byId('webTitle').value = ''; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
+function showImportModal() { byId('webTitle').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
