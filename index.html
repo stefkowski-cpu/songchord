@@ -1189,6 +1189,9 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       </div>
     </details>
     <button class="btn quiet" type="button" id="nasPrefsSyncBtn" onclick="SongChordNAS.manual()">Jetzt synchronisieren</button>
+    <button class="btn quiet" type="button" id="nasDiagBtn" onclick="SongChordNAS.diagnoseConnection()">NAS-Verbindung prüfen</button>
+    <textarea id="nasDiagReport" hidden readonly rows="10" aria-label="NAS-Diagnoseergebnis" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px;"></textarea>
+    <button class="btn quiet" type="button" id="nasDiagCopy" onclick="SongChordNAS.copyDiagnosis()" hidden>Diagnose kopieren</button>
     <small>NAS-Abruf und -Speicherung nur im H15-WLAN. Songs bleiben lokal verfügbar.</small>
   </div>
   <h2 class="prefs-section-title">Akkord-Farben</h2>
@@ -1198,7 +1201,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v40 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v41 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
@@ -1415,7 +1418,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=40"></script>
+<script src="songchord-nas.js?v=41"></script>
 <script>
 // ===============================================
 // DATA

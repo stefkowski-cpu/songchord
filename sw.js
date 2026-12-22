@@ -1,6 +1,6 @@
-const CACHE_NAME = 'songchord-v40-nas-retry';
+const CACHE_NAME = 'songchord-v41-cors-diagnostic';
 const CACHE_PREFIX = 'songchord-';
-const ASSETS = ['./', './index.html', './songchord-nas.js?v=40', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
+const ASSETS = ['./', './index.html', './songchord-nas.js?v=41', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -27,8 +27,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0].includes('v40'));
-  assert(stored.has(scope+'songchord-nas.js?v=40'));
+  assert(versions[0].includes('v41'));
+  assert(stored.has(scope+'songchord-nas.js?v=41'));
   function intercept(url, method='GET', mode='navigate') {
     let answer;
     listeners.fetch({request:{url,method,mode,headers:{get:()=>''}},respondWith:p=>{answer=p;}});
@@ -36,7 +36,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   }
   assert.equal((await intercept(scope+'index.html')).file,'index.html');
   assert.equal((await intercept(scope+'other-entry')).file,'index.html');
-  assert.equal((await intercept(scope+'songchord-nas.js?v=40','GET','cors')).file,'songchord-nas.js');
+  assert.equal((await intercept(scope+'songchord-nas.js?v=41','GET','cors')).file,'songchord-nas.js');
   assert.equal(intercept(scope+'api/library'),undefined);
   assert.equal(intercept('https://songchord-heim.synology.me:8794/songchord/api/library'),undefined);
   assert.equal(intercept(scope+'api/pair/redeem','POST','cors'),undefined);

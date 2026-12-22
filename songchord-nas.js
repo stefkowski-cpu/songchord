@@ -108,7 +108,7 @@
     if (el('nasPairJoin')) el('nasPairJoin').hidden = ready();
     if (el('nasPairCreate')) el('nasPairCreate').hidden = !ready();
     if (el('nasPrefsSyncBtn')) el('nasPrefsSyncBtn').hidden = !ready();
-    ['nasPairJoinBtn','nasFamilyCodeBtn'].forEach(id => { if (el(id)) el(id).disabled = busy || importBusy || pairBusy; });
+    ['nasPairJoinBtn','nasFamilyCodeBtn','nasDiagBtn'].forEach(id => { if (el(id)) el(id).disabled = busy || importBusy || pairBusy; });
   }
   async function request(path, payload, timeout) {
     if (!ready()) throw new Error('NAS noch nicht eingerichtet.');
@@ -133,7 +133,9 @@
     try {
       const res = await fetch(new URL('api/' + path, url), {
         method: payload === undefined ? 'GET' : 'POST',
-        headers: Object.assign({Accept:'application/json'}, token ? {Authorization:'Bearer ' + token} : {}, payload === undefined ? {} : {'Content-Type':'application/json'}),
+        // Match the successful iOS standalone diagnostic: only the required headers.
+        mode: 'cors',
+        headers: Object.assign({}, token ? {Authorization:'Bearer ' + token} : {}, payload === undefined ? {} : {'Content-Type':'application/json'}),
         body: payload === undefined ? undefined : JSON.stringify(payload),
         cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal
       });
@@ -237,6 +239,59 @@
     if (node) { node.textContent = text; node.hidden = !text; }
     const link = el('nasPairTest');
     if (link) { link.hidden = !testUrl; if (testUrl) link.href = testUrl; }
+  }
+  // Run the same harmless tests inside the actual installed app, without using
+  // the family code, saved bearer token, song contents or changing NAS state.
+  async function diagnoseConnection() {
+    if (busy || pairBusy || importBusy) return;
+    pairBusy = true; refreshStatus();
+    const output = el('nasDiagReport');
+    if (!output) { pairBusy = false; refreshStatus(); return; }
+    output.hidden = false; output.value = 'SONGCHORD V41 – NAS-DIAGNOSE\n';
+    const add = line => { output.value += line + '\n'; };
+    const copy = el('nasDiagCopy'); if (copy) {copy.hidden = false; copy.disabled = true;}
+    try {
+      const url = baseURL(el('nasAddress').value);
+      add('Origin: ' + new URL(location.href).origin);
+      add('NAS-Ziel: ' + url);
+      if (typeof navigator !== 'undefined') {
+        add('Standalone: ' + (navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches)));
+        add('Service Worker aktiv: ' + !!navigator.serviceWorker?.controller);
+      }
+      async function probe(label, path, options) {
+        const controller = new AbortController(), timer = setTimeout(()=>controller.abort(), 8000);
+        try {
+          const response = await fetch(new URL(path,url),Object.assign({mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal},options));
+          add(label + ': HTTP ' + response.status);
+        } catch(e) { add(label + ': ' + (e.name === 'AbortError' ? 'Timeout' : 'Netzwerkfehler (' + e.name + ')')); }
+        finally { clearTimeout(timer); }
+      }
+      await probe('Bibliothek (ohne echten Token)','api/library',{headers:{Authorization:'Diagnostic'}});
+      // Invalid JSON is rejected by read_payload before any code check/rate limit.
+      const testPost={method:'POST',headers:{'Content-Type':'application/json'},body:'{'};
+      await probe('Anmeldung ohne Accept-Header','api/pair/redeem',testPost);
+      await probe('Anmeldung mit Accept-Header (Vergleich)','api/pair/redeem',Object.assign({},testPost,{headers:{'Content-Type':'application/json',Accept:'application/json'}}));
+      if (typeof XMLHttpRequest !== 'undefined') {
+        await new Promise(resolve=>{
+          try {
+            const xhr=new XMLHttpRequest();
+            xhr.open('POST',new URL('api/pair/redeem',url).href,true);
+            xhr.timeout=8000; xhr.withCredentials=false;
+            xhr.setRequestHeader('Content-Type','application/json');
+            xhr.onload=()=>{add('Anmeldung via XMLHttpRequest: HTTP '+xhr.status);resolve();};
+            xhr.onerror=xhr.ontimeout=xhr.onabort=()=>{add('Anmeldung via XMLHttpRequest: Netzwerkfehler');resolve();};
+            xhr.send('{');
+          } catch(e) {add('Anmeldung via XMLHttpRequest: Netzwerkfehler');resolve();}
+        });
+      }
+      add('Erwartet: HTTP 401 bei Bibliothek, HTTP 400 bei Anmeldung.');
+    } catch (e) { add('Diagnose nicht möglich: ' + e.message); }
+    finally { pairBusy = false; if (copy) copy.disabled = false; refreshStatus(); }
+  }
+  async function copyDiagnosis() {
+    const output = el('nasDiagReport'); if (!output) return;
+    try { await navigator.clipboard.writeText(output.value); toast('Diagnose kopiert'); }
+    catch (_) { output.focus(); output.select(); }
   }
   const validCode = code => code.length >= 6 && code.length <= 32;
   // Fester Familiencode: einmal auf einem verbundenen Gerät festlegen, gilt für alle neuen Geräte.
@@ -510,5 +565,5 @@
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
     schedule(300);
   }
-  root.SongChordNAS = {autoImport, searchBrowser, importBrowserUrl, init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+  root.SongChordNAS = {autoImport, searchBrowser, importBrowserUrl, init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, diagnoseConnection, copyDiagnosis, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -69,6 +69,9 @@ function simulate(paired, behavior = () => null, localSongs = []) {
   incoming.element('nasPairInput').value='Sonne 42';
   await incoming.api.redeemPairCode();
   assert.equal(incoming.requests[0].opts.headers.Authorization,undefined);
+  assert.equal(incoming.requests[0].opts.headers.Accept,undefined);
+  assert.equal(incoming.requests[0].opts.headers['Content-Type'],'application/json');
+  assert.equal(incoming.requests[0].opts.mode,'cors');
   assert.equal(JSON.parse(incoming.requests[0].opts.body).code,'Sonne 42');
   assert.equal(JSON.parse(incoming.values.get(configKey)).token,token);
   assert.equal(incoming.requests[1].opts.headers.Authorization,'Bearer '+token);
@@ -113,5 +116,18 @@ function simulate(paired, behavior = () => null, localSongs = []) {
   assert.equal(count(writeFail.requests,'/library','POST'),1);
   assert.equal(JSON.parse(writeFail.values.get('chordsheet_songs'))[0].id,'local');
   assert.match(writeFail.element('nasPairMessage').textContent,/Familiencode akzeptiert/);
+  const diagnostic=simulate(false,(path,opts)=>{
+    assert(!opts.headers.Authorization || opts.headers.Authorization==='Diagnostic');
+    assert(!opts.body || opts.body==='{');
+    return {ok:false,status:path.endsWith('/library')?401:400,json:async()=>({})};
+  });
+  diagnostic.element('nasPairInput').value='Do not send this code';
+  await diagnostic.api.diagnoseConnection();
+  const report=diagnostic.element('nasDiagReport').value;
+  assert.match(report,/Bibliothek.*HTTP 401/);
+  assert.match(report,/Anmeldung ohne Accept-Header: HTTP 400/);
+  assert.match(report,/Anmeldung mit Accept-Header.*HTTP 400/);
+  assert(!report.includes('Do not send this code'));
+  assert.equal(diagnostic.values.has(configKey),false);
   console.log('Pairing UI tests passed (default URL, family code, stored connection, sync, bounded transport retry, no retry of HTTP rejection or library writes).');
 })().catch(err=>{console.error(err);process.exit(1);});
