@@ -9,8 +9,9 @@ const token='z'.repeat(43);
 const configKey='songchord_nas_config_v1';
 const settle = () => new Promise(resolve=>setImmediate(resolve));
 
-function simulate(paired) {
+function simulate(paired, behavior = () => null, localSongs = []) {
   const values = new Map(paired ? [[configKey, JSON.stringify({url:OLD_URL,token})]] : []);
+  if (localSongs.length) values.set('chordsheet_songs',JSON.stringify(localSongs));
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) elements.set(id,{value:'',textContent:'',hidden:false,disabled:false,focus(){this.focused=true;}});
@@ -23,15 +24,17 @@ function simulate(paired) {
     removeItem:key=>values.delete(key),
   };
   const ctx={
-    URL, TextEncoder, AbortController, crypto:webcrypto,
+    URL, TextEncoder, AbortController, TypeError, crypto:webcrypto,
     localStorage:storage, location:{hostname:'stefkowski-cpu.github.io',href:'https://stefkowski-cpu.github.io/songchord/'},
     document:{getElementById:element,querySelector:()=>null,body:{dataset:{view:'prefsSheet'}},addEventListener(){}},
-    window:{addEventListener(){}}, setTimeout:()=>1, clearTimeout(){}, setInterval(){},
+    window:{addEventListener(){}}, setTimeout:(fn,delay)=>{ if(delay===350) queueMicrotask(fn); return 1; }, clearTimeout(){}, setInterval(){},
     songs:[],folders:[],currentSongId:null,uid:()=> 'fresh', toast(){}, renderSongList(){}, getSong(){return null;},
     openPrefsSheet(){}, confirm(){return true;},
     fetch:async (url, opts)=>{
       const path=url.pathname;
       requests.push({path,opts});
+      const custom = behavior(path, opts, requests);
+      if (custom) return custom;
       let data;
       if(path.endsWith('/pair/code')) data={ok:true};
       else if(path.endsWith('/pair/redeem')) data={token};
@@ -73,5 +76,42 @@ function simulate(paired) {
   await settle();
   assert.equal(incoming.element('nasPairJoin').hidden,true);
   assert.equal(incoming.element('nasPairCreate').hidden,false);
-  console.log('Pairing UI tests passed (default URL, family code, stored connection, automatic sync).');
+  const count = (requests, suffix, method) => requests.filter(r=>r.path.endsWith(suffix)&&(!method||r.opts.method===method)).length;
+  const flaky=simulate(false,(path,opts,requests)=>{
+    if(count(requests,'/pair/redeem')===1 && path.endsWith('/pair/redeem')) throw new TypeError('Load failed');
+    if(path.endsWith('/library') && count(requests,'/library','GET')===1) throw new TypeError('Load failed');
+    return null;
+  });
+  flaky.element('nasPairInput').value='Sonne 42';
+  await flaky.api.redeemPairCode();
+  assert.equal(count(flaky.requests,'/pair/redeem'),2);
+  assert.equal(count(flaky.requests,'/library','GET'),2);
+  assert.equal(JSON.parse(flaky.values.get(configKey)).token,token);
+  assert.equal(flaky.element('nasPairMessage').textContent,'Gerät verbunden.');
+
+  const rejected=simulate(false,()=>({ok:false,status:400,json:async()=>({error:'Der Familiencode stimmt nicht.'})}));
+  rejected.element('nasPairInput').value='Falsch 42';
+  await rejected.api.redeemPairCode();
+  assert.equal(count(rejected.requests,'/pair/redeem'),1);
+  assert.match(rejected.element('nasPairMessage').textContent,/Familiencode stimmt nicht/);
+  assert.equal(rejected.values.has(configKey),false);
+
+  const unreachable=simulate(false,()=>{throw new TypeError('Load failed');});
+  unreachable.element('nasPairInput').value='Sonne 42';
+  await unreachable.api.redeemPairCode();
+  assert.equal(count(unreachable.requests,'/pair/redeem'),2);
+  assert.match(unreachable.element('nasPairMessage').textContent,/zwei Verbindungsversuchen/);
+  assert.equal(unreachable.values.has(configKey),false);
+
+  const song={id:'local',title:'Local song',sections:[]};
+  const writeFail=simulate(false,(path,opts)=>{
+    if(path.endsWith('/library')&&opts.method==='POST')throw new TypeError('Load failed');
+    return null;
+  },[song]);
+  writeFail.element('nasPairInput').value='Sonne 42';
+  await writeFail.api.redeemPairCode();
+  assert.equal(count(writeFail.requests,'/library','POST'),1);
+  assert.equal(JSON.parse(writeFail.values.get('chordsheet_songs'))[0].id,'local');
+  assert.match(writeFail.element('nasPairMessage').textContent,/Familiencode akzeptiert/);
+  console.log('Pairing UI tests passed (default URL, family code, stored connection, sync, bounded transport retry, no retry of HTTP rejection or library writes).');
 })().catch(err=>{console.error(err);process.exit(1);});

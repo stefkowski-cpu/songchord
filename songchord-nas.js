@@ -89,7 +89,7 @@
     else if (busy) msg = 'NAS wird synchronisiert …';
     else if (state === 'online') msg = label + (pending ? 'Lokal gespeichert.' : 'Mit NAS synchronisiert.');
     else if (state === 'error') msg = label + detail;
-    else msg = label + 'Nur im H15-WLAN möglich. Lokal gespeichert; NAS derzeit nicht erreichbar.';
+    else msg = label + (detail || 'Nur im H15-WLAN möglich. Lokal gespeichert; NAS derzeit nicht erreichbar.');
     ['nasStatus', 'nasPrefsStatus'].forEach(id => { if (el(id)) el(id).textContent = msg; });
     if (el('nasLastSync')) el('nasLastSync').textContent = baseline.at ? 'Letzter Abgleich: ' + new Date(baseline.at).toLocaleString('de-DE') : 'Noch kein erfolgreicher Abgleich';
     ['nasSyncBtn','nasPrefsSyncBtn'].forEach(id => {
@@ -114,7 +114,21 @@
     if (!ready()) throw new Error('NAS noch nicht eingerichtet.');
     return apiRequest(cfg.url, cfg.token, path, payload, timeout);
   }
+  // iOS standalone can intermittently fail a cross-origin request even when the
+  // NAS accepts CORS. Retry only the non-mutating library read and code redemption.
+  // Never retry a received HTTP error, a write, an import or a paid AI request.
   async function apiRequest(url, token, path, payload, timeout) {
+    const retryable = path === 'pair/redeem' || (path === 'library' && payload === undefined);
+    try { return await apiRequestOnce(url, token, path, payload, timeout); }
+    catch (error) {
+      if (!retryable || !error.offline || error.timeout) throw error;
+      if (path === 'pair/redeem') pairingMessage('NAS-Verbindung wird erneut versucht …');
+      await new Promise(resolve => setTimeout(resolve, 350));
+      try { return await apiRequestOnce(url, token, path, payload, timeout); }
+      catch (second) { if (second.offline) second.message = 'NAS nach zwei Verbindungsversuchen nicht erreichbar. Im H15-WLAN erneut versuchen. Lokale Songs bleiben erhalten.'; throw second; }
+    }
+  }
+  async function apiRequestOnce(url, token, path, payload, timeout) {
     const controller = new AbortController(), handle = setTimeout(() => controller.abort(), timeout || 10000);
     try {
       const res = await fetch(new URL('api/' + path, url), {
@@ -259,7 +273,7 @@
     finally { pairBusy = false; refreshStatus(); }
     if (connected) {
       await synchronize(true);
-      pairingMessage(state === 'online' ? 'Gerät verbunden.' : 'Gerät verbunden. Der NAS-Abgleich kann bei Bedarf erneut gestartet werden.');
+      pairingMessage(state === 'online' ? 'Gerät verbunden.' : 'Familiencode akzeptiert. NAS-Abgleich noch nicht abgeschlossen. ' + (detail || 'Bitte erneut synchronisieren.'));
     }
   }
   function resetSearch() {

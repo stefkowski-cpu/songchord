@@ -93,3 +93,9 @@ Zusätzlicher UI-Test: `node tests/search_ui.test.js`. Die Tests simulieren Antw
 ### H15: gemeinsames UI-Update (v39)
 
 `nas/update-combined-ui.py` führt die Katalog- und Icon-Änderungen sowie die Live-Transponierung zusammen. Das Skript verlangt den unveränderten v37-NAS-Server und Client, kennt ausschließlich die freigegebenen v37/v38-UI-Stände und verifiziert alle sieben neuen statischen Dateien vor dem Austausch. Es sichert den alten Stand einschließlich Dateimetadaten. Nach erfolgreicher UI-Prüfung werden die fünf Icon-/Manifest-Dateien ersetzt; im Fehlerfall erfolgt ein Rollback. Kein Serverneustart, kein KI-Aufruf und keine Änderung an Konfiguration oder Bibliothek.
+
+### v40 – GitHub-PWA-Verbindungsstabilisierung
+
+Die im iPhone-Standalone-Modus beobachteten sporadischen Transportfehler bekommen einen einmaligen, begrenzten Wiederholungsversuch beim Bibliotheksabruf und beim Einlösen des Familiencodes (nur bei Netzwerkfehlern, nicht bei HTTP-Antworten oder Timeout). Bibliotheksschreibvorgänge, Codeänderungen und KI-Anfragen werden nicht automatisch wiederholt. Bei Fehlern bleiben lokale Songs erhalten; der Status unterscheidet eine akzeptierte Gerätefreigabe von einem noch ausstehenden Bibliotheksabgleich. Service-Worker-Cache und Script-Version sind v40.
+
+Vorläufige Veröffentlichung ausschließlich über GitHub Pages. Die NAS bleibt auf v39 (`40de739842649a0ac422ff8414a7e246bb73a04b`); das dortige Installationsskript bleibt an diesen Commit gebunden. Keine Backend-/Router-/Zertifikatsänderungen oder Neustarts. Die Wirksamkeit der Wiederholung muss im iPhone-PWA-Modus bestätigt werden. Netlify ist nicht Bestandteil des Betriebs; Commit-Nachrichten enthalten `[skip netlify]`.
