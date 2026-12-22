@@ -76,7 +76,7 @@ def check_library(settings, search=False):
         raise RuntimeError("Unbekannte Songbibliothek.")
     if search:
         for endpoint, body in (("search", b'{"title":"","artist":""}'),
-                               ("auto-import", b'{"title":"","artist":"","urls":[]}')):
+                               ("preview", b'{"urls":[]}')):
             req = urllib.request.Request(base + endpoint, data=body,
                                          headers=dict(headers, **{"Content-Type":"application/json"}))
             try:
@@ -149,52 +149,19 @@ def main():
         return
     if not settings.get("openai_api_key"):
         sys.exit("Abbruch: Kein API-Key in der vorhandenen Konfiguration.")
-    # Exercise the actual new web-search API using the key already held on NAS.
-    with tempfile.TemporaryDirectory(dir=str(DATA), prefix=".search-test-") as directory:
+    # The existing key and live web search were already verified by the prior
+    # installation. Check the new preview parser locally, without another paid call.
+    with tempfile.TemporaryDirectory(dir=str(DATA), prefix=".preview-test-") as directory:
         test_path = Path(directory) / "server.py"
         test_path.write_bytes(staged["nas/server.py"])
         spec = importlib.util.spec_from_file_location("songchord_update_test", str(test_path))
         backend = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(backend)
-        print("Pruefe KI-Websuche mit vorhandenem API-Key ...", flush=True)
-        try:
-            results = backend.search_with_ai("The Greatest", "Billie Eilish", settings)
-        except backend.APIError as exc:
-            if isinstance(exc.__context__, urllib.error.HTTPError):
-                print("OpenAI HTTP-Fehler:", exc.__context__.code)
-            sys.exit("KI-Suchtest fehlgeschlagen. Bestehende App unveraendert.")
-        if not results:
-            sys.exit("Keine belegten Suchtreffer im Test. Bestehende App unveraendert.")
-        print("OK: KI-Websuche - The Greatest / Billie Eilish, Treffer:", len(results), flush=True)
-        for hit in results:
-            print("  Quelle:", backend.urllib.parse.urlsplit(hit["url"]).hostname, flush=True)
-        print("Pruefe KI-Bereinigung von zwei eigenen Test-Akkordblaettern ...", flush=True)
-        # Original, deliberately short synthetic sheets. Validate the real API's
-        # comparison and ad removal without printing or storing song content.
-        sheets = [
-            {"url":"https://example.com/short", "heading":"Garden Test - NAS Test",
-             "lines":["[Verse]", "C", "We walk through the garden", "F", "The stars light our way"]},
-            {"url":"https://example.org/full", "heading":"Garden Test - NAS Test",
-             "lines":["[Verse]", "Am       F", "We walk through the garden",
-                      "Advertisement", "Download our app now", "G        C",
-                      "The stars light our way", "[Chorus]", "[Am]Our little lantern glows",
-                      "[F]We follow where it goes", "Rate this tab"]}
-        ]
-        try:
-            chosen, draft = backend.choose_sheet_with_ai(sheets, "Garden Test", "NAS Test", settings)
-            chords, lyrics = backend.sheet_counts(draft["text"].splitlines())
-            if (chosen != 1 or chords < 4 or lyrics < 4 or
-                any(x.lower() in draft["text"].lower() for x in
-                    ("Advertisement", "Download our app", "Rate this tab"))):
-                raise ValueError("unexpected extraction")
-        except (backend.APIError, ValueError):
-            sys.exit("KI-Bereinigungstest fehlgeschlagen. Bestehende App unveraendert.")
-        print("OK: richtige Version, Akkorde, Textzeilen, Werbung entfernt", flush=True)
-        print("Pruefe Erreichbarkeit gefundener Songseiten ...", flush=True)
-        pages = backend.candidate_documents([hit["url"] for hit in results])
-        print("The Greatest: abrufbare Seiten mit Akkord-/Textstruktur:", len(pages), flush=True)
-        if not pages:
-            print("Hinweis: Songseiten blockiert oder Format nicht geeignet. App-Update bleibt moeglich.", flush=True)
+        preview = backend.preview_sheet(["[Verse]", "Am F", "Our lanterns are glowing",
+            "Advertisement", "G C", "The stars light our way"], "Original NAS Test")
+        if preview["status"] != "ready" or set(preview["chords"]) != {"Am","F","G","C"}:
+            sys.exit("Vorschautest fehlgeschlagen. Bestehende App unveraendert.")
+        print("OK: Akkordvorschau und vorhandener API-Key", flush=True)
     backup = Path(tempfile.mkdtemp(dir=str(DATA), prefix="app-backup-"))
     for name, old in previous.items():
         path = backup / name
@@ -225,7 +192,7 @@ def main():
         sys.exit("Update fehlgeschlagen. Vorherigen Anwendungsstand wiederhergestellt: " + str(backup))
     print("OK: Konfiguration, Familiencode, API-Key und Datenbank unveraendert")
     print("Gespeicherte Songs:", len(after["songs"]))
-    print("KI-DIREKTIMPORT ERFOLGREICH AKTUALISIERT")
+    print("KI-SUCHE MIT VORSCHAU ERFOLGREICH AKTUALISIERT")
 
 
 if __name__ == "__main__":

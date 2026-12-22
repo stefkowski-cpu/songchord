@@ -49,9 +49,9 @@ class Tests(unittest.TestCase):
                 return False
             def read(self, _):
                 return json.dumps({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":json.dumps(self.value)}]}]}).encode()
-        meta = {"title":"Own test song","artist":"Test","key":"Am","capo":2,"ranges":[{"start":2,"end":3}]}
+        meta = {"title":"Own test song","artist":"Test","key":"Am","capo":2,"ranges":[{"start":2,"end":4}]}
         with patch.object(server.urllib.request, "urlopen", return_value=FakeResponse(meta)):
-            result = server.extract_with_ai(["Menu","Am    F","Own test lyrics","Footer"],"Test",{"openai_api_key":"fake"})
+            result = server.extract_with_ai(["Menu","Am    F","Advertisement","Own test lyrics","Footer"],"Test",{"openai_api_key":"fake"})
             self.assertEqual(result["text"],"Am    F\nOwn test lyrics")
             self.assertEqual(result["capo"],2)
         meta["ranges"] = [{"start":1,"end":99}]
@@ -133,6 +133,48 @@ class Tests(unittest.TestCase):
                 search.assert_called_once()
         finally:
             httpd.shutdown();httpd.server_close();t.join()
+
+    def test_preview_endpoint_auth(self):
+        httpd=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
+        token='q'*43
+        httpd.config={'token':token,'allowed_origins':[]}
+        httpd.library=self.db
+        httpd.search_lock=threading.Lock()
+        t=threading.Thread(target=httpd.serve_forever,daemon=True);t.start()
+        url='http://127.0.0.1:%s/songchord/api/preview'%httpd.server_port
+        def post(auth, payload):
+            return urlopen(Request(url,headers={'Authorization':auth,'Content-Type':'application/json'},data=json.dumps(payload).encode()))
+        try:
+            with self.assertRaises(HTTPError) as err: post('',{'urls':['https://song.example/song']})
+            self.assertEqual(err.exception.code,401)
+            with self.assertRaises(HTTPError) as err: post('Bearer '+token,{'urls':[]})
+            self.assertEqual(err.exception.code,400)
+            with patch.object(server,"preview_sources",return_value=[{"url":"https://song.example/song","status":"ready"}]):
+                with post('Bearer '+token,{'urls':['https://song.example/song']}) as res:
+                    self.assertEqual(json.load(res)["previews"][0]["status"],"ready")
+        finally:
+            httpd.shutdown();httpd.server_close();t.join()
+
+    def test_preview_keeps_all_results_and_limits_excerpt(self):
+        def fetch(url, budget=8):
+            if "blocked" in url:
+                raise server.APIError(422,"blocked")
+            if "unclear" in url:
+                return "<title>Other result</title><p>No chords</p>", "text/html", url
+            return ("<title>Actual title - Own artist</title><pre>[Verse]\nAm F\n"
+                    "We walk a little way through the garden at night\nG C\n"
+                    "Our lanterns are glowing\n[Chorus]\nAdvertisement</pre>", "text/html", url)
+        urls=["https://blocked.example/song","https://good.example/song","https://unclear.example/song"]
+        with patch.object(server,"fetch_document",side_effect=fetch) as call:
+            previews=server.preview_sources(urls+["http://127.0.0.1/","javascript:alert(1)"])
+            self.assertEqual(call.call_count,3)
+        self.assertEqual([p["url"] for p in previews],urls)
+        self.assertEqual([p["status"] for p in previews],["unavailable","ready","unclear"])
+        self.assertEqual(previews[1]["heading"],"Actual title - Own artist")
+        self.assertEqual(previews[1]["chords"],["Am","C","F","G"])
+        self.assertEqual(previews[1]["sections"],["Verse","Chorus"])
+        self.assertEqual(len(previews[1]["excerpt"].split()),8)
+        self.assertNotIn("lines",previews[1])
 
     def test_auto_import_compares_and_skips_ads(self):
         class FakeResponse:

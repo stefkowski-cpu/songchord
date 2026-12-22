@@ -606,6 +606,16 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .nas-manual-settings { padding:8px 0; }
 .nas-manual-settings summary { cursor:pointer; font-size:13px; margin-bottom:8px; }
 .nas-search-status { margin:8px 0 !important; color:var(--ink-2); font-size:14px !important; }
+.nas-hit-list { display:grid; gap:9px; margin:9px 0 15px; }
+.nas-hit-list[hidden] { display:none; }
+.nas-hit { display:grid; gap:6px; border:1px solid var(--line); background:var(--bg); padding:12px; border-radius:12px; min-width:0; }
+.nas-hit-title { color:var(--ink); font-size:15px; font-weight:650; overflow-wrap:anywhere; text-decoration:underline; }
+.nas-hit-host, .nas-hit-detail, .nas-hit-preview { font-size:12px; color:var(--ink-2); overflow-wrap:anywhere; line-height:1.4; }
+.nas-hit-ok { color:var(--ink); }
+.nas-hit-chords { display:flex; flex-wrap:wrap; gap:5px; }
+.nas-hit-chords span { background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:3px 7px; color:var(--ink); font-size:13px; font-weight:650; }
+.nas-hit-excerpt { color:var(--ink-2); font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.nas-hit-action { width:100%; min-height:42px; margin-top:3px; justify-content:center; }
 .nas-browser-search { width:100%; margin-top:3px; }
 .rv-image { display:flex; align-items:center; gap:12px; margin:10px 0 14px; padding:10px; border:1px solid var(--line); border-radius:var(--r); }
 .rv-image-preview { width:72px; height:72px; object-fit:cover; border-radius:9px; background:var(--surface-2); flex:none; }
@@ -1095,11 +1105,12 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div class="modal-box">
     <h3>Importieren</h3>
     <form class="web-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
-      <input type="search" id="webTitle" maxlength="160" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
-      <span class="artist-box"><input type="search" id="webArtist" maxlength="160" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
-      <button class="btn" type="submit" id="nasSearchBtn">Mit KI importieren</button>
+      <input type="search" id="webTitle" oninput="SongChordNAS.resetSearch()" maxlength="160" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <span class="artist-box"><input type="search" id="webArtist" onchange="SongChordNAS.resetSearch()" maxlength="160" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this); SongChordNAS.resetSearch()" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
+      <button class="btn" type="submit" id="nasSearchBtn">KI-Suche</button>
     </form>
-    <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">Die KI sucht und importiert automatisch. Nur im H15-WLAN.</p>
+    <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI findet passende Songversionen. Nur im H15-WLAN.</p>
+    <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Songvorschläge"></div>
     <details class="nas-manual-settings"><summary>Alternative: Im Browser suchen</summary><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, byId('webArtist').value)">Browsersuche öffnen</button></details>
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
       <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
@@ -1199,7 +1210,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=24"></script>
+<script src="songchord-nas.js?v=25"></script>
 <script>
 // ===============================================
 // DATA
