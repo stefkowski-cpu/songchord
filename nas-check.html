@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark"><title>SongChord – NAS-Diagnose</title>
 <style>body{background:#151624;color:#f5f2eb;font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:auto;padding:20px}h1{font-size:23px}button{background:#d7304e;color:white;border:0;border-radius:12px;padding:13px 15px;font:inherit;font-weight:600;min-height:44px;margin:6px 6px 6px 0}button:disabled{opacity:.5}textarea{box-sizing:border-box;width:100%;min-height:280px;background:#1f2136;color:#f5f2eb;border:1px solid #444761;border-radius:12px;padding:12px;font:14px/1.5 monospace}small{color:#b1b3cb}a{color:#ff879b}</style></head>
 <body><h1>SongChord – NAS-Verbindung prüfen</h1><p>Im H15-WLAN ausführen. Dieser Test liest nur die HTTP-Statuscodes. Er sendet keine Zugangsdaten, ruft keine KI auf und ändert keine Songs.</p>
-<button id="run">Verbindung testen</button><button id="copy" disabled>Ergebnis kopieren</button><textarea id="log" readonly aria-label="Diagnoseergebnis" rows="14"></textarea><p><small>Bei API-Tests ist HTTP 401 das erwartete Ergebnis: Der Server ist erreichbar, aber es wurden absichtlich keine gültigen Zugangsdaten gesendet.</small></p>
+<button id="run">Verbindung testen</button><button id="copy" disabled>Ergebnis kopieren</button><textarea id="log" readonly aria-label="Diagnoseergebnis" rows="14"></textarea><p><small>Erwartet: HTTP 401 bei den GET-Tests und HTTP 400 beim Anmelde-POST. Letzterer enthält absichtlich ungültiges JSON, keinen Familiencode und verbraucht keinen Anmeldeversuch.</small></p>
 <script>
 "use strict";
 const base="https://songchord-heim.synology.me:8794/songchord/";
@@ -28,6 +28,7 @@ run.addEventListener("click",async()=>{
     catch(e){add("Local-network permission: nicht abfragbar");}
     await probe("API ohne Zugangsdaten","api/library",{mode:"cors"});
     await probe("API mit CORS-Preflight","api/library",{mode:"cors",headers:{"Authorization":"Diagnostic"}});
+    await probe("Anmeldung POST (ungueltiges JSON, kein Codeversuch)","api/pair/redeem",{method:"POST",mode:"cors",headers:{"Content-Type":"application/json"},body:"{"});
     await probe("Statische NAS-Datei (no-cors)","icon-192.png?diagnose="+Date.now(),{mode:"no-cors"});
     if("targetAddressSpace" in Request.prototype){
       await probe("API explizit lokales Netz","api/library",{mode:"cors",targetAddressSpace:"local"});
