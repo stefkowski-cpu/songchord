@@ -78,3 +78,7 @@ Für neue Geräte ist `https://songchord-heim.synology.me:8794/songchord/` vorei
 `nas/update.py` dient der gezielten Aktualisierung der vier Anwendungsdateien auf der vorhandenen H15-Installation. Es muss mit einem überprüften Commit und dem zugehörigen Manifest gestartet werden, prüft die bereits installierte Version, führt einen kleinen echten API-Suchtest aus, sichert den alten Anwendungscode und startet ausschließlich den SongChord-Dienst neu. Bei einem Fehler wird der vorherige Anwendungsstand wiederhergestellt. Die aktive Konfiguration, Datenbank, Familiencodes, API-Key, Zertifikate und Routereinstellungen werden nicht verändert.
 
 Zusätzlicher UI-Test: `node tests/search_ui.test.js`. Die Tests simulieren Antworten der Websuche und den Import; ein Live-Test auf der tatsächlichen NAS bleibt erforderlich.
+
+### H15: Diagnose
+
+`nas/diagnose.py` liest auf der NAS nur aus: Dienst, Dateistand, Konfiguration (ohne Zugangsdaten auszugeben), Bibliothek, OpenAI-Modellzugriff und Heim-Adresse. Es ändert nichts.
