@@ -10,7 +10,9 @@ assert.match(html, /id="navList"[^>]*onclick="showSongList\(\)"[^>]*>[\s\S]*?Son
 const createPanel = panel('newSongPanel','catalogPanel');
 assert.match(createPanel, /id="newSongQuery"/);
 assert.match(createPanel, /oninput="onNewSongQuery\(\)"/);
-assert.match(html, /setAttribute\('sandbox', 'allow-scripts'\)/);
+assert.doesNotMatch(html, /api\.deezer\.com/);
+assert.match(createPanel, /onsubmit="event.preventDefault\(\); searchNewSong\(\)"/);
+assert.match(createPanel, /id="newSongSourceMount"/);
 assert.match(createPanel, /onclick="createNewSong\(\)"/);
 assert.match(createPanel, /Song manuell eingeben/);
 const catalogPanel = panel('catalogPanel','reviewView');
@@ -22,7 +24,7 @@ assert.match(nas, /\['listView', 'prefsSheet'\]/);
 
 const elements = new Map([
   ['catalogPanel',{hidden:false}], ['newSongPanel',{hidden:true}],
-  ['nasPanel',{hidden:false}], ['importTitle',{textContent:''}], ['importModal',{classList:{add(){}}}],
+  ['nasPanel',{hidden:false}], ['importTitle',{textContent:''}], ['importModal',{classList:{add(){},contains(){return false;}}}],
   ['newSongQuery',{value:''}], ['songSearch',{value:'queen bycicle race'}],
   ['nasOtherImportDetails',{open:false}], ['listToolbar',{hidden:false}],
   ['songListContainer',{innerHTML:''}]
@@ -191,12 +193,15 @@ assert.equal(rows[1].getAttribute('data-verified'),'yes');
 rows[1].querySelector('.nas-hit-reject').click();
 assert.equal(rows[1].getAttribute('data-verified'),'no');
 assert.deepEqual(clicked,[]);
-// A positive structure classification without an actual text sample is hidden.
+// A verified sheet with an optional missing short text sample remains eligible.
 rows=[row('blocked',false,false,'www.e-chords.com'),row('no-text',true,false,'example.com','',true),row('later403',true,false,'example.com','Webseite nicht abrufbar (HTTP 403).')];
 setRows(rows);status.textContent='3 Treffer. Wähle eine Version.';
 update();compat.importBestAvailable();
-assert.deepEqual(clicked,[]);assert.equal(bestButton.hidden,true);
-assert(rows.every(r=>r.getAttribute('data-verified')==='no'));
+assert.deepEqual(clicked,[]);assert.equal(bestButton.hidden,false);
+assert.equal(rows[0].getAttribute('data-verified'),'no');
+assert.equal(rows[1].getAttribute('data-verified'),'yes');
+assert.equal(rows[2].getAttribute('data-verified'),'no');
+assert.match(rows[1].querySelector('.nas-source-preview').textContent,/Keine kurze Textprobe verfügbar/);
 // Explicit import remains the only source-selection operation that calls the
 // original native importer; cancel advances its epoch via resetSearch.
 rows=[row('selected',true,false)];setRows(rows);update();

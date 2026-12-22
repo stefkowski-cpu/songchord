@@ -119,16 +119,21 @@ async function run(){
   api.resetSearch();
   assert.equal(element('nasBestImportBtn').hidden,true);
   assert.equal(list.children.length,0);
-  // The actual directory hit must open the source chooser, not auto-import.
-  let triggered=0, queryField={value:''};
-  const hitCtx={hitAt:()=>({title:'Test song',artist:'Own artist'}),plainTitle:s=>s,showImportModal(){queryField.value='';},byId:()=>queryField,
-    window:{SongChordNAS:true},SongChordNAS:{autoImport(){throw Error('must not auto-import before preview');}},searchVerifiedSources:async()=>{triggered++;},toast(){}};
+  // The main search submits the complete query straight to the source chooser.
+  let triggered=0, queryField={value:''}, inline=false, mounted=false;
+  const input={value:'Test song Own artist',blur(){}};
+  const modal={classList:{add(c){assert.equal(c,'inline-source');inline=true;}}};
+  const mount={append(el){assert.equal(el,modal);mounted=true;}};
+  const hitCtx={showImportModal(){queryField.value='';},byId:id=>({newSongQuery:input,importModal:modal,newSongSourceMount:mount,webTitle:queryField})[id],
+    window:{SongChordNAS:true},SongChordNAS:{autoImport(){throw Error('must not auto-import before preview');}},
+    verifiedSearchRunning:false,sourceImportSelection:null,searchVerifiedSources:async()=>{triggered++;},toast(){}};
   vm.createContext(hitCtx);
-  const hitStart=html.indexOf('async function importHit(i) {'),hitEnd=html.indexOf('function browserSearchFromModal()',hitStart);
+  const hitStart=html.indexOf('async function searchNewSong() {'),hitEnd=html.indexOf('function browserSearchFromModal()',hitStart);
   vm.runInContext(html.slice(hitStart,hitEnd),hitCtx);
-  await hitCtx.importHit(0);
+  await hitCtx.searchNewSong();
   assert.equal(queryField.value,'Test song Own artist');
   assert.equal(triggered,1);
+  assert(inline&&mounted);
   // A late server reply from the unchanged client cannot open a cancelled draft.
   data.results=[{url:'https://other.example/song',title:'Test'}];
   holdImport=true;
