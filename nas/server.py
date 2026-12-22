@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """SongChord standalone LAN backend. Python 3.8+, standard library only."""
 import argparse
+import hashlib
 import hmac
 import http.client
 import ipaddress
@@ -81,6 +82,7 @@ class Library:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("CREATE TABLE IF NOT EXISTS library (id INTEGER PRIMARY KEY CHECK(id=1), server_id TEXT NOT NULL, version INTEGER NOT NULL, book TEXT NOT NULL)")
             conn.execute("CREATE TABLE IF NOT EXISTS history (version INTEGER PRIMARY KEY, saved_at TEXT NOT NULL, book TEXT NOT NULL)")
+            conn.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             conn.execute("INSERT OR IGNORE INTO library VALUES (1, ?, 0, ?)", (uuid.uuid4().hex, dump({"songs": [], "folders": []})))
 
     def connect(self):
@@ -90,6 +92,15 @@ class Library:
         with self.connect() as conn:
             server_id, version, raw = conn.execute("SELECT server_id,version,book FROM library WHERE id=1").fetchone()
         return dict(json.loads(raw), serverId=server_id, version=version)
+
+    def get_setting(self, key):
+        with self.connect() as conn:
+            row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def set_setting(self, key, value):
+        with self.connect() as conn:
+            conn.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (key, value))
 
     def commit(self, payload):
         validate_book(payload)
@@ -318,35 +329,46 @@ def extract_with_ai(lines, page_title, config):
 
 
 class DevicePairing:
-    """One active, short-lived, single-use code per NAS; no persistent PINs."""
-    TTL = 300
-    MAX_ATTEMPTS = 5
+    """Permanent family code, chosen on a connected device, exchanged for the library token."""
+    MAX_FAILURES = 10
+    WINDOW = 600
+    ROUNDS = 100000
 
-    def __init__(self):
+    def __init__(self, library):
+        self.library = library
         self.lock = threading.Lock()
-        self.code = None
-        self.expires = 0
-        self.attempts = 0
+        self.failures = []
 
-    def issue(self):
+    @staticmethod
+    def normalize(value):
+        return " ".join(value.split()).casefold() if isinstance(value, str) else ""
+
+    def digest(self, code, salt):
+        return hashlib.pbkdf2_hmac("sha256", code.encode("utf-8"), salt, self.ROUNDS).hex()
+
+    def set_code(self, value):
+        code = self.normalize(value)
+        if not 6 <= len(code) <= 32:
+            raise APIError(400, "Der Familiencode braucht 6 bis 32 Zeichen.")
+        if len(set(code)) < 3 or code in "01234567890" or code in "09876543210":
+            raise APIError(400, "Dieser Code ist zu leicht zu erraten.")
+        salt = secrets.token_bytes(16)
         with self.lock:
-            self.code = str(secrets.randbelow(1000000)).zfill(6)
-            self.expires = time.monotonic() + self.TTL
-            self.attempts = 0
-            return {"code": self.code, "expiresIn": self.TTL}
+            self.library.set_setting("family_code", salt.hex() + ":" + self.digest(code, salt))
 
     def redeem(self, value):
         with self.lock:
-            if self.code is None or time.monotonic() >= self.expires:
-                self.code = None
-                raise APIError(410, "Kopplungscode abgelaufen oder bereits verwendet. Bitte neuen Code erzeugen.")
-            if not isinstance(value, str) or not re.fullmatch(r"[0-9]{6}", value) or not hmac.compare_digest(value, self.code):
-                self.attempts += 1
-                if self.attempts >= self.MAX_ATTEMPTS:
-                    self.code = None
-                    raise APIError(429, "Zu viele Fehlversuche. Bitte neuen Code erzeugen.")
-                raise APIError(400, "Kopplungscode stimmt nicht.")
-            self.code = None
+            stored = self.library.get_setting("family_code")
+            if not stored:
+                raise APIError(409, "Noch kein Familiencode festgelegt. Bitte zuerst auf einem verbundenen Gerät festlegen.")
+            now = time.monotonic()
+            self.failures = [t for t in self.failures if now - t < self.WINDOW]
+            if len(self.failures) >= self.MAX_FAILURES:
+                raise APIError(429, "Zu viele Fehlversuche. Bitte in 10 Minuten erneut versuchen.")
+            salt, expected = stored.split(":")
+            if not hmac.compare_digest(self.digest(self.normalize(value)[:64], bytes.fromhex(salt)), expected):
+                self.failures.append(now)
+                raise APIError(400, "Der Familiencode stimmt nicht.")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -462,9 +484,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, {"token": self.server.config["token"]})
                 return
             self.authorize()
-            if path == "/songchord/api/pair/create":
-                self.read_payload(1024)
-                self.send_json(200, self.server.pairing.issue())
+            if path == "/songchord/api/pair/code":
+                self.server.pairing.set_code(self.read_payload(1024).get("code"))
+                self.send_json(200, {"ok": True})
             elif path == "/songchord/api/library":
                 self.send_json(200, self.server.library.commit(self.read_payload(MAX_BOOK)))
             elif path == "/songchord/api/import":
@@ -544,7 +566,7 @@ def main():
     server.allowed_networks, server.tls_context = networks, tls_context
     server.config, server.library = config, Library(db)
     server.import_lock, server.last_import = threading.Lock(), 0
-    server.pairing = DevicePairing()
+    server.pairing = DevicePairing(server.library)
     LOG.info("SongChord listening on %s:%s", *server.server_address)
     server.serve_forever()
 

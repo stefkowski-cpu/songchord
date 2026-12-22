@@ -32,7 +32,7 @@ function simulate(paired) {
       const path=url.pathname;
       requests.push({path,opts});
       let data;
-      if(path.endsWith('/pair/create')) data={code:'000123',expiresIn:300};
+      if(path.endsWith('/pair/code')) data={ok:true};
       else if(path.endsWith('/pair/redeem')) data={token};
       else if(path.endsWith('/library')) data={version:0,serverId:'test',songs:[],folders:[]};
       else throw new Error('Unexpected request '+path);
@@ -48,8 +48,10 @@ function simulate(paired) {
 (async()=>{
   const existing=simulate(true);
   await settle();
-  await existing.api.createPairCode();
-  assert.equal(existing.element('nasPairCode').textContent,'000123');
+  existing.element('nasFamilyCode').value='Sonne 42';
+  await existing.api.saveFamilyCode();
+  assert.match(existing.element('nasPairMessage').textContent,/gespeichert: Sonne 42/);
+  assert.equal(JSON.parse(existing.requests[0].opts.body).code,'Sonne 42');
   assert.equal(existing.requests[0].opts.headers.Authorization,'Bearer '+token);
 
   const incoming=simulate(false);
@@ -59,15 +61,15 @@ function simulate(paired) {
   incoming.element('nasPairInput').value='123';
   await incoming.api.redeemPairCode();
   assert.equal(incoming.requests.length,0);
-  incoming.element('nasPairInput').value='000123';
+  incoming.element('nasPairInput').value='Sonne 42';
   await incoming.api.redeemPairCode();
   assert.equal(incoming.requests[0].opts.headers.Authorization,undefined);
-  assert.equal(JSON.parse(incoming.requests[0].opts.body).code,'000123');
+  assert.equal(JSON.parse(incoming.requests[0].opts.body).code,'Sonne 42');
   assert.equal(JSON.parse(incoming.values.get(configKey)).token,token);
   assert.equal(incoming.requests[1].opts.headers.Authorization,'Bearer '+token);
   assert.equal(incoming.element('nasPairInput').value,'');
   await settle();
   assert.equal(incoming.element('nasPairJoin').hidden,true);
   assert.equal(incoming.element('nasPairCreate').hidden,false);
-  console.log('Pairing UI tests passed (default URL, leading zeros, one-time code, stored connection, automatic sync).');
+  console.log('Pairing UI tests passed (default URL, family code, stored connection, automatic sync).');
 })().catch(err=>{console.error(err);process.exit(1);});

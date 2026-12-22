@@ -60,7 +60,6 @@
   // Default for the H15 household; other NAS endpoints remain configurable.
   const DEFAULT_NAS_URL = 'https://192.168.178.2:8789/songchord/';
   let cfg = {}, baseline = {}, busy = false, importBusy = false, pairBusy = false, timer, statusTimer, initialized = false;
-  let pairExpiryTimer;
   let state = 'not-configured', detail = '', statusSeq = 0;
   const el = id => document.getElementById(id);
   const localBook = () => ({songs: JSON.parse(localStorage.getItem('chordsheet_songs') || '[]'), folders: JSON.parse(localStorage.getItem('chordsheet_folders') || '[]')});
@@ -102,7 +101,7 @@
     if (el('nasPairJoin')) el('nasPairJoin').hidden = ready();
     if (el('nasPairCreate')) el('nasPairCreate').hidden = !ready();
     if (el('nasPrefsSyncBtn')) el('nasPrefsSyncBtn').hidden = !ready();
-    ['nasPairJoinBtn','nasPairCreateBtn'].forEach(id => { if (el(id)) el(id).disabled = busy || importBusy || pairBusy; });
+    ['nasPairJoinBtn','nasFamilyCodeBtn'].forEach(id => { if (el(id)) el(id).disabled = busy || importBusy || pairBusy; });
   }
   async function request(path, payload, timeout) {
     if (!ready()) throw new Error('NAS noch nicht eingerichtet.');
@@ -125,7 +124,7 @@
       if (!data) throw new Error('NAS lieferte keine gültigen Daten.');
       return data;
     } catch (e) {
-      if (e.name === 'AbortError' || e instanceof TypeError) { const err = new Error('NAS nicht erreichbar. Bitte mit dem H15-WLAN verbinden.'); err.offline = true; throw err; }
+      if (e.name === 'AbortError' || e instanceof TypeError) { const err = new Error('NAS antwortet nicht. Bist du im H15-WLAN?'); err.offline = true; throw err; }
       throw e;
     } finally { clearTimeout(handle); }
   }
@@ -212,37 +211,35 @@
     if (!ready()) { openPrefsSheet(); openSettings(); el('nasPairInput')?.focus(); return; }
     synchronize(true);
   }
-  function pairingMessage(text) {
+  function pairingMessage(text, testUrl) {
     const node = el('nasPairMessage');
     if (node) { node.textContent = text; node.hidden = !text; }
+    const link = el('nasPairTest');
+    if (link) { link.hidden = !testUrl; if (testUrl) link.href = testUrl; }
   }
-  async function createPairCode() {
+  const validCode = code => code.length >= 6 && code.length <= 32;
+  // Fester Familiencode: einmal auf einem verbundenen Gerät festlegen, gilt für alle neuen Geräte.
+  async function saveFamilyCode() {
     if (!ready() || busy || importBusy || pairBusy) return;
-    pairBusy = true; pairingMessage('Kopplungscode wird erzeugt …'); refreshStatus();
-    el('nasPairDisplay').hidden = true;
-    clearTimeout(pairExpiryTimer);
+    const input = el('nasFamilyCode'), code = input.value.trim();
+    if (!validCode(code)) { pairingMessage('Der Familiencode braucht 6 bis 32 Zeichen.'); return; }
+    pairBusy = true; pairingMessage('Familiencode wird gespeichert …'); refreshStatus();
     try {
-      const result = await request('pair/create', {});
-      if (!/^[0-9]{6}$/.test(result.code) || !Number.isInteger(result.expiresIn) || result.expiresIn < 1 || result.expiresIn > 300) throw new Error('Ungültiger Kopplungscode.');
-      el('nasPairCode').textContent = result.code;
-      el('nasPairExpiry').textContent = '5 Minuten gültig · einmalig verwendbar';
-      el('nasPairDisplay').hidden = false;
-      pairingMessage('Auf dem neuen Gerät SongChord öffnen und diesen Code eingeben.');
-      pairExpiryTimer = setTimeout(() => {
-        el('nasPairCode').textContent = ''; el('nasPairDisplay').hidden = true;
-        pairingMessage('Kopplungscode abgelaufen. Bei Bedarf neuen Code erzeugen.');
-      }, result.expiresIn * 1000);
-    } catch (e) { pairingMessage(e.message); }
-    finally { pairBusy = false; refreshStatus(); }
+      await request('pair/code', {code});
+      input.value = '';
+      pairingMessage('Familiencode gespeichert: ' + code + '. Er gilt für alle neuen Geräte, bis du ihn änderst.');
+    } catch (e) {
+      pairingMessage(e.code === 404 ? 'Auf der NAS läuft noch die alte Version. Bitte zuerst den NAS-Dienst aktualisieren.' : e.message, e.offline && cfg.url);
+    } finally { pairBusy = false; refreshStatus(); }
   }
   async function redeemPairCode() {
     if (ready() || busy || pairBusy || importBusy) return;
     const input = el('nasPairInput'), code = input.value.trim();
-    if (!/^[0-9]{6}$/.test(code)) { pairingMessage('Bitte einen sechsstelligen Kopplungscode eingeben.'); return; }
+    if (!validCode(code)) { pairingMessage('Bitte den Familiencode eingeben (mindestens 6 Zeichen).'); return; }
     pairBusy = true; pairingMessage('Gerät wird verbunden …'); refreshStatus();
-    let connected = false;
+    let connected = false, url = '';
     try {
-      const url = baseURL(el('nasAddress').value);
+      url = baseURL(el('nasAddress').value);
       const result = await apiRequest(url, '', 'pair/redeem', {code});
       if (typeof result.token !== 'string' || result.token.length < 24) throw new Error('NAS lieferte keinen gültigen Verbindungscode.');
       const next = {url, token:result.token};
@@ -251,7 +248,7 @@
       input.value = ''; el('nasToken').value = cfg.token;
       setStatus('offline'); connected = true;
       pairingMessage('Gerät verbunden – Songbibliothek wird abgeglichen.');
-    } catch (e) { pairingMessage(e.message); }
+    } catch (e) { pairingMessage(e.message, e.offline && url); }
     finally { pairBusy = false; refreshStatus(); }
     if (connected) {
       await synchronize(true);
@@ -290,5 +287,5 @@
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
     schedule(300);
   }
-  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, createPairCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
 })(typeof window !== 'undefined' ? window : globalThis);
