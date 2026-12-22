@@ -13,6 +13,8 @@ Die eigenständige PWA bleibt auf GitHub Pages erreichbar: https://stefkowski-cp
 - GitHub Pages und die auf der NAS installierte PWA besitzen getrennte lokale Browser-Speicher. Beide verbinden sich unabhängig per NAS-Adresse und Verbindungscode mit derselben Bibliothek. Der erste Abgleich führt beide Bestände zusammen, statt ein Gerät zu überschreiben. Bei einem frisch verbundenen Gerät ohne Abgleichverlauf können alte, inzwischen gelöschte Songs wieder aufgenommen werden. Vor dem ersten Abgleich empfiehlt sich ein JSON-Backup auf jedem Gerät. Nur eine aktive SongChord-Registerkarte pro Browser-Origin verwenden, insbesondere beim Bearbeiten.
 - Direktimport: öffentliche URL eingeben, NAS ruft abrufbaren HTML-/Textinhalt ab; OpenAI wählt vorhandene Songzeilen aus, statt Lyrics oder Akkorde zu erfinden. Die bestehende Prüfansicht bleibt obligatorisch. URLs mit Zugriffsschutz, ausschließlich dynamisch nachgeladenen Inhalten oder gesperrtem Abruf funktionieren möglicherweise nicht. Kein Umgehen von Zugangssperren. Nur berechtigt nutzbare Inhalte importieren.
 - API-Key ausschließlich auf der NAS. Die App speichert lediglich den davon getrennten NAS-Verbindungscode lokal.
+- KI-Suche: Songtitel/Interpret eingeben, bis zu sechs zitierte Treffer als anklickbare Quellen anzeigen, den gewünschten Treffer direkt importieren. Die Browsersuche und URL-Eingabe bleiben als Alternativen. Die Websuche nutzt den vorhandenen Key und verursacht zusätzliche API-Kosten.
+- Songbild: zuerst öffentliche Bildmetadaten der ausgewählten Seite, danach bis zu zwei andere Treffer, zuletzt ein exakt nach Titel und Interpret passender Cover-Art-Archive-/MusicBrainz-Katalogtreffer (nur öffentliche Metadaten; kein weiterer API-Key). Nur begrenzte JPEG/PNG/WebP/GIF-Dateien mit plausiblen Bildmaßen werden heruntergeladen, lokal zugeschnitten und vor dem Speichern als austauschbarer Bildvorschlag angezeigt. Bildquelle wird beim Song mitgespeichert. Bildabruf erfolgt best effort; bei fehlendem Bild bleibt der manuelle Bilddialog verfügbar. Kein Umgehen von Zugriffsbeschränkungen.
 
 ## Einfache Gerätekopplung
 
@@ -68,3 +70,9 @@ Webseite und API können lokal unter `http://127.0.0.1:8766/songchord/` getestet
 ### H15: Vertrauenswürdige lokale SongChord-Adresse
 
 Für neue Geräte ist `https://songchord-heim.synology.me:8794/songchord/` voreingestellt. Der DNS-Name muss intern auf die private NAS-IP zeigen; der DSM-Reverse-Proxy übernimmt das öffentlich vertrauenswürdige Zertifikat und leitet an den lokalen SongChord-Dienst weiter. Das Zugriffskontrollprofil lässt ausschließlich das Heimnetz zu; keine Router-Portfreigaben einrichten. Die vollständige neue Origin einschließlich Port muss zusätzlich in `allowed_origins` des NAS-Dienstes stehen. Bereits gespeicherte NAS-Adressen und Synchronisationsstände bleiben erhalten.
+
+### H15: Aktualisierung ohne Änderung der NAS-Konfiguration
+
+`nas/update.py` dient der gezielten Aktualisierung der vier Anwendungsdateien auf der vorhandenen H15-Installation. Es muss mit einem überprüften Commit und dem zugehörigen Manifest gestartet werden, prüft die bereits installierte Version, führt einen kleinen echten API-Suchtest aus, sichert den alten Anwendungscode und startet ausschließlich den SongChord-Dienst neu. Bei einem Fehler wird der vorherige Anwendungsstand wiederhergestellt. Die aktive Konfiguration, Datenbank, Familiencodes, API-Key, Zertifikate und Routereinstellungen werden nicht verändert.
+
+Zusätzlicher UI-Test: `node tests/search_ui.test.js`. Die Tests simulieren Antworten der Websuche und den Import; ein Live-Test auf der tatsächlichen NAS bleibt erforderlich.

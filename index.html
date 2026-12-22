@@ -605,6 +605,21 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .nas-pair-message { margin:2px 0; font-size:13px; line-height:1.4; }
 .nas-manual-settings { padding:8px 0; }
 .nas-manual-settings summary { cursor:pointer; font-size:13px; margin-bottom:8px; }
+.nas-search-status { margin:8px 0 !important; color:var(--ink-2); font-size:14px !important; }
+.nas-results { display:grid; gap:7px; margin:8px 0 12px; }
+.nas-result { display:flex; align-items:center; gap:10px; padding:10px; background:var(--surface-2); border-radius:12px; }
+.nas-result > div { flex:1; min-width:0; }
+.nas-result a { display:block; font-size:14px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; text-decoration:underline; }
+.nas-result small { display:block; color:var(--ink-2); overflow-wrap:anywhere; margin-top:3px; }
+.nas-result .btn { flex:none; padding:8px 10px; min-height:40px; font-size:13px; }
+.nas-browser-search { width:100%; margin-top:3px; }
+.rv-image { display:flex; align-items:center; gap:12px; margin:10px 0 14px; padding:10px; border:1px solid var(--line); border-radius:var(--r); }
+.rv-image-preview { width:72px; height:72px; object-fit:cover; border-radius:9px; background:var(--surface-2); flex:none; }
+.rv-image > div { flex:1; min-width:0; }
+.rv-image small { display:block; font-size:13px; color:var(--ink-2); margin:4px 0; }
+.rv-image a { font-size:12px; color:var(--ink-2); overflow-wrap:anywhere; }
+.rv-image-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.rv-image-actions .btn { font-size:13px; padding:6px 10px; min-height:34px; }
 
 </style>
 </head>
@@ -681,6 +696,18 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <div class="field"><label for="rvArtist">Interpret</label><span class="artist-box"><input id="rvArtist" autocomplete="off" autocapitalize="words" placeholder="&ndash;" onchange="this.value = unifyArtist(this.value)" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span></div>
     <div class="field"><label for="rvKey">Tonart</label><select id="rvKey"></select></div>
     <div class="field"><label for="rvCapo">Kapo</label><input id="rvCapo" type="number" inputmode="numeric" min="0" max="12" placeholder="&ndash;"></div>
+  </div>
+  <div class="rv-image">
+    <img id="rvImagePreview" class="rv-image-preview" alt="Vorgeschlagenes Songbild" hidden>
+    <div>
+      <strong>Songbild</strong>
+      <small id="rvImageStatus" role="status">Kein Bild ausgewählt.</small>
+      <a id="rvImageSource" target="_blank" rel="noopener noreferrer" hidden>Bildquelle öffnen</a>
+      <div class="rv-image-actions">
+        <label class="btn quiet">Bild auswählen<input type="file" id="rvImageFile" accept="image/*" hidden onchange="onReviewImageFile(event)"></label>
+        <button id="rvImageRemove" class="btn quiet" type="button" onclick="removeReviewImage()" hidden>Entfernen</button>
+      </div>
+    </div>
   </div>
   <div id="rvStatus" aria-live="polite"></div>
   <p class="rv-hint">Tippe auf eine Zeile, um sie zu bearbeiten.</p>
@@ -1072,12 +1099,14 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div class="modal-overlay" id="importModal">
   <div class="modal-box">
     <h3>Importieren</h3>
-    <form class="web-form" onsubmit="event.preventDefault(); searchWeb(byId('webTitle').value, byId('webArtist').value)">
-      <input type="search" id="webTitle" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
-      <span class="artist-box"><input type="search" id="webArtist" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
-      <button class="btn">Suchen</button>
+    <form class="web-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
+      <input type="search" id="webTitle" maxlength="160" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <span class="artist-box"><input type="search" id="webArtist" maxlength="160" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
+      <button class="btn" type="submit" id="nasSearchBtn">Songs suchen</button>
     </form>
-    <p class="web-hint">Sucht im Browser nach Chords und Lyrics.</p>
+    <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI-Suche im H15-WLAN.</p>
+    <div id="nasSearchResults" class="nas-results" hidden></div>
+    <button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, byId('webArtist').value)">Im Browser suchen</button>
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
       <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
       <input type="url" id="nasImportUrl" placeholder="https://…" aria-label="URL mit Lyrics und Akkorden" autocomplete="off" required>
@@ -1176,7 +1205,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=22"></script>
+<script src="songchord-nas.js?v=23"></script>
 <script>
 // ===============================================
 // DATA
@@ -1869,7 +1898,7 @@ async function pasteSongImage() {
   setSongImage(id, blob);
 }
 // Schneidet mittig quadratisch zu und skaliert
-async function setSongImage(id, blob) {
+async function normalizeSongImage(blob) {
   const url = URL.createObjectURL(blob);
   try {
     const img = await new Promise((ok, fail) => {
@@ -1883,20 +1912,35 @@ async function setSongImage(id, blob) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = IMAGE_SIZE;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff'; // durchsichtige Stellen
+    ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, IMAGE_SIZE, IMAGE_SIZE);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, IMAGE_SIZE, IMAGE_SIZE);
-    storeSongImage(id, canvas.toDataURL('image/jpeg', 0.82));
-  } catch { toast('Dieses Bild l\u00e4sst sich nicht \u00f6ffnen'); } finally { URL.revokeObjectURL(url); }
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function setSongImage(id, blob) {
+  try { storeSongImage(id, await normalizeSongImage(blob)); }
+  catch { toast('Dieses Bild lässt sich nicht öffnen'); }
+}
+async function normalizeImportedImage(data) {
+  if (typeof data !== 'string' || data.length > 1100000) return '';
+  const match = data.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return '';
+  try {
+    const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
+    return await normalizeSongImage(new Blob([bytes], {type:match[1]}));
+  } catch { return ''; }
 }
 function storeSongImage(id, data) {
   const song = getSong(id);
   if (!song) return;
-  const old = song.image;
+  const old = song.image, oldSource = song.imageSource;
   if (data) song.image = data; else delete song.image;
+  delete song.imageSource;
   try { saveSongs(); } catch {
     if (old) song.image = old; else delete song.image;
+    if (oldSource) song.imageSource = oldSource;
     toast('Speicher voll, Bild nicht gesichert');
     return;
   }
@@ -2910,7 +2954,7 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { byId('webTitle').value = byId('webArtist').value = ''; document.getElementById('importModal').classList.add('visible'); }
+function showImportModal() { byId('webTitle').value = byId('webArtist').value = ''; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
@@ -2984,7 +3028,7 @@ let rv = null;
 function openReview(raw, meta, suggested) {
   const src = cleanChordSource(raw);
   const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
-  rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key') };
+  rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested) };
   document.getElementById('rvTitle').value = pick('title');
   document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
   document.getElementById('rvCapo').value = pick('capo') || '';
@@ -2993,8 +3037,39 @@ function openReview(raw, meta, suggested) {
   document.getElementById('rvKey').innerHTML = keys.map(k => '<option' + (k === key ? ' selected' : '') + '>' + esc(k) + '</option>').join('');
   setView('reviewView');
   setHeader('Import pr\u00fcfen', true, '<button class="icon-btn" onclick="discardReview()" aria-label="Import verwerfen">' + ic('close') + '</button>');
+  renderReviewImage();
   renderReview();
   window.scrollTo(0, 0);
+}
+
+function renderReviewImage() {
+  if (!rv) return;
+  const preview = byId('rvImagePreview'), source = byId('rvImageSource');
+  preview.hidden = !rv.image;
+  if (rv.image) preview.src = rv.image; else preview.removeAttribute('src');
+  byId('rvImageRemove').hidden = !rv.image;
+  byId('rvImageStatus').textContent = rv.image ? (rv.imageSource ? 'Bildvorschlag aus der Suche. Bitte prüfen.' : 'Bild ausgewählt.') : (rv.imageRequested ? 'Kein geeignetes Bild gefunden.' : 'Kein Bild ausgewählt.');
+  source.hidden = true;
+  source.removeAttribute('href');
+  try {
+    const url = new URL(rv.imageSource);
+    if (rv.image && ['https:','http:'].includes(url.protocol) && !url.username && !url.password) {
+      source.href = url.href; source.hidden = false;
+    }
+  } catch {}
+}
+async function onReviewImageFile(event) {
+  const file = event.target.files[0], review = rv;
+  event.target.value = '';
+  if (!file || !review) return;
+  try {
+    const image = await normalizeSongImage(file);
+    if (rv !== review) return;
+    rv.image = image; rv.imageSource = ''; renderReviewImage();
+  } catch { toast('Dieses Bild lässt sich nicht öffnen'); }
+}
+function removeReviewImage() {
+  if (rv) { rv.image = ''; rv.imageSource = ''; rv.imageRequested = false; renderReviewImage(); }
 }
 
 function markDoubts(items) {
@@ -3126,7 +3201,7 @@ function reviewNextDoubt() {
 
 function reviewMeta() {
   const val = id => document.getElementById(id).value.trim();
-  return { title: val('rvTitle'), artist: unifyArtist(val('rvArtist')), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0 };
+  return { title: val('rvTitle'), artist: unifyArtist(val('rvArtist')), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0, image: rv && rv.image || '', imageSource: rv && rv.imageSource || '' };
 }
 // Zurueck zum Textfeld, mit allen bisherigen Aenderungen
 function reviewToText() {
@@ -3149,8 +3224,7 @@ function saveReview() {
   commitReviewEdit();
   const meta = reviewMeta();
   const sections = sectionsFromItems(rv.items);
-  rv = null;
-  createImportedSong(meta, sections);
+  if (createImportedSong(meta, sections)) rv = null;
 }
 
 // Chord-over-lyrics parser
@@ -3375,9 +3449,12 @@ function sectionsFromItems(items) {
 function createImportedSong(meta, sections) {
   const notes = meta.capo ? 'Kapo ' + meta.capo : '';
   const song = { id: uid(), title: meta.title || 'Importierter Song', artist: meta.artist || '', key: meta.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
+  if (meta.image) song.image = meta.image;
+  if (meta.image && meta.imageSource) song.imageSource = meta.imageSource;
   addHistory(song, 'Importiert', '');
   songs.unshift(song);
-  saveSongs();
+  try { saveSongs(); }
+  catch { songs.shift(); toast('Lokaler Speicher voll. Bitte Bild entfernen oder zuerst ein Backup erstellen.'); return false; }
   currentTab = sections.some(sec => sec.lines.some(l => l.chords.length)) ? 'chords' : 'text';
   // Zurueck zur Uebersicht: Suche und Filter aufheben, neuer Song steht oben
   rememberSong(song.id);
@@ -3388,6 +3465,7 @@ function createImportedSong(meta, sections) {
   listScrollY = 0;
   showSongList();
   toast('Song gespeichert');
+  return true;
 }
 
 function importChordJson(event) {

@@ -58,6 +58,82 @@ class Tests(unittest.TestCase):
         with patch.object(server.urllib.request, "urlopen", return_value=FakeResponse(meta)):
             with self.assertRaises(server.APIError):
                 server.extract_with_ai(["test"],"Test",{"openai_api_key":"fake"})
+    def test_search_citations_only(self):
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, _):
+                return json.dumps({"status":"completed","output":[
+                    {"type":"web_search_call","action":{"type":"search"}},
+                    {"type":"message","content":[{"type":"output_text","text":"Untrusted free text https://fake.example/",
+                    "annotations":[
+                        {"type":"url_citation","url":"https://songs.example/chords#top","title":"Test song chords"},
+                        {"type":"url_citation","url":"https://songs.example/chords","title":"duplicate"},
+                        {"type":"url_citation","url":"http://127.0.0.1/","title":"private"},
+                        {"type":"url_citation","url":"javascript:alert(1)","title":"bad"},
+                        {"type":"url_citation","url":"https://other.example/song","title":"Another version"}
+                    ]}]}]}).encode()
+        with patch.object(server.urllib.request, "urlopen", return_value=FakeResponse()) as call:
+            results = server.search_with_ai("Test", "Artist", {"openai_api_key":"fake"})
+            self.assertEqual([r["url"] for r in results], ["https://songs.example/chords","https://other.example/song"])
+            payload = json.loads(call.call_args.args[0].data)
+            self.assertEqual(payload["tools"], [{"type":"web_search"}])
+            self.assertFalse(payload["store"])
+            self.assertEqual(payload["max_tool_calls"],2)
+        with self.assertRaises(server.APIError):
+            server.search_with_ai("", "", {"openai_api_key":"fake"})
+
+    def test_image_metadata_and_dimensions(self):
+        html = """<html><meta property="og:image" content="/logo.png"><meta name="twitter:image" content="/artist-cover.jpg"><script type="application/ld+json">{"@type":"MusicRecording","image":{"url":"https://img.example/album.png"}}</script></html>"""
+        self.assertEqual(server.image_candidates(html,"text/html","https://song.example/path"),[
+            "https://img.example/album.png","https://song.example/artist-cover.jpg"])
+        png = b"\x89PNG\r\n\x1a\n" + (13).to_bytes(4,"big") + b"IHDR" + (192).to_bytes(4,"big") * 2
+        self.assertEqual(server.image_dimensions(png,"image/png"),(192,192))
+        self.assertEqual(server.image_dimensions(b"<svg>","image/png"),(0,0))
+        with patch.object(server, "fetch_resource", return_value=(png,"image/png",None,"https://img.example/album.png")) as fetch:
+            data = server.choose_song_image(html,"text/html","https://song.example/path",[])
+            self.assertTrue(data["image"].startswith("data:image/png;base64,"))
+            self.assertEqual(data["imageSource"],"https://song.example/path")
+            self.assertEqual(fetch.call_args.args[0],"https://img.example/album.png")
+        with patch.object(server, "fetch_resource", return_value=(b"<html>","image/png",None,"https://img.example/album.png")):
+            self.assertEqual(server.choose_song_image(html,"text/html","https://song.example/path",[]),{})
+
+    def test_catalog_exact_artist_title_only(self):
+        identifier = "76df3287-6cda-33eb-8e9a-044b5e15ffdd"
+        response = {"recordings":[{"title":"Test Song","artist-credit":[{"name":"Other"}],"releases":[{"id":identifier}]},
+                     {"title":"Test Song","artist-credit":[{"name":"Correct Artist"}],"releases":[{"id":identifier,"status":"Official"}]}]}
+        with patch.object(server,"fetch_resource",return_value=(json.dumps(response).encode(),"application/json",None,"https://musicbrainz.org")):
+            with patch.object(server,"load_song_image",return_value={"image":"data:image/jpeg;base64,AA==","imageSource":"https://musicbrainz.org/release/"+identifier}) as load:
+                self.assertEqual(server.catalog_cover("Test Song","Wrong Artist",server.time.monotonic()+10),{})
+                load.assert_not_called()
+                self.assertIn("image",server.catalog_cover("Test Song","Correct Artist",server.time.monotonic()+10))
+                self.assertIn("/front-250", load.call_args.args[0])
+
+    def test_search_endpoint_auth(self):
+        httpd=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
+        token='s'*43
+        origin='https://stefkowski-cpu.github.io'
+        httpd.config={'token':token,'allowed_origins':[origin],'openai_api_key':'fake'}
+        httpd.library=self.db
+        httpd.search_lock=threading.Lock()
+        httpd.last_search=0
+        t=threading.Thread(target=httpd.serve_forever,daemon=True);t.start()
+        url='http://127.0.0.1:%s/songchord/api/search'%httpd.server_port
+        def post(headers):
+            return urlopen(Request(url,headers=dict(headers,**{'Content-Type':'application/json','Origin':origin}),data=b'{"title":"Test","artist":"Artist"}'))
+        try:
+            with self.assertRaises(HTTPError) as err: post({})
+            self.assertEqual(err.exception.code,401)
+            with patch.object(server,"search_with_ai",return_value=[{"title":"Test","url":"https://song.example/"}]) as search:
+                with post({'Authorization':'Bearer '+token}) as response:
+                    self.assertEqual(json.load(response)["results"][0]["title"],"Test")
+                with self.assertRaises(HTTPError) as err:
+                    post({'Authorization':'Bearer '+token})
+                self.assertEqual(err.exception.code,429)
+                search.assert_called_once()
+        finally:
+            httpd.shutdown();httpd.server_close();t.join()
+
     def test_family_code(self):
         pairing = server.DevicePairing(self.db)
         def status(call, value):

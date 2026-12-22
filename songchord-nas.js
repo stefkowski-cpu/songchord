@@ -61,6 +61,7 @@
   const DEFAULT_NAS_URL = 'https://songchord-heim.synology.me:8794/songchord/';
   let cfg = {}, baseline = {}, busy = false, importBusy = false, pairBusy = false, timer, statusTimer, initialized = false;
   let state = 'not-configured', detail = '', statusSeq = 0;
+  let searchResults = [], searchEpoch = 0, searchContext = {};
   const el = id => document.getElementById(id);
   const localBook = () => ({songs: JSON.parse(localStorage.getItem('chordsheet_songs') || '[]'), folders: JSON.parse(localStorage.getItem('chordsheet_folders') || '[]')});
   const ready = () => !!(cfg.url && cfg.token);
@@ -94,7 +95,11 @@
       const b = el(id); if (!b) return; b.disabled = busy || importBusy || pairBusy;
       b.textContent = !ready() ? 'Gerät verbinden' : busy ? 'Synchronisiere …' : pending ? 'Jetzt synchronisieren (' + pending + ')' : 'Jetzt synchronisieren';
     });
-    if (el('nasUrlImportBtn')) { el('nasUrlImportBtn').disabled = importBusy || !ready(); }
+    if (el('nasUrlImportBtn')) { el('nasUrlImportBtn').disabled = busy || importBusy || pairBusy || !ready(); }
+    if (el('nasSearchBtn')) el('nasSearchBtn').disabled = busy || importBusy || pairBusy || !ready();
+    if (el('nasSearchResults') && el('nasSearchResults').querySelectorAll) {
+      el('nasSearchResults').querySelectorAll('button').forEach(b => { b.disabled = busy || importBusy || pairBusy || !ready(); });
+    }
     if (el('nasUrlHint') && !importBusy) el('nasUrlHint').textContent = ready() ?
       'Nur im H15-WLAN. Die Website wird über die NAS abgerufen.' : 'Zuerst NAS in den Einstellungen verbinden. Manueller Import bleibt verfügbar.';
     if (el('nasSaveConfig')) el('nasSaveConfig').disabled = busy || importBusy || pairBusy;
@@ -255,21 +260,87 @@
       pairingMessage(state === 'online' ? 'Gerät verbunden.' : 'Gerät verbunden. Der NAS-Abgleich kann bei Bedarf erneut gestartet werden.');
     }
   }
-  async function importUrl() {
-    if (busy || importBusy || pairBusy || !ready()) { toast('NAS-Verbindung im H15-WLAN erforderlich.'); return; }
-    const input = el('nasImportUrl'); let url;
-    try { url = new URL(input.value.trim()); if (!['http:','https:'].includes(url.protocol)) throw new Error(); }
-    catch (_) { toast('Bitte eine gültige Webseiten-URL eingeben.'); return; }
-    importBusy = true; el('nasUrlHint').textContent = 'Seite wird geladen und ausgewertet …'; el('nasUrlImportBtn').disabled = true;
+  function resetSearch() {
+    searchEpoch++;
+    searchResults = []; searchContext = {};
+    const list = el('nasSearchResults');
+    if (list) { list.textContent = ''; list.hidden = true; }
+    const status = el('nasSearchStatus');
+    if (status) status.textContent = ready() ? 'KI-Suche im H15-WLAN.' : 'Für die KI-Suche zuerst NAS verbinden. Die Browsersuche bleibt verfügbar.';
+  }
+  function publicResultUrl(value) {
     try {
-      const data = await request('import', {url:url.href}, 90000);
+      const u = new URL(value);
+      if (['http:', 'https:'].includes(u.protocol) && !u.username && !u.password) return u.href;
+    } catch (_) {}
+    return '';
+  }
+  function drawResults() {
+    const list = el('nasSearchResults');
+    if (!list) return;
+    list.textContent = ''; list.hidden = !searchResults.length;
+    searchResults.forEach((result, index) => {
+      const row = document.createElement('div'); row.className = 'nas-result';
+      const text = document.createElement('div');
+      const link = document.createElement('a'); link.href = result.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = result.title || new URL(result.url).hostname;
+      const host = document.createElement('small'); host.textContent = new URL(result.url).hostname;
+      text.append(link, host);
+      const button = document.createElement('button'); button.className = 'btn'; button.type = 'button'; button.textContent = 'Importieren';
+      button.disabled = busy || importBusy || pairBusy || !ready();
+      button.addEventListener('click', () => importSelected(index));
+      row.append(text, button); list.append(row);
+    });
+  }
+  async function searchSongs() {
+    if (busy || importBusy || pairBusy || !ready()) { toast('NAS-Verbindung im H15-WLAN erforderlich.'); return; }
+    const title = el('webTitle').value.trim(), artist = el('webArtist').value.trim();
+    if (!title) { toast('Bitte einen Songtitel eingeben.'); return; }
+    resetSearch(); const epoch = searchEpoch, status = el('nasSearchStatus');
+    searchContext = {title, artist};
+    importBusy = true; status.textContent = 'Suche nach passenden Lyrics und Akkorden …'; refreshStatus();
+    try {
+      const data = await request('search', {title, artist}, 55000);
+      if (epoch !== searchEpoch || !el('importModal').classList.contains('visible')) return;
+      if (!Array.isArray(data.results)) throw new Error('NAS lieferte keine gültigen Suchergebnisse.');
+      searchResults = data.results.slice(0,6).map(r => ({
+        url: publicResultUrl(r && r.url), title: typeof r?.title === 'string' ? r.title : ''
+      })).filter(r => r.url);
+      status.textContent = searchResults.length ? 'Passenden Treffer auswählen.' : 'Keine Treffer gefunden. Die Browsersuche bleibt verfügbar.';
+      drawResults();
+    } catch (e) {
+      if (epoch === searchEpoch) status.textContent = e.code === 404 ? 'KI-Suche benötigt das aktuelle NAS-Update. Browsersuche und URL-Import bleiben verfügbar.' : e.message + ' Die Browsersuche bleibt verfügbar.';
+    } finally { importBusy = false; refreshStatus(); }
+  }
+  async function importSelected(index) {
+    const selected = searchResults[index];
+    if (!selected) return;
+    const alternatives = searchResults.filter((_, i) => i !== index).slice(0,2).map(r => r.url);
+    await performImport(selected.url, alternatives, searchContext, el('nasSearchStatus'));
+  }
+  async function importUrl() {
+    const input = el('nasImportUrl'), url = publicResultUrl(input.value.trim());
+    if (!url) { toast('Bitte eine gültige Webseiten-URL eingeben.'); return; }
+    await performImport(url, [], {}, el('nasUrlHint'));
+  }
+  async function performImport(url, alternatives, suggested, status) {
+    if (busy || importBusy || pairBusy || !ready()) { toast('NAS-Verbindung im H15-WLAN erforderlich.'); return; }
+    const epoch = searchEpoch;
+    importBusy = true; status.textContent = 'Text, Akkorde und Songbild werden gesucht …'; refreshStatus();
+    try {
+      const data = await request('import', {url, image_sources:alternatives, title:suggested.title || '', artist:suggested.artist || ''}, 105000);
       if (!data.text || typeof data.text !== 'string') throw new Error('Keine importierbaren Inhalte gefunden.');
-      if (!el('importModal').classList.contains('visible')) { toast('Import abgebrochen.'); return; }
-      closeImportModal(); openReview(data.text, {title:data.title || '', artist:data.artist || '', key:data.key || '', capo:data.capo || 0}, {});
-      input.value = '';
-      toast('URL importiert – bitte Akkorde und Text prüfen.');
-    } catch (e) { el('nasUrlHint').textContent = e.message + ' Manueller Import bleibt möglich.'; toast(e.message); }
-    finally { importBusy = false; el('nasUrlImportBtn').disabled = !ready(); }
+      if (epoch !== searchEpoch || !el('importModal').classList.contains('visible')) return;
+      const image = data.image ? await normalizeImportedImage(data.image) : '';
+      if (epoch !== searchEpoch || !el('importModal').classList.contains('visible')) return;
+      closeImportModal();
+      openReview(data.text, {title:data.title || '', artist:data.artist || '', key:data.key || '', capo:data.capo || 0,
+        image, imageSource:image ? publicResultUrl(data.imageSource) : '', imageRequested:true}, suggested);
+      el('nasImportUrl').value = '';
+      toast('Song importiert – bitte Text, Akkorde und Bild prüfen.');
+    } catch (e) {
+      if (epoch === searchEpoch) { status.textContent = e.message + ' Wähle einen anderen Treffer oder nutze den manuellen Import.'; toast(e.message); }
+    } finally { importBusy = false; refreshStatus(); }
   }
   function init() {
     if (initialized) return;
@@ -287,5 +358,5 @@
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
     schedule(300);
   }
-  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
 })(typeof window !== 'undefined' ? window : globalThis);
