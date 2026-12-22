@@ -1155,10 +1155,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <h3>Chords &amp; Lyrics suchen</h3>
     <form class="web-form nas-query-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
       <input type="search" id="webTitle" oninput="SongChordNAS.resetSearch()" maxlength="160" placeholder="Songtitel, optional Interpret" aria-label="Songtitel mit oder ohne Interpret" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <input type="hidden" id="webArtist" value="">
       <button class="btn" type="submit" id="nasSearchBtn"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Chords &amp; Lyrics suchen</button>
     </form>
     <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI findet passende Songversionen. Nur im H15-WLAN.</p>
-    <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="SongChordNAS.importBest()" hidden>KI-Import aus bestem Treffer</button>
+    <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="importBestAvailable()" hidden>KI-Import aus bestem Treffer</button>
     <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Songvorschläge"></div>
     <details id="nasOtherImportDetails" class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
     <div class="nas-import-alternatives"><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, '')">Browsersuche öffnen</button>
@@ -1262,7 +1263,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=26"></script>
+<script src="songchord-nas.js?v=28"></script>
 <script>
 // ===============================================
 // DATA
@@ -3040,8 +3041,40 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { byId('webTitle').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
+function showImportModal() { byId('webTitle').value = ''; byId('webArtist').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
+
+// Compatibility with the installed v25 preview client: the search AI already
+// ranks its links, so choose the first accessible chord preview in that order.
+// v26+ still uses its existing dedicated multi-source best-import endpoint.
+function bestPreviewButton() {
+  const list = byId('nasSearchResults');
+  if (!list || list.hidden) return null;
+  const rows = [...list.querySelectorAll('.nas-hit')];
+  const choices = rows.map(row => ({button:row.querySelector('button'), ready:!!row.querySelector('.nas-hit-ok'), unclear:(row.querySelector('.nas-hit-preview')?.textContent || '').startsWith('Format nicht eindeutig')}))
+    .filter(hit => hit.button && !hit.button.disabled);
+  return (choices.find(hit => hit.ready) || choices.find(hit => hit.unclear) || choices[0] || {}).button || null;
+}
+function importBestAvailable() {
+  if (!window.SongChordNAS) return;
+  if (typeof SongChordNAS.importBest === 'function') { SongChordNAS.importBest(); return; }
+  const button = bestPreviewButton();
+  if (button) button.click();
+}
+function installBestImportCompatibility() {
+  if (!window.SongChordNAS || typeof SongChordNAS.importBest === 'function') return;
+  const list = byId('nasSearchResults'), best = byId('nasBestImportBtn');
+  if (!list || !best) return;
+  best.title = 'Importiert den ersten KI-Treffer mit erkannter Akkordstruktur, sonst den ersten verfügbaren Treffer.';
+  const refresh = () => {
+    best.hidden = list.hidden || !list.querySelector('.nas-hit');
+    best.disabled = !bestPreviewButton();
+  };
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(refresh).observe(list, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden','disabled']});
+  }
+  refresh();
+}
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
 function searchWeb(title, artist) {
@@ -5685,7 +5718,7 @@ syncInstrumentSelects();
 renderJamSongCta('Song einblenden');
 renderSongList();
 installSfPreloadTrigger();
-if (window.SongChordNAS) SongChordNAS.init();
+if (window.SongChordNAS) { SongChordNAS.init(); installBestImportCompatibility(); }
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

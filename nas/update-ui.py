@@ -14,6 +14,11 @@ DATA = Path("/volume1/songchord-data")
 APP = DATA / "app"
 FILES = ("index.html", "sw.js")
 UNCHANGED = ("songchord-nas.js", "nas/server.py")
+# Previous preview release, with known matching client and server fingerprints.
+COMPATIBLE_PREVIEW = (
+    "c7579cc44b0442ceda9dc6e3480b4cf06272a719449b34bcf83bd580d6162cda",
+    "9103321c6136599cea948a0787b7b27c099f0f027b1fc82dab88672e5fdef32d",
+)
 
 
 def digest(content):
@@ -57,10 +62,16 @@ def main():
         sys.exit("Abbruch: Privater NAS-Ordner ist nicht ausreichend geschuetzt.")
     base = "https://raw.githubusercontent.com/stefkowski-cpu/songchord/" + sys.argv[1] + "/"
     manifest = json.loads(download(base, "nas/deploy-manifest.json", 16384))
-    for name in UNCHANGED:
-        content, _ = read_verified_path(name)
-        if digest(content) != manifest[name]["sha256"]:
-            sys.exit("Abbruch: Vorheriges Songauswahl-Update fehlt oder Dateistand weicht ab: " + name + ". Keine Datei geaendert.")
+    actual = tuple(digest(read_verified_path(name)[0]) for name in UNCHANGED)
+    current = tuple(manifest[name]["sha256"] for name in UNCHANGED)
+    if actual == current:
+        print("OK: Songauswahl-Stand erkannt", flush=True)
+    elif actual[0] == COMPATIBLE_PREVIEW[0] and actual[1] in (COMPATIBLE_PREVIEW[1], current[1]):
+        print("OK: Vorschau-Stand erkannt; kompatible UI, kein Backend-Update", flush=True)
+    else:
+        for name, fingerprint in zip(UNCHANGED, actual):
+            print(name + ": " + fingerprint, flush=True)
+        sys.exit("Abbruch: Unbekannter oder gemischter Dateistand. Keine Datei geaendert.")
     staged, previous, modes = {}, {}, {}
     for name in FILES:
         previous[name], modes[name] = read_verified_path(name)

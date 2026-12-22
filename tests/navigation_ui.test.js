@@ -73,3 +73,43 @@ ctx.searchSongs=()=>[{s:{title:'Saved song'}}];
 ctx.renderSongList();
 assert.equal(el('songListContainer').innerHTML,'Saved song');
 console.log('Navigation tests passed (separate new-song/catalog tabs, explicit web search, local search, alternate imports, scroll preservation).');
+
+// Older preview-only NAS client: preserve its search and import API while
+// selecting the first usable preview from its already AI-ranked results.
+assert.match(html,/type="hidden" id="webArtist" value=""/);
+const selectionStart=html.indexOf('function bestPreviewButton() {');
+const selectionEnd=html.indexOf('// Oeffnet die Trefferliste im Browser;',selectionStart);
+const clicked=[];
+const row=(name,ready,disabled,unclear=false)=>({
+  querySelector(sel){
+    if(sel==='button')return {disabled,click(){clicked.push(name);}};
+    if(sel==='.nas-hit-ok')return ready?{}:null;
+    if(sel==='.nas-hit-preview')return {textContent:unclear?'Format nicht eindeutig erkannt':'Andere Vorschau'};
+    return null;
+  }
+});
+let rows=[row('unavailable',false,false),row('ready-disabled',true,true),row('ready',true,false)];
+const list={hidden:false,querySelectorAll:()=>rows,querySelector:()=>rows[0]};
+const bestButton={hidden:true,disabled:true};
+let update;
+const compat={
+  window:{SongChordNAS:true},SongChordNAS:{searchSongs(){}},
+  byId:id=>id==='nasSearchResults'?list:bestButton,
+  MutationObserver:class {constructor(fn){update=fn;}observe(){}}
+};
+vm.createContext(compat);vm.runInContext(html.slice(selectionStart,selectionEnd),compat);
+compat.installBestImportCompatibility();
+assert.equal(bestButton.hidden,false);
+assert.equal(bestButton.disabled,false);
+compat.importBestAvailable();
+assert.deepEqual(clicked,['ready']);
+rows=[row('unavailable',false,false),row('unclear',false,false,true)];
+update();compat.importBestAvailable();
+assert.deepEqual(clicked,['ready','unclear']);
+rows=[row('waiting',true,true)];update();
+assert.equal(bestButton.disabled,true);
+list.hidden=true;update();assert.equal(bestButton.hidden,true);
+compat.SongChordNAS.importBest=()=>clicked.push('native');
+compat.importBestAvailable();
+assert.deepEqual(clicked,['ready','unclear','native']);
+console.log('Previous preview client compatibility passed (ready result, disabled states, native best path).');

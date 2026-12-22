@@ -1,13 +1,14 @@
 {
   "index.html": {
-    "sha256": "b1d8220c6f7d2d5438caa5f2ebac77aa9c3c048b2ef93edc137aefa1c93e1b55",
+    "sha256": "a4201d24d7940724e0d6fcacb38ebc71887e0145fe62e93e408e5cbb74e291d3",
     "previous": [
       "df589be8fcfd3e048995d6fb61f07b25b9ae55c6158956d7b961b9af5f120496",
       "e3d8bb5e6cd9396b6ac82a7ac2baba1e0755d78ef5c3abccbd567b11a1d31088",
       "57f64039fdbd3fafd2df92d8b59051a4bffd02a4cadfa15b6be089f0b36c80ad",
       "7e5e5a9913c38acbbc1cb12431afe42617480c559cfbe7a4099c4d722c70d91d",
       "098c5366d4c130e2057b6fd69ae7fde86f84ee1c0e23cb4ded2aaa8dcb257c18",
-      "848a70b100d13b3032e52667fe5006437d6b5ee2cf18c819e1da5d868bdfc202"
+      "848a70b100d13b3032e52667fe5006437d6b5ee2cf18c819e1da5d868bdfc202",
+      "b1d8220c6f7d2d5438caa5f2ebac77aa9c3c048b2ef93edc137aefa1c93e1b55"
     ]
   },
   "songchord-nas.js": {
@@ -21,14 +22,15 @@
     ]
   },
   "sw.js": {
-    "sha256": "25fc612c48e57f0354fe26b3b0fb1344ea76229fd56c50db88eaba4dae3ec6a6",
+    "sha256": "5bc9b1c7d98f4d5cc7a662ef0023251ea85890fcac3497fdf9adc8f51c4c02f3",
     "previous": [
       "06b36572706f24281cfbc7f9b5ac5d886fb4b0601059776641cc383c5d27a237",
       "bc7d53757766f39f185e6947fad79d4b2c24b1a37a11ce834858a9729dfc8eaf",
       "4ccef18fcdded7cc3754362f936920b49d683dcad89fcb343762b4bbfb2b6697",
       "3ec1ca481049e1606b57d85865e9d9d2d2c3fdf6134ffbe581a4d14b4a2817af",
       "2d2cf06e8b909cf23f519069222e05147953408cc34693800b087b3f7c5032bb",
-      "c5c0a6fc58cc16d6ea9dc90df9aa28d00c5b865b79db6dfcf7fb753685f750fa"
+      "c5c0a6fc58cc16d6ea9dc90df9aa28d00c5b865b79db6dfcf7fb753685f750fa",
+      "25fc612c48e57f0354fe26b3b0fb1344ea76229fd56c50db88eaba4dae3ec6a6"
     ]
   },
   "nas/server.py": {

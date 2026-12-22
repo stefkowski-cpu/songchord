@@ -4,7 +4,7 @@ Die eigenständige PWA bleibt auf GitHub Pages erreichbar: https://stefkowski-cp
 
 ## Verhalten
 
-- Hauptnavigation: „Neuer Song“ bietet manuelle Eingabe und eine explizite Internet-Suche nach Chords & Lyrics. „Songkatalog“ enthält ausschließlich gespeicherte Songs mit lokaler Suche, Ordnern und Sortierung. Ein nicht gefundener lokaler Suchbegriff kann zur Songsuche übernommen werden; erst deren Suchbutton startet die KI-Suche. Der Katalog bleibt die Startansicht.
+- Hauptnavigation: „Neuer Song“ bietet manuelle Eingabe und eine explizite Internet-Suche nach Chords & Lyrics. „Songkatalog“ enthält ausschließlich gespeicherte Songs mit lokaler Suche, Ordnern und Sortierung. Ein nicht gefundener lokaler Suchbegriff kann zur Songsuche übernommen werden; erst deren Suchbutton startet die KI-Suche. Der Katalog bleibt die Startansicht. Die reine UI-Aktualisierung ist sowohl mit dem vorigen Vorschau-Backend als auch dem aktuellen Songauswahl-Backend kompatibel. Im Vorschau-Stand verwendet der Besttreffer-Button die KI-Suchrangfolge und bevorzugt den ersten Treffer mit erkannter Akkordstruktur; der aktuelle Stand nutzt den KI-Quellenvergleich.
 
 - Songs (einschließlich Bilder, Akkorde, Notizen und Verlauf) werden wie bisher lokal gespeichert. Ordner werden ebenfalls synchronisiert.
 - Zusätzlich kann jedes Gerät eine gemeinsame Bibliothek auf einer **privaten Synology im H15-WLAN** nutzen. Die NAS wird nicht öffentlich freigegeben.

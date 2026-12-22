@@ -59,6 +59,19 @@ class UITests(unittest.TestCase):
         self.assertEqual(len(backups),1)
         self.assertEqual({p.name for p in backups[0].iterdir()},{'index.html','sw.js'})
 
+    def test_previous_preview_client_preserved(self):
+        older_client=b'previous preview client'
+        older_server=b'previous preview server'
+        (self.app/'songchord-nas.js').write_bytes(older_client)
+        (self.app/'nas/server.py').write_bytes(older_server)
+        fingerprints=(hashlib.sha256(older_client).hexdigest(),hashlib.sha256(older_server).hexdigest())
+        with patch.object(ui,'COMPATIBLE_PREVIEW',fingerprints):
+            self.run_update()
+        self.assertEqual((self.app/'index.html').read_bytes(),b'new page')
+        self.assertEqual((self.app/'sw.js').read_bytes(),b'new sw')
+        self.assertEqual((self.app/'songchord-nas.js').read_bytes(),older_client)
+        self.assertEqual((self.app/'nas/server.py').read_bytes(),older_server)
+
     def test_mismatch_aborts_before_modifications(self):
         (self.app/'nas/server.py').write_bytes(b'different release')
         with self.assertRaises(SystemExit):
