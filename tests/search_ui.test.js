@@ -102,7 +102,7 @@ async function run(){
   const webEnd=html.indexOf('let webSong = {};',webStart);
   let triggered=0, queryField={value:''};
   const webCtx={showImportModal(){queryField.value='';},byId:()=>queryField,
-    window:{SongChordNAS:true},SongChordNAS:{searchSongs(){triggered++;}}};
+    window:{SongChordNAS:true},searchVerifiedSources(){triggered++;}};
   vm.createContext(webCtx); vm.runInContext(html.slice(webStart,webEnd),webCtx);
   webCtx.openWebSearch('own artist tset song');
   assert.equal(queryField.value,'own artist tset song');

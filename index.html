@@ -630,6 +630,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .nas-hit-list { display:grid; gap:9px; margin:9px 0 15px; }
 .nas-hit-list[hidden] { display:none; }
 .nas-hit { display:grid; gap:6px; border:1px solid var(--line); background:var(--bg); padding:12px; border-radius:12px; min-width:0; }
+.nas-hit:not([data-verified="yes"]) { display:none !important; }
 .nas-hit-title { color:var(--ink); font-size:15px; font-weight:650; overflow-wrap:anywhere; text-decoration:underline; }
 .nas-hit-host, .nas-hit-detail, .nas-hit-preview { font-size:12px; color:var(--ink-2); overflow-wrap:anywhere; line-height:1.4; }
 .nas-hit-ok { color:var(--ink); }
@@ -1153,14 +1154,14 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div class="modal-overlay" id="importModal">
   <div class="modal-box">
     <h3>Chords &amp; Lyrics suchen</h3>
-    <form class="web-form nas-query-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
-      <input type="search" id="webTitle" oninput="SongChordNAS.resetSearch()" maxlength="160" placeholder="Songtitel, optional Interpret" aria-label="Songtitel mit oder ohne Interpret" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <form class="web-form nas-query-form" onsubmit="event.preventDefault(); searchVerifiedSources()">
+      <input type="search" id="webTitle" oninput="resetVerifiedSourceSearch()" maxlength="160" placeholder="Songtitel, optional Interpret" aria-label="Songtitel mit oder ohne Interpret" autocomplete="off" autocorrect="off" enterkeyhint="search">
       <input type="hidden" id="webArtist" value="">
       <button class="btn" type="submit" id="nasSearchBtn"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Chords &amp; Lyrics suchen</button>
     </form>
     <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI findet passende Songversionen. Nur im H15-WLAN.</p>
     <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="importBestAvailable()" hidden>KI-Import aus bestem Treffer</button>
-    <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Songvorschläge"></div>
+    <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Importierbare Songvorschläge"></div>
     <details id="nasOtherImportDetails" class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
     <div class="nas-import-alternatives"><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, '')">Browsersuche öffnen</button>
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
@@ -1263,7 +1264,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=28"></script>
+<script src="songchord-nas.js?v=29"></script>
 <script>
 // ===============================================
 // DATA
@@ -3041,39 +3042,127 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { byId('webTitle').value = ''; byId('webArtist').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
-function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
+function showImportModal() { byId('webTitle').value = ''; byId('webArtist').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); resetVerifiedSourceSearch(); }
+function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); verifiedSearchEpoch++; verifiedSearchRunning = false; verifiedRetry = false; }
 
-// Compatibility with the installed v25 preview client: the search AI already
-// ranks its links, so choose the first accessible chord preview in that order.
-// v26+ still uses its existing dedicated multi-source best-import endpoint.
-function bestPreviewButton() {
+// Use the existing NAS preview endpoint as a gate, including on v25 clients.
+// Only recognized chord/text sheets are shown; a previous 403 invalidates a preview.
+let verifiedSearchEpoch = 0;
+let verifiedSearchRunning = false;
+let verifiedRetry = false;
+function sourceRows() {
   const list = byId('nasSearchResults');
-  if (!list || list.hidden) return null;
-  const rows = [...list.querySelectorAll('.nas-hit')];
-  const choices = rows.map(row => ({button:row.querySelector('button'), ready:!!row.querySelector('.nas-hit-ok'), unclear:(row.querySelector('.nas-hit-preview')?.textContent || '').startsWith('Format nicht eindeutig')}))
-    .filter(hit => hit.button && !hit.button.disabled);
-  return (choices.find(hit => hit.ready) || choices.find(hit => hit.unclear) || choices[0] || {}).button || null;
+  return !list || list.hidden ? [] : [...list.querySelectorAll('.nas-hit')];
+}
+function sourceIsVerified(row) {
+  const note = row.querySelector('.nas-hit-preview');
+  // The client appends a failed import's message directly after its preview.
+  const failedImport = note?.nextElementSibling?.classList.contains('nas-hit-detail');
+  return !!row.querySelector('.nas-hit-ok') && !failedImport &&
+    ![...row.querySelectorAll('.nas-hit-detail')].some(detail => /HTTP\s*(?:401|403|404|410|429|451)\b/i.test(detail.textContent));
+}
+function sourceHost(row) {
+  try {
+    const host = new URL(row.querySelector('.nas-hit-title').href).hostname.toLowerCase().replace(/^www\./, '');
+    return /^[a-z0-9.-]+$/.test(host) && host.includes('.') ? host : '';
+  } catch (_) { return ''; }
+}
+function bestPreviewButton() {
+  return sourceRows().filter(sourceIsVerified)
+    .map(row => row.querySelector('button')).find(button => button && !button.disabled) || null;
 }
 function importBestAvailable() {
   if (!window.SongChordNAS) return;
-  if (typeof SongChordNAS.importBest === 'function') { SongChordNAS.importBest(); return; }
   const button = bestPreviewButton();
-  if (button) button.click();
+  if (!button) return;
+  // Only call the native comparison if all its possible inputs passed preview.
+  // Older clients, or mixed results, use the AI-ranked first verified source.
+  if (typeof SongChordNAS.importBest === 'function' && sourceRows().every(sourceIsVerified)) {
+    SongChordNAS.importBest(); return;
+  }
+  button.click();
+}
+function updateVerifiedSources() {
+  const rows = sourceRows();
+  const best = byId('nasBestImportBtn'), status = byId('nasSearchStatus');
+  if (!best || !status) return;
+  let verified = 0;
+  for (const row of rows) {
+    const ok = sourceIsVerified(row);
+    const value = ok ? 'yes' : 'no';
+    if (row.getAttribute('data-verified') !== value) row.setAttribute('data-verified', value);
+    if (ok) verified++;
+  }
+  best.hidden = !verified;
+  best.disabled = !bestPreviewButton();
+  // Do not overwrite in-flight progress, actual NAS errors or import status.
+  if (verifiedRetry && /^(KI sucht|\d+ Vorschläge)/.test(status.textContent)) {
+    status.textContent = 'Erste Quellen nicht importierbar – prüfe andere Webseiten …';
+  } else if (rows.length && (/^\d+ Treffer\./.test(status.textContent) ||
+      /^Webseite nicht abrufbar \(HTTP (?:401|403|404|410|429|451)\)/i.test(status.textContent))) {
+    status.textContent = verified
+      ? verified + (verified === 1 ? ' importierbarer Treffer.' : ' importierbare Treffer.') + ' Nur geprüfte Songblätter werden angezeigt.'
+      : (verifiedSearchRunning && !verifiedRetry ? 'Prüfe weitere Quellen …' : 'Keine direkt importierbaren Treffer. Die Quellen sind nicht abrufbar oder enthalten keine erkannte Akkordstruktur.');
+  }
 }
 function installBestImportCompatibility() {
-  if (!window.SongChordNAS || typeof SongChordNAS.importBest === 'function') return;
-  const list = byId('nasSearchResults'), best = byId('nasBestImportBtn');
-  if (!list || !best) return;
-  best.title = 'Importiert den ersten KI-Treffer mit erkannter Akkordstruktur, sonst den ersten verfügbaren Treffer.';
-  const refresh = () => {
-    best.hidden = list.hidden || !list.querySelector('.nas-hit');
-    best.disabled = !bestPreviewButton();
-  };
+  if (!window.SongChordNAS) return;
+  const list = byId('nasSearchResults');
+  if (!list) return;
   if (typeof MutationObserver !== 'undefined') {
-    new MutationObserver(refresh).observe(list, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden','disabled']});
+    new MutationObserver(updateVerifiedSources).observe(list, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden','disabled']});
   }
-  refresh();
+  updateVerifiedSources();
+}
+function resetVerifiedSourceSearch() {
+  verifiedSearchEpoch++;
+  verifiedSearchRunning = false;
+  verifiedRetry = false;
+  if (window.SongChordNAS) SongChordNAS.resetSearch();
+}
+function alternateSourceQuery(title, hosts) {
+  // Search modifiers are search data, not a way around website access controls.
+  let query = title;
+  for (const host of [...new Set(hosts)].filter(h => h && /^[a-z0-9.-]+$/.test(h)).slice(0,6)) {
+    const next = query + ' -site:' + host;
+    if (next.length <= 160) query = next;
+  }
+  return query;
+}
+async function searchVerifiedSources() {
+  if (!window.SongChordNAS || verifiedSearchRunning) return;
+  const input = byId('webTitle'), title = input.value.trim();
+  if (!title) { toast('Bitte einen Songtitel eingeben'); return; }
+  const epoch = ++verifiedSearchEpoch;
+  verifiedSearchRunning = true;
+  verifiedRetry = false;
+  try {
+    await SongChordNAS.searchSongs();
+    if (epoch !== verifiedSearchEpoch || !byId('importModal').classList.contains('visible')) return;
+    const rows = sourceRows();
+    if (!rows.length || rows.some(sourceIsVerified)) return;
+    const alternative = alternateSourceQuery(title, rows.map(sourceHost));
+    if (alternative === title) return;
+    // At most one extra search. Keep the user's actual query visible and
+    // preserve local/NAS credentials and the existing search API.
+    verifiedRetry = true;
+    input.value = alternative;
+    let pending;
+    try { pending = SongChordNAS.searchSongs(); }
+    finally { input.value = title; }
+    await pending;
+  } finally {
+    if (epoch === verifiedSearchEpoch) {
+      verifiedSearchRunning = false;
+      const status = byId('nasSearchStatus');
+      if (!sourceRows().some(sourceIsVerified) && (sourceRows().length || verifiedRetry) &&
+          !/^(?:KI-Suche fehlgeschlagen|NAS|Für den KI-Import)/.test(status.textContent)) {
+        status.textContent = 'Keine direkt importierbaren Treffer.' + (verifiedRetry ? ' Auch die erneute Suche lieferte keine abrufbaren Akkordblätter.' : ' Die Songseiten waren nicht abrufbar oder enthielten keine erkannte Akkordstruktur.');
+      }
+      verifiedRetry = false;
+      updateVerifiedSources();
+    }
+  }
 }
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
@@ -3092,7 +3181,7 @@ function openWebSearch(query) {
   const title = query.trim();
   showImportModal();
   byId('webTitle').value = title;
-  if (title && window.SongChordNAS) SongChordNAS.searchSongs();
+  if (title && window.SongChordNAS) searchVerifiedSources();
 }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
 let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
@@ -3139,6 +3228,7 @@ function importTxtFile(event) {
 let rv = null;
 
 function openReview(raw, meta, suggested) {
+  if (suggested && typeof suggested.title === 'string') suggested = {...suggested, title:suggested.title.replace(/(?:\s+-site:[a-z0-9.-]+)+$/i, '')};
   const src = cleanChordSource(raw);
   const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
   rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
