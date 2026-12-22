@@ -150,8 +150,7 @@ def main():
         return
     if not settings.get("openai_api_key"):
         sys.exit("Abbruch: Kein API-Key in der vorhandenen Konfiguration.")
-    # The existing key and live web search were already verified by the prior
-    # installation. Check the new preview parser locally, without another paid call.
+    # Stage and test the actual failed song before any installed file changes.
     with tempfile.TemporaryDirectory(dir=str(DATA), prefix=".preview-test-") as directory:
         test_path = Path(directory) / "server.py"
         test_path.write_bytes(staged["nas/server.py"])
@@ -163,14 +162,32 @@ def main():
         if preview["status"] != "ready" or set(preview["chords"]) != {"Am","F","G","C"}:
             sys.exit("Vorschautest fehlgeschlagen. Bestehende App unveraendert.")
         print("OK: Akkordvorschau und vorhandener API-Key", flush=True)
-        # Inspect the real DDG HTML response from this NAS before installing.
-        # A refusal is never bypassed. The new external-URL fallback remains usable.
+        print("=== LIVE-IMPORTTEST: Lady Gaga - Poker Face ===", flush=True)
         try:
-            ddg = backend.search_duckduckgo("beatles hey jude chords lyrics")
-            print("OK: DuckDuckGo-Livetest auf NAS; Suchtreffer:", len(ddg), flush=True)
+            # Exercise the exact automatic production path first, including its
+            # independent fallback search if the initial top five are unsuitable.
+            result = backend.auto_import_discover("Poker Face", "Lady Gaga", settings, trace=lambda message: print(message, flush=True))
+            chords, lyrics = backend.sheet_counts(result["text"].splitlines())
+            host = backend.urllib.parse.urlsplit(result["sourceUrl"]).hostname
+            if chords < 2 or lyrics < 2:
+                raise backend.NoSuitableSheet("KI-Import liefert kein nutzbares Akkordblatt.")
+            print("OK: Automatischer KI-Import; Quelle:", host, "; Akkorde:", chords, "; Textzeilen:", lyrics, flush=True)
+            print("Pruefe direkten Import genau dieser Quelle ...", flush=True)
+            raw, ctype, final_url = backend.fetch_document(result["sourceUrl"])
+            lines, heading = backend.page_lines(raw, ctype)
+            direct = backend.extract_with_ai(backend.prepare_sheet_lines(lines), heading, settings, "Poker Face", "Lady Gaga")
+            chords, lyrics = backend.sheet_counts(direct["text"].splitlines())
+            if chords < 2 or lyrics < 2:
+                raise backend.NoSuitableSheet("Direktimport liefert kein nutzbares Akkordblatt.")
+            print("OK: Direkter KI-Import; Quelle:", backend.urllib.parse.urlsplit(final_url).hostname,
+                  "; Akkorde:", chords, "; Textzeilen:", lyrics, flush=True)
+            print("OK: Kein Song gespeichert. Live-Importtest bestanden.", flush=True)
         except backend.APIError as exc:
-            print("HINWEIS: DuckDuckGo-Livetest nicht erfolgreich:", str(exc), flush=True)
-            print("Externe Browser-Suche und URL-Import bleiben verfuegbar. KI-Import separat.", flush=True)
+            print("IMPORTTEST FEHLGESCHLAGEN:", str(exc), flush=True)
+            sys.exit("Vorhandener Stand bleibt unveraendert. Keine Dateien ersetzt.")
+        except Exception as exc:
+            print("IMPORTTEST FEHLGESCHLAGEN:", type(exc).__name__, flush=True)
+            sys.exit("Vorhandener Stand bleibt unveraendert. Keine Dateien ersetzt.")
 
     backup = Path(tempfile.mkdtemp(dir=str(DATA), prefix="app-backup-"))
     for name, old in previous.items():
@@ -202,7 +219,7 @@ def main():
         sys.exit("Update fehlgeschlagen. Vorherigen Anwendungsstand wiederhergestellt: " + str(backup))
     print("OK: Konfiguration, Familiencode, API-Key und Datenbank unveraendert")
     print("Gespeicherte Songs:", len(after["songs"]))
-    print("DUCKDUCKGO-SUCHE UND KI-AUSWAHL ERFOLGREICH AKTUALISIERT")
+    print("SONGCHORD V36 - IMPORT UND RUECKNAVIGATION ERFOLGREICH AKTUALISIERT")
 
 
 if __name__ == "__main__":

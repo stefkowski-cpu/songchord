@@ -47,7 +47,7 @@ ctx.searchDirectory=q=>new Promise(resolve=>{calls.push(q);resolves.push(resolve
   assert.deepEqual(calls,['be','beatles hey jude']);
   resolves[1](result);await second;
   assert.match(hits.innerHTML,/Hey Jude/);
-  assert.match(hits.innerHTML,/Im Browser anschauen/);
+  assert.match(hits.innerHTML,/Selbst suchen/);
   assert.match(hits.innerHTML,/KI-Import/);
   assert.match(hits.innerHTML,/chooseDirectoryHit\(0, false\)/);
   assert.match(hits.innerHTML,/chooseDirectoryHit\(0, true\)/);

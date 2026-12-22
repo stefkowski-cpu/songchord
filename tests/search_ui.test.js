@@ -99,24 +99,16 @@ async function run(){
   assert.equal(reviews[1][1].title,'Actual Test Song');
   assert.equal(reviews[1][1].sourceUrl,'https://other.example/song');
 
-  // One tap on a directory hit: search, preview gate, import of verified sources only.
+  // Auto import is a single request; source orchestration happens on the NAS.
   const steps=[];
   const auto=await api.autoImport({title:'Test',artist:'Own artist'},text=>steps.push(text));
   assert.equal(auto.title,'Actual Test Song');
   assert.equal(auto.sourceUrl,'https://other.example/song');
   const bodies=requests.slice(6).map(r=>[new URL(r.url).pathname.split('/').pop(),JSON.parse(r.opts.body)]);
-  assert.deepEqual(bodies.map(b=>b[0]).filter(x=>x!=='library').slice(-3),['search','preview','auto-import']);
-  assert.deepEqual(bodies.at(-1)[1],{title:'Test',artist:'Own artist',urls:['https://other.example/song'],free_query:false});
-  assert(steps.length>=3);
-  bestAttempts=0; // next answer is 422
-  await assert.rejects(api.autoImport({title:'Test',artist:''},()=>{}),e=>e.none&&/Keine importierbaren Chords/.test(e.message));
-  data.results=[];
-  await assert.rejects(api.autoImport({title:'Test',artist:''},()=>{}),e=>e.none);
-  data.results=[{url:'https://test.example/chords',title:'x'}]; // only blocked pages: one bounded retry
-  const before=requests.length;
-  await assert.rejects(api.autoImport({title:'Test',artist:''},()=>{}),e=>e.none);
-  const retry=requests.slice(before).filter(r=>r.url.endsWith('/search')).map(r=>JSON.parse(r.opts.body).title);
-  assert.deepEqual(retry,['Test','Test -site:test.example']);
+  assert.deepEqual(bodies,[['auto-import',{title:'Test',artist:'Own artist',discover:true}]]);
+  assert(steps.length>=1);
+  bestAttempts=0;
+  await assert.rejects(api.autoImport({title:'Test',artist:''},()=>{}),/Kein sicherer Vergleich/);
   api.resetSearch();
   assert.equal(element('nasBestImportBtn').hidden,true);
   assert.equal(list.children.length,0);

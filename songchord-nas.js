@@ -131,7 +131,7 @@
       if (!data) throw new Error('NAS lieferte keine gültigen Daten.');
       return data;
     } catch (e) {
-      if (e.name === 'AbortError' || e instanceof TypeError) { const err = new Error('NAS nicht erreichbar. Bitte H15-WLAN, HTTPS-Verbindung und ggf. den lokalen Netzwerkzugriff des Browsers prüfen.'); err.offline = true; throw err; }
+      if (e.name === 'AbortError' || e instanceof TypeError) { const err = new Error('NAS nicht erreichbar. Bitte H15-WLAN, HTTPS-Verbindung und ggf. den lokalen Netzwerkzugriff des Browsers prüfen.'); err.offline = true; err.timeout = e.name === 'AbortError'; throw err; }
       throw e;
     } finally { clearTimeout(handle); }
   }
@@ -420,44 +420,22 @@
       }
     } finally { selected.loading = false; importBusy = false; if (activeImport(epoch)) renderSearchResults(); refreshStatus(); }
   }
-  // Ein Schritt fuer die Trefferliste: suchen, pruefen, beste Version holen. Wirft e.none, wenn es keine Chords gibt.
+  // Ein Schritt fuer die Trefferliste: suchen, pruefen, beste Version holen. Fehler behalten ihre genaue Ursache.
   async function autoImport(song, progress) {
-    const fail = (message, none) => Object.assign(new Error(message), {none:!!none});
-    const nothing = () => fail('Keine importierbaren Chords gefunden.', true);
-    if (!ready()) throw fail('KI-Import: Gerät zuerst in den Einstellungen mit der NAS verbinden.');
-    if (importBusy || pairBusy) throw fail('Der vorige Import läuft noch. Bitte gleich noch einmal versuchen.');
+    if (!ready()) throw new Error('KI-Import: Gerät zuerst in den Einstellungen mit der NAS verbinden.');
+    if (importBusy || pairBusy) throw new Error('Der vorige Import läuft noch. Bitte gleich noch einmal versuchen.');
     importBusy = true; refreshStatus();
     try {
-      // Kurzer Test, damit ausserhalb des WLANs niemand lange wartet; loest keine KI aus.
-      if (!reachable) {
-        progress('Verbinde mit der NAS …');
-        try { await request('preview', {urls:[]}, 6000); } catch (e) { if (!e.code) throw e; }
-        reachable = true;
-      }
-      let title = song.title, hosts = [];
-      for (let attempt = 0; attempt < 2; attempt++) {
-        progress(attempt ? 'Suche auf weiteren Seiten …' : 'Suche Chords …');
-        const found = await request('search', {title, artist:song.artist}, 55000);
-        const urls = [...new Set((Array.isArray(found.results) ? found.results : []).map(r => publicResultUrl(r && r.url)).filter(Boolean))].slice(0, 6);
-        if (!urls.length) throw nothing();
-        progress('Prüfe ' + urls.length + (urls.length === 1 ? ' Seite …' : ' Seiten …'));
-        const checked = await request('preview', {urls}, 30000);
-        const good = (Array.isArray(checked.previews) ? checked.previews : []).filter(p => p.status === 'ready').map(p => publicResultUrl(p.url)).filter(u => urls.includes(u));
-        if (good.length) {
-          progress('Importiere beste Version …');
-          const data = await request('auto-import', {title:song.title, artist:song.artist, urls:good, free_query:!song.artist.trim()}, 85000);
-          if (typeof data.text !== 'string' || !data.text.trim()) throw nothing();
-          return Object.assign({}, data, {sourceUrl:publicResultUrl(data.sourceUrl), imageSource:publicResultUrl(data.imageSource)});
-        }
-        // Nur gesperrte Seiten: genau ein weiterer Versuch ohne diese Anbieter
-        hosts = [...new Set(urls.map(u => new URL(u).hostname.replace(/^www\./, '')))];
-        for (const host of hosts) if ((title + ' -site:' + host).length <= 160) title += ' -site:' + host;
-        if (title === song.title) break;
-      }
-      throw nothing();
+      progress('KI prüft die fünf Suchtreffer und importiert die beste Akkordversion …');
+      // One server operation: no duplicate preview downloads, no re-import
+      // cooldown between discovery and the bounded comparison/fallback.
+      const data = await request('auto-import', {title:song.title, artist:song.artist, discover:true}, 240000);
+      if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('KI-Import lieferte keinen verwendbaren Song.');
+      return Object.assign({}, data, {sourceUrl:publicResultUrl(data.sourceUrl), imageSource:publicResultUrl(data.imageSource)});
     } catch (e) {
-      if (e.code === 422) throw nothing();
-      if (e.offline) { reachable = false; throw fail('NAS nicht erreichbar. KI-Import geht nur im H15-WLAN.'); }
+      // Preserve precise source/AI errors rather than replacing every 422.
+      if (e.timeout) throw new Error('KI-Import hat zu lange gedauert. Kein Song gespeichert.');
+      if (e.offline) { reachable = false; throw new Error('NAS nicht erreichbar. KI-Import geht nur im H15-WLAN.'); }
       throw e;
     } finally { importBusy = false; refreshStatus(); }
   }
@@ -470,9 +448,9 @@
       const data = await request('browser-search', {query}, 25000);
       if (data.provider !== 'DuckDuckGo' || !Array.isArray(data.results)) throw new Error('Keine gültige DuckDuckGo-Trefferliste.');
       const seen = new Set();
-      return data.results.slice(0,12).map(r => ({
+      return data.results.map(r => ({
         url:publicResultUrl(r && r.url), title:typeof r?.title === 'string' ? r.title.slice(0,240) : ''
-      })).filter(r => r.url && !seen.has(r.url) && seen.add(r.url));
+      })).filter(r => r.url && !seen.has(r.url) && seen.add(r.url)).slice(0,5);
     } finally { importBusy = false; refreshStatus(); }
   }
   // Import precisely the URL selected by the user; no alternate source search.
@@ -483,7 +461,7 @@
     if (importBusy || pairBusy) throw new Error('Eine Anfrage läuft bereits. Bitte kurz warten.');
     importBusy = true; refreshStatus();
     try {
-      const data = await request('import', {url,title:song.title,artist:song.artist}, 105000);
+      const data = await request('import', {url,title:song.title,artist:song.artist}, 130000);
       if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Die gewählte Seite liefert keinen importierbaren Song.');
       return Object.assign({}, data, {sourceUrl:publicResultUrl(data.sourceUrl) || url,imageSource:publicResultUrl(data.imageSource)});
     } finally { importBusy = false; refreshStatus(); }

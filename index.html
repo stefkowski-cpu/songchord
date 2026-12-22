@@ -688,7 +688,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .duck-query input { flex:1; min-width:0; }
 .duck-query .btn { flex:none; }
 .duck-panel { min-height:0; flex:1; display:flex; flex-direction:column; gap:9px; overflow-y:auto; }
-.duck-panel[hidden], #duckPreviewFrame[hidden] { display:none !important; }
+.duck-panel[hidden] { display:none !important; }
 #duckStatus { margin:0; font-size:13px; overflow-wrap:anywhere; }
 #duckResults { display:grid; gap:8px; }
 .duck-result { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:12px; }
@@ -697,10 +697,9 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .duck-result-actions { display:flex; gap:7px; }
 .duck-result-actions .btn { min-height:42px; font-size:13px; padding:8px 11px; }
 .duck-url-form { display:flex; gap:8px; align-items:stretch; }
+.duck-url-form[hidden] { display:none !important; }
+.duck-result-actions a.btn { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
 .duck-url-form input { flex:1; min-width:0; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; }
-#duckPreviewAddress { overflow-wrap:anywhere; font-size:12px; color:var(--ink-2); }
-#duckPreviewFrame { width:100%; flex:1; min-height:180px; border:1px solid var(--line); border-radius:9px; background:white; }
-#duckPreviewPanel .source-browser-actions .btn { width:100%; }
 @media (max-width:560px) {
   #duckBrowserModal { padding:0; }
   #duckBrowserModal .source-browser-box { height:100dvh; max-height:100dvh; border-radius:0; padding:calc(10px + var(--sat)) 10px calc(10px + var(--sab)); }
@@ -1277,7 +1276,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div class="modal-overlay" id="duckBrowserModal">
   <div class="modal-box source-browser-box" role="dialog" aria-modal="true" aria-labelledby="duckBrowserTitle">
     <div class="source-browser-head">
-      <h3 id="duckBrowserTitle">DuckDuckGo</h3>
+      <h3 id="duckBrowserTitle">Selbst suchen · DuckDuckGo</h3>
       <button class="btn quiet btn-cancel" type="button" onclick="closeDuckBrowser()">Schließen</button>
     </div>
     <p id="duckStatus" role="status" aria-live="polite"></p>
@@ -1291,22 +1290,12 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
         <a id="duckExternalSearch" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Extern öffnen ↗</a>
       </div>
       <div id="duckResults"></div>
-      <form class="duck-url-form" onsubmit="event.preventDefault(); importDuckSource(byId('duckManualUrl').value)">
+      <form class="duck-url-form" id="duckManualForm" hidden onsubmit="event.preventDefault(); importDuckSource(byId('duckManualUrl').value)">
         <input type="url" id="duckManualUrl" placeholder="Webseiten-URL einfügen" aria-label="Webseiten-URL zum Importieren" required>
         <button type="submit" class="btn quiet" data-ddg-action>URL importieren</button>
       </form>
     </div>
-    <div id="duckPreviewPanel" class="duck-panel" hidden>
-      <div class="source-browser-head">
-        <button class="btn quiet" type="button" onclick="backToDuckResults()">← Ergebnisse</button>
-        <a id="duckPreviewExternal" target="_blank" rel="noopener noreferrer" class="nas-preview-link">Original öffnen ↗</a>
-      </div>
-      <strong id="duckPreviewTitle"></strong>
-      <span id="duckPreviewAddress"></span>
-      <p class="web-hint">Wenn die Webseite das Einbetten blockiert, öffne das Original. Importiert wird die ausgewählte Adresse oben.</p>
-      <iframe id="duckPreviewFrame" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Ausgewählte Original-Webseite" hidden></iframe>
-      <button class="btn" type="button" data-ddg-action onclick="importDuckSource(duckSelectedUrl)">Diese Seite importieren</button>
-    </div>
+
   </div>
 </div>
 
@@ -1393,7 +1382,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=35"></script>
+<script src="songchord-nas.js?v=36"></script>
 <script>
 // ===============================================
 // DATA
@@ -1836,7 +1825,7 @@ function showSong(id) {
 }
 
 function navigateBack() {
-  if (document.body.dataset.view === 'reviewView') { reviewToText(); return; }
+  if (document.body.dataset.view === 'reviewView') { if (rv && (rv.fromDirectory || rv.searchSelection)) discardReview(); else reviewToText(); return; }
   if (document.body.dataset.view === 'viewJam' && jamReturnSong && getSong(jamReturnSong)) showSong(jamReturnSong);
   else showSongList();
 }
@@ -3598,7 +3587,7 @@ function renderNewSongHits(q, emptyText) {
   const row = (i, title, sub, cover) =>
     '<div class="hit">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
     '<div class="hit-actions"><button type="button" class="btn quiet hit-cta" onclick="chooseDirectoryHit(' + i + ', false)">' +
-    'Im Browser anschauen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">KI-Import</button></div></div>';
+    'Selbst suchen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">KI-Import</button></div></div>';
   byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h,i) => row(i,h.title,h.artist,
     h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : icon('songs'))).join('')
     : '<p class="hit-note">' + esc(emptyText || '') + '</p>') +
@@ -3615,6 +3604,7 @@ async function chooseDirectoryHit(i, directlyImport) {
   if (!hit || !hit.title || !window.SongChordNAS) { toast('NAS-Verbindung erforderlich'); return; }
   if (byId('importModal').classList.contains('visible') || byId('duckBrowserModal').classList.contains('visible')) return;
   byId('newSongQuery').blur();
+  directoryReturnScroll = window.scrollY || 0;
   if (!directlyImport) { await openDuckBrowser(hit); return; }
   showImportModal();
   const modal = byId('importModal');
@@ -3634,7 +3624,7 @@ async function chooseDirectoryHit(i, directlyImport) {
     closeImportModal();
     openDirectoryDraft(data, hit, image, false);
   } catch (error) {
-    if (current()) status.textContent = (error.message || 'KI-Import fehlgeschlagen.') + ' Du kannst die Browser-Suche verwenden.';
+    if (current()) status.textContent = (error.message || 'KI-Import fehlgeschlagen.') + ' Schließe diesen Dialog, um zu den Treffern zurückzukehren.';
   }
 }
 function openDirectoryDraft(data, hit, image, fromDuck) {
@@ -3642,8 +3632,11 @@ function openDirectoryDraft(data, hit, image, fromDuck) {
     image,imageSource:image ? data.imageSource : '',imageRequested:true,sourceUrl:data.sourceUrl,sourcesChecked:data.sourcesChecked || 0}, hit);
   rv.fromDirectory = true;
   rv.fromDuckBrowser = fromDuck;
+  rv.returnScroll = directoryReturnScroll;
+  byId('rvReject').textContent = 'Zurück zu den Treffern';
 }
-let duckEpoch = 0, duckSong = null, duckBusy = false, duckSelectedUrl = '';
+let directoryReturnScroll = 0;
+let duckEpoch = 0, duckSong = null, duckBusy = false;
 function duckCurrent(epoch) {
   return epoch === duckEpoch && byId('duckBrowserModal').classList.contains('visible');
 }
@@ -3651,17 +3644,9 @@ function setDuckBusy(busy) {
   duckBusy = busy;
   byId('duckBrowserModal').querySelectorAll('[data-ddg-action]').forEach(button => button.disabled = busy);
 }
-function backToDuckResults() {
-  const frame = byId('duckPreviewFrame');
-  frame.removeAttribute('src'); frame.hidden = true;
-  duckSelectedUrl = '';
-  byId('duckPreviewPanel').hidden = true;
-  byId('duckResultsPanel').hidden = false;
-}
 function closeDuckBrowser() {
   duckEpoch++;
   byId('duckBrowserModal').classList.remove('visible');
-  backToDuckResults();
   setDuckBusy(false);
 }
 async function openDuckBrowser(hit) {
@@ -3669,7 +3654,6 @@ async function openDuckBrowser(hit) {
   byId('duckQuery').value = [duckSong.artist,duckSong.title,'chords lyrics'].filter(Boolean).join(' ').slice(0,350);
   byId('duckManualUrl').value = '';
   byId('duckResults').textContent = '';
-  backToDuckResults();
   byId('duckBrowserModal').classList.add('visible');
   await searchDuckBrowser();
 }
@@ -3680,6 +3664,7 @@ async function searchDuckBrowser() {
   const epoch = ++duckEpoch;
   byId('duckExternalSearch').href = 'https://duckduckgo.com/?q=' + encodeURIComponent(query);
   byId('duckResults').textContent = '';
+  byId('duckManualForm').hidden = true;
   const status = byId('duckStatus');
   status.textContent = 'DuckDuckGo sucht …';
   setDuckBusy(true);
@@ -3687,15 +3672,19 @@ async function searchDuckBrowser() {
     const results = await SongChordNAS.searchBrowser(query);
     if (!duckCurrent(epoch)) return;
     renderDuckResults(results);
-    status.textContent = results.length ? results.length + ' Suchtreffer · Wähle eine Seite zum Anschauen oder Importieren.' : 'Keine Treffer. Du kannst die Suche ändern.';
+    status.textContent = results.length ? Math.min(results.length,5) + ' Suchtreffer' : 'Keine Treffer. Du kannst die Suche ändern.';
+    byId('duckManualForm').hidden = !!results.length;
   } catch (error) {
-    if (duckCurrent(epoch)) status.textContent = (error.message || 'DuckDuckGo nicht erreichbar.') + ' Extern öffnen und bei Bedarf die Webseiten-URL einfügen.';
+    if (duckCurrent(epoch)) {
+      status.textContent = (error.message || 'DuckDuckGo nicht erreichbar.') + ' Extern öffnen und bei Bedarf die Webseiten-URL einfügen.';
+      byId('duckManualForm').hidden = false;
+    }
   } finally { if (duckCurrent(epoch)) setDuckBusy(false); }
 }
 function renderDuckResults(results) {
   const list = byId('duckResults');
   list.textContent = '';
-  for (const result of results) {
+  for (const result of results.slice(0,5)) {
     let url;
     try {
       url = new URL(result.url);
@@ -3703,33 +3692,16 @@ function renderDuckResults(results) {
     } catch (_) { continue; }
     const article = createPreviewElement('article','duck-result');
     const text = createPreviewElement('div');
-    const title = createPreviewElement('button','duck-result-title',result.title || url.hostname);
-    title.type = 'button'; title.setAttribute('data-ddg-action','');
-    title.addEventListener('click',() => openDuckSource(url.href,result.title));
-    text.append(title,createPreviewElement('div','duck-result-host',url.hostname));
+    text.append(createPreviewElement('div','duck-result-title',result.title || url.hostname),
+      createPreviewElement('div','duck-result-host',url.hostname));
     const actions = createPreviewElement('div','duck-result-actions');
-    const view = createPreviewElement('button','btn quiet','Anschauen');
-    const imp = createPreviewElement('button','btn','Importieren');
-    for (const button of [view,imp]) {button.type='button';button.setAttribute('data-ddg-action','');}
-    view.addEventListener('click',() => openDuckSource(url.href,result.title));
+    const view = createPreviewElement('a','btn quiet','Seite aufrufen');
+    view.href = url.href; view.target = '_blank'; view.rel = 'noopener noreferrer'; view.referrerPolicy = 'no-referrer';
+    const imp = createPreviewElement('button','btn','KI-Import');
+    imp.type='button';imp.setAttribute('data-ddg-action','');
     imp.addEventListener('click',() => importDuckSource(url.href));
     actions.append(view,imp);article.append(text,actions);list.append(article);
   }
-}
-function openDuckSource(value,title) {
-  if (duckBusy) return;
-  const url = new URL(value);
-  duckSelectedUrl = url.href;
-  byId('duckPreviewTitle').textContent = title || url.hostname;
-  byId('duckPreviewAddress').textContent = url.href;
-  byId('duckPreviewExternal').href = url.href;
-  const frame = byId('duckPreviewFrame');
-  frame.hidden = url.protocol !== 'https:';
-  if (!frame.hidden) frame.src = url.href;
-  else frame.removeAttribute('src');
-  byId('duckResultsPanel').hidden = true;
-  byId('duckPreviewPanel').hidden = false;
-  byId('duckStatus').textContent = 'Ausgewählte Webseite';
 }
 async function importDuckSource(value) {
   if (duckBusy || !duckSong) return;
@@ -3803,9 +3775,10 @@ function openReview(raw, meta, suggested) {
   const searchSelection = meta && (meta.imageRequested || meta.sourceUrl) ? sourceImportSelection : null;
   sourceImportSelection = null;
   byId('nasCancelImportBtn').hidden = true;
-  const src = cleanChordSource(raw);
+  const aiSelected = !!(meta && meta.sourceUrl);
+  const src = cleanChordSource(raw, aiSelected);
   const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
-  rv = { searchSelection, items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
+  rv = { searchSelection, items: markDoubts(itemizeSong(src.text, src.adsAt), aiSelected), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
   document.getElementById('rvTitle').value = pick('title');
   document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
   document.getElementById('rvCapo').value = pick('capo') || '';
@@ -3860,7 +3833,9 @@ function removeReviewImage() {
   if (rv) { rv.image = ''; rv.imageSource = ''; rv.imageRequested = false; renderReviewImage(); }
 }
 
-function markDoubts(items) {
+function markDoubts(items, aiSelected = false) {
+  // The KI already chose source lines; do not second-guess its selection using lyric-length heuristics.
+  if (aiSelected) return items;
   const linesOf = it => it.src === undefined ? [] : parseItemLines(it);
   for (let i = 0; i < items.length; i++) { // je Abschnitt
     let j = i + 1;
@@ -3879,14 +3854,8 @@ function markDoubts(items) {
           const next = items[items.indexOf(it) + 1]; // Text darunter gleich mitnehmen
           if (next && next.src && next.src.trim() && next.src.indexOf('\n') < 0 && !isChordLine(next.src)) { it.src += '\n' + next.src; next.gone = true; }
         }
-      } else {
-        const extra = first.match(/(?:^|\s)(\(?x\s?\d+\)?|\(?\d+x\)?|N\.?C\.?)(?=\s|$)/i);
-        if (isChordLine(first) && extra) it.doubt = '\u201e' + extra[1] + '\u201c wird nicht \u00fcbernommen. Bei Bedarf Zeile wiederholen.';
       }
     });
-    // Einzelne Textzeilen ohne Akkorde in einem sonst akkordierten Abschnitt
-    const bare = withText.filter(it => !it.gone && !it.doubt && !withChords.includes(it));
-    if (withText.filter(it => !it.gone).length > 2 * bare.length) bare.forEach(it => { it.doubt = 'Zeile ohne Akkorde. Geh\u00f6rt sie zum Song?'; });
     i = j - 1;
   }
   return items.filter(it => !it.gone);
@@ -4007,12 +3976,13 @@ function discardReview() {
   const selection = rv && rv.searchSelection;
   const fromDirectory = rv && rv.fromDirectory;
   const fromDuck = rv && rv.fromDuckBrowser;
-  if (!selection && !confirm('Import verwerfen?')) return;
+  const returnScroll = rv && rv.returnScroll || 0;
+  if (!fromDirectory && !selection && !confirm('Import verwerfen?')) return;
   rv = null;
   if (fromDirectory) {
     showNewSongMenu();
+    window.scrollTo(0, returnScroll);
     if (fromDuck && duckSong) {
-      backToDuckResults();
       byId('duckBrowserModal').classList.add('visible');
       byId('duckStatus').textContent = 'Import verworfen. Wähle eine andere Webseite.';
     }
@@ -4105,28 +4075,6 @@ function fixLookalikes(t) {
   return t.replace(/[a-z\u0400-\u04ff]+/gi, w => /[a-z]/i.test(w) ? w.replace(/[\u0400-\u04ff]/g, c => LOOKALIKES[c] || c) : w);
 }
 
-// Werbung zwischen den Songzeilen: kurzer Block ohne Akkorde und Ueberschrift,
-// auf beiden Seiten durch mindestens zwei Leerzeilen abgesetzt
-function markIsolatedAds(lines) {
-  const hasChords = lines.some(isChordLine);
-  const blocks = [];
-  lines.forEach((l, i) => {
-    if (!l.trim()) return;
-    const last = blocks[blocks.length - 1];
-    if (last && last.end === i - 1) last.end = i; else blocks.push({ start: i, end: i });
-  });
-  if (!hasChords) return lines;
-  const out = lines.slice();
-  blocks.forEach((b, k) => {
-    const prev = blocks[k - 1], next = blocks[k + 1];
-    if (!prev || !next || b.start - prev.end < 3 || next.start - b.end < 3 || b.end - b.start > 3) return;
-    const block = lines.slice(b.start, b.end + 1);
-    if (block.some(l => isChordLine(l) || matchSectionHeader(l.trim()))) return;
-    for (let i = b.start; i <= b.end; i++) out[i] = AD_MARK + lines[i].trim();
-  });
-  return out;
-}
-
 // Auf dem iPhone kopierte Seiten sind hart umbrochen: Fortsetzung ohne eigene Akkorde wieder anhaengen.
 // Erkennbar daran, dass das naechste Wort nicht mehr in die Breite passte und das Leerzeichen erhalten blieb.
 function joinWrappedLines(lines) {
@@ -4145,7 +4093,7 @@ function joinWrappedLines(lines) {
 }
 
 // Macht aus kopierten Seiten, Ultimate-Guitar-Markup und ChordPro einheitlich "Akkorde ueber Text"
-function cleanChordSource(raw) {
+function cleanChordSource(raw, aiSelected = false) {
   const out = { text: '', title: '', artist: '', key: '', capo: 0, tabLines: 0, adsAt: {} };
   let lines = fixLookalikes(raw).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[\u200b\ufeff]/g, '').replace(/\u266f/g, '#').replace(/\u266d/g, 'b')
     .replace(/\[\/?(?:ch|tab)\]/gi, '').split('\n').map(l => l.replace(/\t/g, '    '));
@@ -4166,7 +4114,9 @@ function cleanChordSource(raw) {
       else if (/^(c|comment)$/.test(k) && matchSectionHeader(v)) return ['[' + v.replace(/^\[|\]?:?$/g, '') + ']'];
       return [];
     }
-    if (AD_LINE_RE.test(t)) return [AD_MARK + t];
+    const sectionChord = t.match(/^((?:intro|verse|vers|strophe|pre[- ]?chorus|post[- ]?chorus|chorus|refrain|hook|bridge|solo|interlude|instrumental|outro)(?:\s*\d+)?)\s*:\s*(.+)$/i);
+    if (sectionChord && isChordLine(sectionChord[2])) return ['[' + sectionChord[1] + ']', sectionChord[2]];
+    if (!aiSelected && AD_LINE_RE.test(t)) return [AD_MARK + t];
     if (!out.title) {
       const h = titleFromHeading(t);
       if (h) { Object.assign(out, h); isPage = true; return []; }
@@ -4187,7 +4137,7 @@ function cleanChordSource(raw) {
     const end = lines.findIndex((l, i) => i > 3 && /^(?:last update|report bad tab|related tabs|please,? rate|rate this tab|comments?\b.{0,8}$|more versions|\u00a9)/i.test(l.trim()));
     if (end > 0) lines = lines.slice(0, end);
   }
-  lines = joinWrappedLines(markIsolatedAds(lines)).map(l => l.trimEnd());
+  lines = (aiSelected ? lines : joinWrappedLines(lines)).map(l => l.trimEnd());
   // Werbung samt Leerraum herausnehmen; Akkord- und Textzeile bleiben dabei zusammen.
   // adsAt merkt sich, vor welcher Textzeile sie stand.
   const adsBefore = [];
@@ -4245,7 +4195,11 @@ function sectionsFromItems(items) {
       sec = { id: uid(), type: detectSectionType(label), label, lines: [] };
     } else if (it.src !== undefined) {
       const [a, ...rest] = it.src.split('\n');
-      if (isChordLine(a)) sec.lines.push({ id: uid(), text: rest.join(' '), chords: parseChordsFromLine(a) });
+      if (isChordLine(a)) {
+        const repeats = a.match(/(?:^|\s)(?:\(?x\s?\d+\)?|\(?\d+x\)?|N\.?C\.?)(?=\s|$)/gi) || [];
+        const text = rest.join(' ') + (repeats.length ? (rest.length ? ' ' : '') + repeats.map(r => r.trim()).join(' ') : '');
+        sec.lines.push({ id: uid(), text, chords: parseChordsFromLine(a) });
+      }
       else [a, ...rest].forEach(text => sec.lines.push({ id: uid(), text, chords: [] }));
     }
   });
