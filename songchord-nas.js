@@ -75,7 +75,8 @@
     if (u.username || u.password || u.search || u.hash) throw new Error('Bitte die reine SongChord-Adresse eintragen.');
     return u.href.replace(/\/+$/, '') + '/';
   }
-  function setStatus(s, message) { state = s; detail = message || ''; refreshStatus(); }
+  let reachable = false; // letzter Abgleich hat die NAS erreicht
+  function setStatus(s, message) { state = s; if (s !== 'syncing') reachable = s === 'online'; detail = message || ''; refreshStatus(); }
   async function refreshStatus() {
     const seq = ++statusSeq;
     let pending = 0;
@@ -448,5 +449,5 @@
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
     schedule(300);
   }
-  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+  root.SongChordNAS = {available: () => ready() && reachable, init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,6 +4,7 @@ Die eigenständige PWA bleibt auf GitHub Pages erreichbar: https://stefkowski-cp
 
 ## Verhalten
 
+- Songsuche beim Tippen („Neuer Song“): Titel und Interpreten kommen live aus dem öffentlichen Deezer-Verzeichnis, ohne NAS und ohne H15-WLAN. Der eingegebene Text wird dafür an Deezer gesendet; die Antwort läuft in einem abgeschotteten iframe. Antippen eines Treffers startet zu Hause den KI-Import über die NAS, sonst die Browsersuche mit vorbelegtem Titel und Interpreten.
 - Hauptnavigation: „Neuer Song“ bietet manuelle Eingabe und eine explizite Internet-Suche nach Chords & Lyrics. „Songkatalog“ enthält ausschließlich gespeicherte Songs mit lokaler Suche, Ordnern und Sortierung. Ein nicht gefundener lokaler Suchbegriff kann zur Songsuche übernommen werden; erst deren Suchbutton startet die KI-Suche. Der Katalog bleibt die Startansicht. Die reine UI-Aktualisierung ist sowohl mit dem vorigen Vorschau-Backend als auch dem aktuellen Songauswahl-Backend kompatibel. Nur Treffer mit erfolgreicher Vorschau und erkannter Akkord-/Textstruktur erscheinen. Der Besttreffer-Button wählt den ersten geprüften Treffer in KI-Suchrangfolge; sofern alle Quellen geprüft sind und das Songauswahl-Backend installiert ist, nutzt er den KI-Quellenvergleich.
 
 - Songs (einschließlich Bilder, Akkorde, Notizen und Verlauf) werden wie bisher lokal gespeichert. Ordner werden ebenfalls synchronisiert.

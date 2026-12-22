@@ -245,8 +245,7 @@ select.pick.artist-pick { width: 100%; margin-top: 12px; }
 .playback-row select.pick { width: 104px; padding: 0 24px 0 10px; background-position: right 8px center; font-size: 16px; }
 .chord-section-block { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); margin-top: 12px; overflow: hidden; }
 .chord-section-header { padding: 10px 12px 0; }
-.chord-section-body { padding: 6px 12px 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-.chord-line-block { width: max-content; min-width: 100%; }
+.chord-section-body { padding: 6px 12px 12px; overflow: hidden; }
 .chord-line-spacer { height: 16px; }
 .dot-row { display: flex; height: 34px; align-items: flex-end; user-select: none; -webkit-user-select: none; }
 .spacer-row { height: 30px; }
@@ -255,6 +254,7 @@ select.pick.artist-pick { width: 100%; margin-top: 12px; }
 .dot-cell:nth-child(4n+1) .dot { width: 6px; height: 6px; margin-bottom: 4px; opacity: .85; }
 .dot-cell.editing::before { content: ''; position: absolute; bottom: -2px; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); z-index: 1; }
 .placed-chord { position: absolute; bottom: 1px; left: 0; padding: 0 6px; border-radius: 6px; font-size: 14px; font-weight: 700; white-space: nowrap; line-height: 24px; z-index: 2; }
+.placed-chord.end { left: auto; right: 0; }
 .placed-chord::after { content: ''; position: absolute; inset: -8px -2px -2px; }
 .dot-cell.editing .placed-chord { outline: 2px solid var(--accent); outline-offset: 2px; }
 .text-display-row { font-family: var(--mono); font-size: 16px; white-space: pre; line-height: 26px; min-height: 26px; padding-bottom: 4px; cursor: pointer; user-select: none; -webkit-user-select: none; }
@@ -304,7 +304,7 @@ select.pick.artist-pick { width: 100%; margin-top: 12px; }
 .modal-box .web-hint { margin: 6px 0 14px; font-size: 14px; }
 .web-search { margin-top: 12px; }
 .paste-clip { width: 100%; margin-bottom: 8px; }
-#pasteModal textarea { margin-top: 8px; font-family: var(--mono); white-space: pre; overflow: auto; }
+#pasteModal textarea { margin-top: 8px; font-family: var(--mono); white-space: pre-wrap; overflow: hidden auto; }
 #pasteHint { margin: 8px 0 0; font-size: 14px; }
 
 /* Import pruefen */
@@ -396,9 +396,9 @@ body.chord-open { padding-bottom: 72dvh; }
 .play-section-block { margin-bottom: 1.3em; }
 .play-section-block.Chorus { background: rgba(240,130,50,.1); border-radius: 14px; padding: 10px 12px 6px; margin-inline: -12px; }
 .play-section-label { margin-bottom: .35em; }
-.play-chord-line { padding: .1em 6px .25em; margin: 0 -6px; border-radius: 8px; line-height: 1.32; }
+.play-chord-line { padding: .1em max(6px, .5em) .25em 6px; margin: 0 -6px; border-radius: 8px; line-height: 1.32; }
 .play-text-row { overflow-wrap: anywhere; }
-.w { display: inline-flex; align-items: flex-end; white-space: pre; vertical-align: bottom; max-width: 100%; }
+.w { display: inline-flex; flex-wrap: wrap; align-items: flex-end; white-space: pre; vertical-align: bottom; max-width: 100%; }
 .p { display: inline-flex; flex-direction: column; align-items: flex-start; }
 .p.free > span:first-child:not(.t) { width: 0; white-space: nowrap; }
 .p .t { min-height: 1.32em; }
@@ -454,7 +454,7 @@ body.chord-open { padding-bottom: 72dvh; }
 .jam-key-pill.active { background: var(--accent-fill); color: #fff; }
 .jam-history-bar { display: flex; align-items: center; gap: 2px; margin: 8px 0 6px -8px; }
 .jam-history-bar .icon-btn { color: var(--ink-2); }
-.jam-history-scroll { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; align-items: center; min-height: 36px; }
+.jam-history-scroll { display: flex; flex-wrap: wrap; gap: 6px; max-height: 104px; overflow-x: hidden; overflow-y: auto; flex: 1; min-width: 0; scrollbar-width: none; align-items: center; min-height: 36px; }
 .jam-history-scroll::-webkit-scrollbar { display: none; }
 .jam-history-badge { padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 700; flex: none; opacity: .75; }
 .jam-history-badge:last-child { opacity: 1; }
@@ -591,17 +591,18 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 
 /* Separate creation and catalog tabs; the underlying listView remains unchanged. */
 #newSongPanel[hidden], #catalogPanel[hidden] { display:none !important; }
-.new-song-panel { display:grid; gap:12px; }
-.new-song-search-card { background:var(--surface); border-radius:var(--r); padding:18px 16px; border:1px solid var(--line); }
-.new-song-card-heading { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
-.new-song-card-heading .i { width:24px; height:24px; color:var(--accent); }
-.new-song-card-heading h2 { font-size:18px; font-weight:700; margin:0; }
-.new-song-query-form { display:grid; gap:9px; }
-.new-song-query-form label { color:var(--ink-2); font-size:13px; font-weight:600; }
-.new-song-query-form input { width:100%; min-width:0; border:1px solid var(--line); border-radius:12px; padding:13px 12px; font:inherit; background:var(--bg); color:var(--ink); }
-.new-song-query-form input:focus { outline:none; border-color:var(--accent); }
-.new-song-search-btn { width:100%; justify-content:center; min-height:48px; height:auto; padding:10px 12px; text-align:center; white-space:normal; }
-.new-song-search-btn .i { flex:none; }
+.new-song-panel { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.new-song-search { margin:0; }
+.hit-list { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
+.hit-list[hidden] { display:none; }
+.hit { display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:7px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--ink); text-align:left; font:inherit; cursor:pointer; }
+.hit-cover { flex:none; width:44px; height:44px; border-radius:8px; background:var(--surface-2); object-fit:cover; display:grid; place-items:center; color:var(--ink-3); }
+.hit-text { flex:1; min-width:0; }
+.hit-text b, .hit-text small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hit-text b { font-weight:600; }
+.hit-text small { color:var(--ink-2); font-size:13px; margin-top:2px; }
+.hit-note { padding:12px 4px; color:var(--ink-2); font-size:14px; }
+#importModal.files-only .nas-query-form, #importModal.files-only .nas-search-status, #importModal.files-only summary, #importModal.files-only .nas-browser-search { display:none; }
 .new-song-panel .row-btn { min-height:70px; padding:14px; }
 .new-song-panel .row-btn .new-song-chevron { margin-left:auto; color:var(--ink-3); width:18px; height:18px; flex:none; }
 .new-song-other { opacity:.9; }
@@ -705,19 +706,17 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 
 <!-- VIEW: NEUER SONG / SONGKATALOG (gemeinsamer NAS-sicherer listView) -->
 <main class="view active" id="listView">
-  <div class="nas-panel" aria-label="NAS-Synchronisation">
+  <div class="nas-panel" id="nasPanel" aria-label="NAS-Synchronisation">
     <div><strong>NAS · H15-WLAN</strong><p id="nasStatus" role="status" aria-live="polite">NAS wird geprüft …</p></div>
     <button class="btn quiet" type="button" id="nasSyncBtn" onclick="SongChordNAS.manual()">Jetzt synchronisieren</button>
   </div>
   <section id="newSongPanel" class="new-song-panel" aria-label="Neuen Song hinzufügen" hidden>
-    <div class="new-song-search-card">
-      <div class="new-song-card-heading"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><h2>Chords &amp; Lyrics finden</h2></div>
-      <form class="new-song-query-form" onsubmit="event.preventDefault(); searchNewSong()">
-        <label for="newSongQuery">Songtitel, optional Interpret</label>
-        <input type="search" id="newSongQuery" maxlength="160" placeholder="z. B. Queen Bicycle Race" autocomplete="off" autocorrect="off" enterkeyhint="search" required>
-        <button class="btn new-song-search-btn" type="submit"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Chords &amp; Lyrics im Internet suchen</button>
-      </form>
-    </div>
+    <form class="search new-song-search" role="search" onsubmit="event.preventDefault(); byId('newSongQuery').blur()">
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" id="newSongQuery" maxlength="120" placeholder="Titel oder Interpret" aria-label="Neuen Song nach Titel oder Interpret suchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" oninput="onNewSongQuery()">
+      <button type="button" class="icon-btn" id="newSongClear" onclick="clearNewSongQuery()" aria-label="Suche löschen" hidden><svg class="i"><use href="#i-close"/></svg></button>
+    </form>
+    <div id="newSongHits" class="hit-list" aria-live="polite" hidden></div>
     <button class="row-btn new-song-manual" type="button" onclick="createNewSong()">
       <svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>
       <span>Song manuell eingeben<small>Songtext und Akkorde selbst erfassen</small></span>
@@ -1153,7 +1152,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <!-- IMPORT -->
 <div class="modal-overlay" id="importModal">
   <div class="modal-box">
-    <h3>Chords &amp; Lyrics suchen</h3>
+    <h3 id="importTitle">Chords &amp; Lyrics suchen</h3>
     <form class="web-form nas-query-form" onsubmit="event.preventDefault(); searchVerifiedSources()">
       <input type="search" id="webTitle" oninput="resetVerifiedSourceSearch()" maxlength="160" placeholder="Songtitel, optional Interpret" aria-label="Songtitel mit oder ohne Interpret" autocomplete="off" autocorrect="off" enterkeyhint="search">
       <input type="hidden" id="webArtist" value="">
@@ -1162,8 +1161,9 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI findet passende Songversionen. Nur im H15-WLAN.</p>
     <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="importBestAvailable()" hidden>KI-Import aus bestem Treffer</button>
     <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Importierbare Songvorschläge"></div>
+    <button class="btn quiet nas-browser-search" type="button" onclick="browserSearchFromModal()">Im Browser suchen</button>
     <details id="nasOtherImportDetails" class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
-    <div class="nas-import-alternatives"><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, '')">Browsersuche öffnen</button>
+    <div class="nas-import-alternatives">
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
       <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
       <input type="url" id="nasImportUrl" placeholder="https://…" aria-label="URL mit Lyrics und Akkorden" autocomplete="off" required>
@@ -1264,7 +1264,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=29"></script>
+<script src="songchord-nas.js?v=30"></script>
 <script>
 // ===============================================
 // DATA
@@ -1657,6 +1657,7 @@ function rememberSong(id) {
 function showSongList() {
   setView('listView');
   byId('newSongPanel').hidden = true;
+  byId('nasPanel').hidden = false;
   byId('catalogPanel').hidden = false;
   setHeader('Songkatalog', false);
   setActiveNav('navList');
@@ -1669,16 +1670,11 @@ function showNewSongMenu(query = '') {
   setView('listView');
   byId('catalogPanel').hidden = true;
   byId('newSongPanel').hidden = false;
+  byId('nasPanel').hidden = true;
   setHeader('Neuer Song', false);
   setActiveNav('navNew');
-  if (typeof query === 'string' && query.trim()) byId('newSongQuery').value = query.trim();
+  if (typeof query === 'string' && query.trim()) { byId('newSongQuery').value = query.trim(); onNewSongQuery(); }
   window.scrollTo(0, 0);
-}
-
-function searchNewSong() {
-  const query = byId('newSongQuery').value.trim();
-  if (!query) { toast('Bitte einen Songtitel eingeben'); return; }
-  openWebSearch(query);
 }
 
 function openNewSongFromCatalog() {
@@ -1687,6 +1683,8 @@ function openNewSongFromCatalog() {
 
 function showOtherImports() {
   showImportModal();
+  byId('importModal').classList.add('files-only');
+  byId('importTitle').textContent = 'Importieren';
   byId('nasOtherImportDetails').open = true;
 }
 
@@ -2523,6 +2521,27 @@ function assignSectionType(type) {
 // CHORD TAB: Spacer lines + Dots
 // ===============================================
 const SPACER_COLS = 40; // number of dot positions on spacer lines
+const DOT_W = 9.6;      // Breite einer Position, wie .dot-cell
+let chordCols = 36;     // Positionen, die nebeneinander auf den Bildschirm passen
+// Teilt eine Zeile an Wortgrenzen in Reihen, damit nie seitlich gescrollt werden muss
+function chordRows(text, len) {
+  const starts = getWordStarts(text), rows = [];
+  for (let a = 0; a < len;) {
+    let b = len;
+    if (len - a > chordCols) b = starts.filter(i => i > a && i <= a + chordCols).pop() || a + chordCols;
+    rows.push([a, b]);
+    a = b;
+  }
+  return rows;
+}
+function placedChord(ch, col) {
+  const wide = (col * DOT_W + ch.chord.length * 9 + 12) > chordCols * DOT_W;
+  return '<span class="placed-chord' + (wide ? ' end' : '') + '" style="' + chordBg(ch.chord) + '">' + esc(ch.chord) + '</span>';
+}
+window.addEventListener('resize', () => {
+  const c = document.getElementById('chordSectionsContainer');
+  if (c.clientWidth && Math.max(12, Math.floor((c.clientWidth - 28) / DOT_W)) !== chordCols) renderChordTab();
+});
 const SPACER_KEY = 'chordsheet_show_spacers';
 let showSpacers = localStorage.getItem(SPACER_KEY) === '1';
 function setShowSpacers(on) { showSpacers = on; localStorage.setItem(SPACER_KEY, on ? '1' : '0'); renderChordTab(); }
@@ -2532,7 +2551,7 @@ function renderChordTab() {
   if (!song) return;
   const c = document.getElementById('chordSectionsContainer');
   document.getElementById('spacerToggle').checked = showSpacers;
-  const scrolled = [...c.querySelectorAll('.chord-section-body')].map(b => b.scrollLeft);
+  chordCols = Math.max(12, Math.floor(((c.clientWidth || window.innerWidth - 32) - 28) / DOT_W));
   if (!song.sections.length) {
     c.innerHTML = '<div class="empty-state">Gib zuerst im Tab <b>Text</b> den Liedtext ein.</div>';
     return;
@@ -2545,7 +2564,6 @@ function renderChordTab() {
       '</div>' +
       '<div class="chord-section-body">' + body + '</div></div>';
   }).join('');
-  c.querySelectorAll('.chord-section-body').forEach((b, i) => { if (scrolled[i]) b.scrollLeft = scrolled[i]; });
   markEditingCell();
 }
 
@@ -2581,19 +2599,21 @@ function renderSpacerLine(secId, spacerId, force) {
   const chordMap = {};
   spacerChords.forEach(ch => { chordMap[ch.charIndex] = ch; });
 
-  let dotCells = '';
-  for (let i = 0; i < SPACER_COLS; i++) {
-    const ch = chordMap[i];
-    if (ch) {
-      dotCells += '<div class="dot-cell has-chord" data-ch="'+ch.id+'" onclick="editSpacerChord(event,\''+secId+'\',\''+escAttr(spacerId)+'\',\''+ch.id+'\')">' +
-        '<span class="placed-chord" style="'+chordBg(ch.chord)+'">'+esc(ch.chord)+'</span></div>';
-    } else {
-      dotCells += '<div class="dot-cell" onclick="addSpacerChord(event,\''+secId+'\',\''+escAttr(spacerId)+'\','+i+')">' +
-        '<span class="dot"></span></div>';
+  // Eine Reihe genuegt meist; erst wenn sie fast voll ist, kommt die naechste dazu
+  const last = Math.max(-1, ...spacerChords.map(ch => ch.charIndex));
+  const len = Math.min(Math.max(SPACER_COLS, last + 1), chordCols * (Math.floor((last + 8) / chordCols) + 1));
+  let rows = '';
+  for (let a = 0; a < len; a += chordCols) {
+    rows += '<div class="dot-row spacer-row">';
+    for (let i = a; i < Math.min(len, a + chordCols); i++) {
+      const ch = chordMap[i];
+      rows += ch
+        ? '<div class="dot-cell has-chord" data-ch="'+ch.id+'" onclick="editSpacerChord(event,\''+secId+'\',\''+escAttr(spacerId)+'\',\''+ch.id+'\')">' + placedChord(ch, i - a) + '</div>'
+        : '<div class="dot-cell" onclick="addSpacerChord(event,\''+secId+'\',\''+escAttr(spacerId)+'\','+i+')"><span class="dot"></span></div>';
     }
+    rows += '</div>';
   }
-
-  return '<div class="chord-line-block" data-line="'+secId+spacerId+'"><div class="dot-row spacer-row">' + dotCells + '</div></div>';
+  return '<div class="chord-line-block" data-line="'+secId+spacerId+'">' + rows + '</div>';
 }
 
 function renderChordLineWithDots(secId, ln) {
@@ -2602,30 +2622,22 @@ function renderChordLineWithDots(secId, ln) {
   if (!text.trim() && (!ln.chords || !ln.chords.length)) {
     return '<div class="chord-line-spacer"></div>';
   }
-  const dotRowHTML = renderDotRow(secId, ln);
-  return '<div class="chord-line-block" data-line="'+ln.id+'">' + dotRowHTML +
-    '<div class="text-display-row" onclick="tapChordText(event,\''+secId+'\',\''+ln.id+'\')">' + (text ? esc(text) : '&nbsp;') + '</div></div>';
+  const lastChord = Math.max(-1, ...ln.chords.map(c => c.charIndex));
+  const len = Math.max(text.length, ...ln.chords.map(c => c.charIndex + c.chord.length + 4), 1);
+  const rows = chordRows(text, len).filter(([a]) => !a || a < text.length || a <= lastChord);
+  return '<div class="chord-line-block" data-line="'+ln.id+'">' + rows.map(([a, b]) => renderDotRow(secId, ln, a, b) +
+    '<div class="text-display-row" onclick="tapChordText(event,\''+secId+'\',\''+ln.id+'\','+a+','+b+')">' + (esc(text.slice(a, b)) || '&nbsp;') + '</div>').join('') + '</div>';
 }
 
-function renderDotRow(secId, ln) {
-  const text = ln.text || ' ';
-  const chordEnd = ln.chords.length
-    ? Math.max(...ln.chords.map(c => c.charIndex + c.chord.length + 4))
-    : 0;
-  const len = Math.max(text.length, chordEnd, 1);
+function renderDotRow(secId, ln, from, to) {
   const chordMap = {};
   ln.chords.forEach(ch => { chordMap[ch.charIndex] = ch; });
-
   let dotCells = '';
-  for (let i = 0; i < len; i++) {
+  for (let i = from; i < to; i++) {
     const ch = chordMap[i];
-    if (ch) {
-      dotCells += '<div class="dot-cell has-chord" data-ch="'+ch.id+'" onclick="editExistingChord(event,\''+secId+'\',\''+ln.id+'\',\''+ch.id+'\')">' +
-        '<span class="placed-chord" style="'+chordBg(ch.chord)+'">'+esc(ch.chord)+'</span></div>';
-    } else {
-      dotCells += '<div class="dot-cell" onclick="addChordAt(event,\''+secId+'\',\''+ln.id+'\','+i+')">' +
-        '<span class="dot"></span></div>';
-    }
+    dotCells += ch
+      ? '<div class="dot-cell has-chord" data-ch="'+ch.id+'" onclick="editExistingChord(event,\''+secId+'\',\''+ln.id+'\',\''+ch.id+'\')">' + placedChord(ch, i - from) + '</div>'
+      : '<div class="dot-cell" onclick="addChordAt(event,\''+secId+'\',\''+ln.id+'\','+i+')"><span class="dot"></span></div>';
   }
   return '<div class="dot-row">' + dotCells + '</div>';
 }
@@ -2633,11 +2645,11 @@ function renderDotRow(secId, ln) {
 function escAttr(s) { return esc(s); }
 
 // Tipp auf ein Wort: Akkord an den Wortanfang setzen (viel groesseres Ziel als ein Punkt)
-function tapChordText(event, secId, lineId) {
+function tapChordText(event, secId, lineId, from, to) {
   const sec = getSong(currentSongId).sections.find(s => s.id === secId);
   const ln = sec.lines.find(l => l.id === lineId);
   const cellW = document.querySelector('#chordSectionsContainer .dot-cell').getBoundingClientRect().width;
-  const idx = Math.floor((event.clientX - event.currentTarget.getBoundingClientRect().left) / cellW);
+  const idx = Math.min(to - 1, from + Math.floor((event.clientX - event.currentTarget.getBoundingClientRect().left) / cellW));
   const start = getWordStarts(ln.text).filter(s => s <= idx).pop() || 0;
   const existing = ln.chords.find(c => c.charIndex === start);
   if (existing) editExistingChord(event, secId, lineId, existing.id);
@@ -2658,9 +2670,6 @@ function markEditingCell() {
 function revealEditingCell() {
   const cell = markEditingCell();
   if (!cell) return;
-  const body = cell.closest('.chord-section-body');
-  const x = cell.getBoundingClientRect().left - body.getBoundingClientRect().left;
-  if (x < 24 || x > body.clientWidth - 70) body.scrollLeft += x - body.clientWidth / 2;
   const top = document.getElementById('songTabBar').offsetHeight + document.getElementById('header').offsetHeight + 24;
   window.scrollBy({ top: cell.getBoundingClientRect().top - top, behavior: 'smooth' });
 }
@@ -3042,7 +3051,7 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { byId('webTitle').value = ''; byId('webArtist').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); resetVerifiedSourceSearch(); }
+function showImportModal() { byId('importModal').classList.remove('files-only'); byId('importTitle').textContent = 'Chords & Lyrics suchen'; byId('webTitle').value = ''; byId('webArtist').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); resetVerifiedSourceSearch(); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); verifiedSearchEpoch++; verifiedSearchRunning = false; verifiedRetry = false; }
 
 // Use the existing NAS preview endpoint as a gate, including on v25 clients.
@@ -3175,13 +3184,100 @@ function searchWeb(title, artist) {
   webSong = { title: t && t[0].toUpperCase() + t.slice(1), artist: a };
   byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
 }
-// From the library search, keep the full query and immediately run the
-// explicitly requested web search; no second search click or artist split.
-function openWebSearch(query) {
-  const title = query.trim();
+// ===== Songsuche beim Tippen =====
+// Titel und Interpreten kommen aus dem oeffentlichen Deezer-Verzeichnis. Deezer erlaubt aus dem
+// Browser nur Skript-Antworten (JSONP). Diese laufen in einem abgeschotteten Rahmen ohne Zugriff
+// auf Songs, NAS-Zugang oder die Seite; heraus kommen nur Textdaten.
+let songDirectory = null, directorySeq = 0;
+const directoryWaiting = new Map();
+function directoryFrame() {
+  if (songDirectory) return songDirectory;
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.hidden = true;
+  frame.title = 'Songverzeichnis';
+  frame.srcdoc = '<meta name="referrer" content="no-referrer"><script>' +
+    'onmessage=function(e){if(e.source!==parent)return;var d=e.data,s=document.createElement("script"),n="cb"+d.id;' +
+    'function end(r){delete window[n];s.remove();parent.postMessage({id:d.id,result:r},"*")}' +
+    'window[n]=function(r){end(r&&Array.isArray(r.data)?r.data.map(function(x){return{title:x.title,artist:x.artist&&x.artist.name,cover:x.album&&x.album.cover_small}}):null)};' +
+    's.onerror=function(){end(null)};' +
+    's.src="https://api.deezer.com/search?limit=30&output=jsonp&callback="+n+"&q="+encodeURIComponent(d.q);document.head.append(s)}<\/script>';
+  window.addEventListener('message', e => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    const done = directoryWaiting.get(e.data.id);
+    if (done) done(e.data.result);
+  });
+  songDirectory = new Promise(resolve => { frame.onload = () => resolve(frame); });
+  document.body.append(frame);
+  return songDirectory;
+}
+async function searchDirectory(q) {
+  const frame = await directoryFrame(), id = ++directorySeq;
+  const raw = await new Promise(resolve => {
+    directoryWaiting.set(id, resolve);
+    setTimeout(resolve, 8000, null);
+    frame.contentWindow.postMessage({ id, q }, '*');
+  });
+  directoryWaiting.delete(id);
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set(), copies = /karaoke|originally performed|made famous|in the style of|instrumental|\b(8|16)-bit\b|sing2|higher key|lower key/i;
+  return raw.filter(r => r && !copies.test(r.title + ' ' + r.artist) || copies.test(q)).filter(r => r && typeof r.title === 'string' && typeof r.artist === 'string').map(r => ({
+    title: r.title.slice(0, 200), artist: r.artist.slice(0, 200),
+    cover: /^https:\/\/[a-z0-9.-]+\.dzcdn\.net\/[^"'<>\s]+$/.test(r.cover) ? r.cover : ''
+  })).filter(r => { const k = songKey(r.title, r.artist); return !seen.has(k) && seen.add(k); }).slice(0, 10);
+}
+const songKey = (title, artist) => title.trim().toLowerCase() + '|' + artistKey(artist || '');
+
+let newSongTimer, newSongSeq = 0, newSongHits = [];
+function onNewSongQuery() {
+  const q = byId('newSongQuery').value.trim(), seq = ++newSongSeq;
+  byId('newSongClear').hidden = !q;
+  clearTimeout(newSongTimer);
+  if (q.length < 2) { newSongHits = []; byId('newSongHits').hidden = true; byId('newSongHits').innerHTML = ''; return; }
+  newSongTimer = setTimeout(async () => {
+    if (byId('newSongHits').hidden) { byId('newSongHits').innerHTML = '<p class="hit-note">Suche …</p>'; byId('newSongHits').hidden = false; }
+    const hits = await searchDirectory(q);
+    if (seq !== newSongSeq) return; // inzwischen weitergetippt
+    newSongHits = hits || [];
+    renderNewSongHits(q, hits ? 'Kein passender Song gefunden.' : 'Songverzeichnis gerade nicht erreichbar.');
+  }, 250);
+}
+function clearNewSongQuery() {
+  byId('newSongQuery').value = '';
+  onNewSongQuery();
+  byId('newSongQuery').focus();
+}
+function savedVersion(hit) { return songs.find(s => songKey(s.title, s.artist) === songKey(hit.title, hit.artist)); }
+function renderNewSongHits(q, emptyText) {
+  const row = (click, cover, title, sub) => '<button type="button" class="hit" onclick="' + click + '">' + cover +
+    '<span class="hit-text"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></button>';
+  byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h, i) => row('pickNewSong(' + i + ')',
+      h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : '<span class="hit-cover">' + ic('songs') + '</span>',
+      h.title, h.artist + (savedVersion(h) ? ' \u00b7 schon gespeichert' : ''))).join('')
+    : '<p class="hit-note">' + emptyText + '</p>') +
+    row('pickNewSong(-1)', '<span class="hit-cover">' + ic('search') + '</span>', '\u201e' + q + '\u201c', 'Genau so nach Chords suchen');
+  byId('newSongHits').hidden = false;
+}
+let pickedSong = null; // zuletzt gewaehlter Treffer mit getrenntem Titel und Interpreten
+function pickNewSong(i) {
+  const hit = newSongHits[i] || { title: byId('newSongQuery').value.trim(), artist: '' };
+  const saved = newSongHits[i] && savedVersion(hit);
+  if (saved) { showSong(saved.id); return; }
+  // Zuhause mit erreichbarer NAS importiert die KI, sonst geht es sofort im Browser weiter
+  if (window.SongChordNAS && SongChordNAS.available()) openWebSearch(hit);
+  else searchWeb(hit.title, hit.artist);
+}
+function openWebSearch(hit) {
+  const query = [hit.title, hit.artist].filter(Boolean).join(' ').slice(0, 160);
   showImportModal();
-  byId('webTitle').value = title;
-  if (title && window.SongChordNAS) searchVerifiedSources();
+  pickedSong = { query, title: hit.title, artist: hit.artist };
+  byId('webTitle').value = query;
+  if (query) searchVerifiedSources();
+}
+function browserSearchFromModal() {
+  const q = byId('webTitle').value.trim();
+  if (pickedSong && pickedSong.query === q) searchWeb(pickedSong.title, pickedSong.artist);
+  else searchWeb(q, '');
 }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
 let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
@@ -4932,12 +5028,15 @@ function renderPlayChordLine(chords, text) {
     const next = sorted.find(c => c.charIndex > p.i);
     const last = w[w.length - 1];
     const restOfWord = last.i + last.text.length - p.i;
-    return (!next || (next.charIndex - p.i) * 0.48 >= badge) && badge - restOfWord * 0.48 <= 0.9;
+    const room = next ? [...full.slice(p.i, next.charIndex).replace(/\s{9,}/g, '        ')].reduce((sum, ch) => sum + (/\s/.test(ch) ? 0.25 : 0.48), 0) : 0;
+    return (!next || room >= badge) && badge - restOfWord * 0.48 <= 0.9;
   };
+  // Ueberlange Woerter und Luecken duerfen nicht breiter als der Bildschirm werden
+  const chunks = t => (t.replace(/\s{9,}/g, '        ').match(/[^]{1,12}/g) || ['']).map(c => '<span class="t">' + esc(c) + '</span></span>').join('<span class="p">');
   const html = words.map(w => '<span class="w">' + w.map(p =>
     '<span class="p' + (floats(p, w) ? ' free' : '') + '">' + (p.chords.length ? '<span>' + p.chords.map(c =>
       '<span class="play-badge" data-chord="' + esc(c.chord) + '" style="' + chordBg(c.chord) + '">' + esc(c.chord) + '</span>').join('') + '</span>' : '') +
-    '<span class="t">' + esc(p.text) + '</span></span>').join('') + '</span>').join('');
+    chunks(p.text)).join('') + '</span>').join('');
   return '<div class="play-chord-line' + (text.trim() ? '' : ' only') + '">' + html + '</div>';
 }
 
@@ -5582,7 +5681,7 @@ function renderJamHistory() {
   el.innerHTML = jamHistoryList.map(ch =>
     '<span class="jam-history-badge" style="'+chordBg(ch)+'">'+esc(ch)+'</span>'
   ).join('');
-  el.scrollLeft = el.scrollWidth;
+  el.scrollTop = el.scrollHeight;
 }
 
 function jamUndo() {

@@ -9,8 +9,8 @@ assert.match(html, /id="navNew"[^>]*onclick="showNewSongMenu\(\)"/);
 assert.match(html, /id="navList"[^>]*onclick="showSongList\(\)"[^>]*>[\s\S]*?Songkatalog<\/button>/);
 const createPanel = panel('newSongPanel','catalogPanel');
 assert.match(createPanel, /id="newSongQuery"/);
-assert.match(createPanel, /onsubmit="event.preventDefault\(\); searchNewSong\(\)"/);
-assert.match(createPanel, /Chords &amp; Lyrics im Internet suchen/);
+assert.match(createPanel, /oninput="onNewSongQuery\(\)"/);
+assert.match(html, /setAttribute\('sandbox', 'allow-scripts'\)/);
 assert.match(createPanel, /onclick="createNewSong\(\)"/);
 assert.match(createPanel, /Song manuell eingeben/);
 const catalogPanel = panel('catalogPanel','reviewView');
@@ -22,6 +22,7 @@ assert.match(nas, /\['listView', 'prefsSheet'\]/);
 
 const elements = new Map([
   ['catalogPanel',{hidden:false}], ['newSongPanel',{hidden:true}],
+  ['nasPanel',{hidden:false}], ['importTitle',{textContent:''}], ['importModal',{classList:{add(){}}}],
   ['newSongQuery',{value:''}], ['songSearch',{value:'queen bycicle race'}],
   ['nasOtherImportDetails',{open:false}], ['listToolbar',{hidden:false}],
   ['songListContainer',{innerHTML:''}]
@@ -35,7 +36,7 @@ const ctx={
   setHeader(title){calls.push(['header',title]);},
   setActiveNav(id){calls.push(['nav',id]);},
   toast(text){calls.push(['toast',text]);},
-  openWebSearch(query){calls.push(['search',query]);},
+  onNewSongQuery(){calls.push(['live',el('newSongQuery').value]);},
   showImportModal(){calls.push(['importModal']);},
   songQuery:'queen bycicle race', songs:[],folders:[],
   searchSongs(){return [];},ic(){return '';},renderSongCard(s){return s.title;}
@@ -54,19 +55,15 @@ ctx.openNewSongFromCatalog();
 assert.equal(el('catalogPanel').hidden,true);
 assert.equal(el('newSongPanel').hidden,false);
 assert.equal(el('newSongQuery').value,'queen bycicle race');
-assert(!calls.some(c=>c[0]==='search'),'catalog transition does not start paid search');
+assert.equal(el('nasPanel').hidden,true);
+assert(calls.some(c=>c[0]==='live'&&c[1]==='queen bycicle race'));
 assert(calls.some(c=>c[0]==='nav'&&c[1]==='navNew'));
-ctx.searchNewSong();
-assert(calls.some(c=>c[0]==='search'&&c[1]==='queen bycicle race'));
-el('newSongQuery').value='  ';
-const oldSearchCount=calls.filter(c=>c[0]==='search').length;
-ctx.searchNewSong();
-assert.equal(calls.filter(c=>c[0]==='search').length,oldSearchCount);
 ctx.showOtherImports();
 assert.equal(el('nasOtherImportDetails').open,true);
 ctx.showSongList();
 assert.equal(el('newSongPanel').hidden,true);
 assert.equal(el('catalogPanel').hidden,false);
+assert.equal(el('nasPanel').hidden,false);
 assert(calls.some(c=>c[0]==='nav'&&c[1]==='navList'));
 assert.equal(calls[calls.length-1][1],87);
 ctx.searchSongs=()=>[{s:{title:'Saved song'}}];

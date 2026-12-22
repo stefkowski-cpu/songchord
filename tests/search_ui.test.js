@@ -98,14 +98,14 @@ async function run(){
   assert.equal(reviews[1][1].sourceUrl,'https://other.example/song');
 
   // Library search explicitly starts web search with the original free query.
-  const webStart=html.indexOf('function openWebSearch(query) {');
-  const webEnd=html.indexOf('let webSong = {};',webStart);
+  const webStart=html.indexOf('function openWebSearch(hit) {');
+  const webEnd=html.indexOf('function browserSearchFromModal()',webStart);
   let triggered=0, queryField={value:''};
   const webCtx={showImportModal(){queryField.value='';},byId:()=>queryField,
     window:{SongChordNAS:true},searchVerifiedSources(){triggered++;}};
   vm.createContext(webCtx); vm.runInContext(html.slice(webStart,webEnd),webCtx);
-  webCtx.openWebSearch('own artist tset song');
-  assert.equal(queryField.value,'own artist tset song');
+  webCtx.openWebSearch({title:'tset song',artist:'own artist'});
+  assert.equal(queryField.value,'tset song own artist');
   assert.equal(triggered,1);
   api.resetSearch();
   assert.equal(element('nasBestImportBtn').hidden,true);
