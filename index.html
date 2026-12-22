@@ -595,10 +595,14 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .new-song-search { margin:0; }
 .hit-list { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
 .hit-list[hidden] { display:none; }
-.hit { display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:7px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--ink); text-align:left; font:inherit; cursor:pointer; }
+.hit { display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:7px 4px; border-bottom:1px solid var(--line); }
 .hit-cover { flex:none; width:44px; height:44px; border-radius:8px; background:var(--surface-2); object-fit:cover; display:grid; place-items:center; color:var(--ink-3); }
 .hit-text { flex:1; min-width:0; }
-.hit-text b, .hit-text small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hit-text b, .hit-text small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.25; }
+.hit-cta { flex:none; min-width:92px; min-height:44px; padding:0 12px; font-size:14px; border-radius:12px; }
+.hit.failed .hit-text small { color:var(--accent); -webkit-line-clamp:3; }
+.hit.busy .hit-cover { opacity:.5; }
+.hit-spin { width:20px; height:20px; border:2.5px solid currentColor; border-right-color:transparent; border-radius:50%; animation:jr-spin .8s linear infinite; }
 .hit-text b { font-weight:600; }
 .hit-text small { color:var(--ink-2); font-size:13px; margin-top:2px; }
 .hit-note { padding:12px 4px; color:var(--ink-2); font-size:14px; }
@@ -1264,7 +1268,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=30"></script>
+<script src="songchord-nas.js?v=31"></script>
 <script>
 // ===============================================
 // DATA
@@ -3239,6 +3243,7 @@ function onNewSongQuery() {
     const hits = await searchDirectory(q);
     if (seq !== newSongSeq) return; // inzwischen weitergetippt
     newSongHits = hits || [];
+    hitErrors.forEach((error, key) => { if (!error.none) hitErrors.delete(key); });
     renderNewSongHits(q, hits ? 'Kein passender Song gefunden.' : 'Songverzeichnis gerade nicht erreichbar.');
   }, 250);
 }
@@ -3248,37 +3253,66 @@ function clearNewSongQuery() {
   byId('newSongQuery').focus();
 }
 function savedVersion(hit) { return songs.find(s => songKey(s.title, s.artist) === songKey(hit.title, hit.artist)); }
+let hitJob = null;          // laufender KI-Import { key, text }
+const hitErrors = new Map(); // Treffer ohne Import: key -> { text, none }
+const hitKey = h => songKey(h.title, h.artist);
+let newSongEmptyText = '';
 function renderNewSongHits(q, emptyText) {
-  const row = (click, cover, title, sub) => '<button type="button" class="hit" onclick="' + click + '">' + cover +
-    '<span class="hit-text"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></button>';
-  byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h, i) => row('pickNewSong(' + i + ')',
-      h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : '<span class="hit-cover">' + ic('songs') + '</span>',
-      h.title, h.artist + (savedVersion(h) ? ' \u00b7 schon gespeichert' : ''))).join('')
-    : '<p class="hit-note">' + emptyText + '</p>') +
-    row('pickNewSong(-1)', '<span class="hit-cover">' + ic('search') + '</span>', '\u201e' + q + '\u201c', 'Genau so nach Chords suchen');
+  if (emptyText !== undefined) newSongEmptyText = emptyText;
+  const row = (i, hit, cover, title, sub) => {
+    const key = hitKey(hit), saved = i >= 0 && savedVersion(hit), busy = hitJob && hitJob.key === key, error = !saved && !busy && hitErrors.get(key);
+    const cta = saved ? '<button type="button" class="btn quiet hit-cta" onclick="showSong(\'' + saved.id + '\')">\u00d6ffnen</button>'
+      : busy ? '<button type="button" class="btn quiet hit-cta" disabled aria-label="KI-Import l\u00e4uft"><span class="hit-spin"></span></button>'
+      : error ? '<button type="button" class="btn quiet hit-cta" onclick="browseHit(' + i + ')">Im Browser</button>'
+      : '<button type="button" class="btn hit-cta" onclick="importHit(' + i + ')"' + (hitJob ? ' disabled' : '') + '>KI-Import</button>';
+    return '<div class="hit' + (busy ? ' busy' : error ? ' failed' : '') + '">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' +
+      esc(busy ? hitJob.text : error ? error.text : saved ? sub + ' \u00b7 schon gespeichert' : sub) + '</small></span>' + cta + '</div>';
+  };
+  const icon = name => '<span class="hit-cover">' + ic(name) + '</span>';
+  byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h, i) => row(i, h,
+      h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : icon('songs'),
+      h.title, h.artist)).join('')
+    : '<p class="hit-note">' + newSongEmptyText + '</p>') +
+    row(-1, { title: q, artist: '' }, icon('search'), '\u201e' + q + '\u201c', 'Genau diese Eingabe verwenden');
   byId('newSongHits').hidden = false;
 }
-let pickedSong = null; // zuletzt gewaehlter Treffer mit getrenntem Titel und Interpreten
-function pickNewSong(i) {
-  const hit = newSongHits[i] || { title: byId('newSongQuery').value.trim(), artist: '' };
-  const saved = newSongHits[i] && savedVersion(hit);
-  if (saved) { showSong(saved.id); return; }
-  // Zuhause mit erreichbarer NAS importiert die KI, sonst geht es sofort im Browser weiter
-  if (window.SongChordNAS && SongChordNAS.available()) openWebSearch(hit);
-  else searchWeb(hit.title, hit.artist);
+// Zusaetze wie "(From The Motion Picture ...)" stoeren die Suche nach Chords
+function plainTitle(title) {
+  return title.replace(/\s*[(\[][^)\]]*\b(?:inspired|from|feat|ft|remaster(?:ed)?|soundtrack|motion picture|deluxe|bonus|version|edit|mix|live)\b[^)\]]*[)\]]/gi, '')
+    .replace(/\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?.*$/i, '').trim() || title;
 }
-function openWebSearch(hit) {
-  const query = [hit.title, hit.artist].filter(Boolean).join(' ').slice(0, 160);
-  showImportModal();
-  pickedSong = { query, title: hit.title, artist: hit.artist };
-  byId('webTitle').value = query;
-  if (query) searchVerifiedSources();
+function hitAt(i) { return newSongHits[i] || { title: byId('newSongQuery').value.trim(), artist: '' }; }
+function browseHit(i) { const hit = hitAt(i); searchWeb(plainTitle(hit.title), hit.artist); }
+// Ein Tipp: Chords suchen, Seiten pruefen, beste Version importieren
+async function importHit(i) {
+  if (hitJob || !window.SongChordNAS) return;
+  const hit = hitAt(i), key = hitKey(hit), job = hitJob = { key, text: 'Suche Chords \u2026' };
+  const redraw = () => { const q = byId('newSongQuery').value.trim(); if (q.length > 1) renderNewSongHits(q); };
+  hitErrors.delete(key);
+  redraw();
+  // Weitergetippt oder Seite verlassen: Ergebnis nicht mehr aufdraengen
+  const seq = newSongSeq, wanted = () => seq === newSongSeq && document.body.dataset.view === 'listView' && !byId('newSongPanel').hidden;
+  try {
+    const data = await SongChordNAS.autoImport({ title: plainTitle(hit.title).slice(0, 160), artist: hit.artist.slice(0, 160) }, text => { job.text = text; if (wanted()) redraw(); });
+    const image = data.image ? await normalizeImportedImage(data.image) : '';
+    if (!wanted()) return;
+    // Schreibweise aus dem Verzeichnis, sofern die KI denselben Song gefunden hat
+    const flat = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), a = flat(data.title), b = flat(plainTitle(hit.title));
+    const same = i >= 0 && (!a || a.includes(b) || b.includes(a));
+    hitJob = null;
+    openReview(data.text, { title: same ? hit.title : data.title, artist: same ? hit.artist : data.artist, key: data.key || '', capo: data.capo || 0,
+      image, imageSource: image ? data.imageSource : '', imageRequested: true, sourceUrl: data.sourceUrl, sourcesChecked: data.sourcesChecked || 0 }, {});
+    rv.fromHits = true;
+    toast('Import fertig \u2013 bitte kurz pr\u00fcfen');
+  } catch (e) {
+    hitErrors.set(key, { text: e.message, none: e.none });
+    if (wanted()) toast(e.none ? e.message + ' W\u00e4hle einen anderen Treffer.' : e.message);
+  } finally {
+    hitJob = null;
+    redraw();
+  }
 }
-function browserSearchFromModal() {
-  const q = byId('webTitle').value.trim();
-  if (pickedSong && pickedSong.query === q) searchWeb(pickedSong.title, pickedSong.artist);
-  else searchWeb(q, '');
-}
+function browserSearchFromModal() { searchWeb(byId('webTitle').value, ''); }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
 let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
 function showPasteModal() {
@@ -3526,8 +3560,9 @@ function reviewToText() {
 }
 function discardReview() {
   if (!confirm('Import verwerfen?')) return;
+  const fromHits = rv && rv.fromHits;
   rv = null;
-  showSongList();
+  if (fromHits) { showNewSongMenu(); onNewSongQuery(); } else showSongList();
 }
 function saveReview() {
   commitReviewEdit();

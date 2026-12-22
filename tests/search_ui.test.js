@@ -97,16 +97,24 @@ async function run(){
   assert.equal(reviews[1][1].title,'Actual Test Song');
   assert.equal(reviews[1][1].sourceUrl,'https://other.example/song');
 
-  // Library search explicitly starts web search with the original free query.
-  const webStart=html.indexOf('function openWebSearch(hit) {');
-  const webEnd=html.indexOf('function browserSearchFromModal()',webStart);
-  let triggered=0, queryField={value:''};
-  const webCtx={showImportModal(){queryField.value='';},byId:()=>queryField,
-    window:{SongChordNAS:true},searchVerifiedSources(){triggered++;}};
-  vm.createContext(webCtx); vm.runInContext(html.slice(webStart,webEnd),webCtx);
-  webCtx.openWebSearch({title:'tset song',artist:'own artist'});
-  assert.equal(queryField.value,'tset song own artist');
-  assert.equal(triggered,1);
+  // One tap on a directory hit: search, preview gate, import of verified sources only.
+  const steps=[];
+  const auto=await api.autoImport({title:'Test',artist:'Own artist'},text=>steps.push(text));
+  assert.equal(auto.title,'Actual Test Song');
+  assert.equal(auto.sourceUrl,'https://other.example/song');
+  const bodies=requests.slice(6).map(r=>[new URL(r.url).pathname.split('/').pop(),JSON.parse(r.opts.body)]);
+  assert.deepEqual(bodies.map(b=>b[0]).filter(x=>x!=='library').slice(-3),['search','preview','auto-import']);
+  assert.deepEqual(bodies.at(-1)[1],{title:'Test',artist:'Own artist',urls:['https://other.example/song'],free_query:true});
+  assert(steps.length>=3);
+  bestAttempts=0; // next answer is 422
+  await assert.rejects(api.autoImport({title:'Test',artist:''},()=>{}),e=>e.none&&/Keine importierbaren Chords/.test(e.message));
+  data.results=[];
+  await assert.rejects(api.autoImport({title:'Test',artist:''},()=>{}),e=>e.none);
+  data.results=[{url:'https://test.example/chords',title:'x'}]; // only blocked pages: one bounded retry
+  const before=requests.length;
+  await assert.rejects(api.autoImport({title:'Test',artist:''},()=>{}),e=>e.none);
+  const retry=requests.slice(before).filter(r=>r.url.endsWith('/search')).map(r=>JSON.parse(r.opts.body).title);
+  assert.deepEqual(retry,['Test','Test -site:test.example']);
   api.resetSearch();
   assert.equal(element('nasBestImportBtn').hidden,true);
   assert.equal(list.children.length,0);

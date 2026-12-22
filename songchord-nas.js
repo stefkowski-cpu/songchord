@@ -420,6 +420,47 @@
       }
     } finally { selected.loading = false; importBusy = false; if (activeImport(epoch)) renderSearchResults(); refreshStatus(); }
   }
+  // Ein Schritt fuer die Trefferliste: suchen, pruefen, beste Version holen. Wirft e.none, wenn es keine Chords gibt.
+  async function autoImport(song, progress) {
+    const fail = (message, none) => Object.assign(new Error(message), {none:!!none});
+    const nothing = () => fail('Keine importierbaren Chords gefunden.', true);
+    if (!ready()) throw fail('KI-Import: Gerät zuerst in den Einstellungen mit der NAS verbinden.');
+    if (importBusy || pairBusy) throw fail('Der vorige Import läuft noch. Bitte gleich noch einmal versuchen.');
+    importBusy = true; refreshStatus();
+    try {
+      // Kurzer Test, damit ausserhalb des WLANs niemand lange wartet; loest keine KI aus.
+      if (!reachable) {
+        progress('Verbinde mit der NAS …');
+        try { await request('preview', {urls:[]}, 6000); } catch (e) { if (!e.code) throw e; }
+        reachable = true;
+      }
+      let title = song.title, hosts = [];
+      for (let attempt = 0; attempt < 2; attempt++) {
+        progress(attempt ? 'Suche auf weiteren Seiten …' : 'Suche Chords …');
+        const found = await request('search', {title, artist:song.artist}, 55000);
+        const urls = [...new Set((Array.isArray(found.results) ? found.results : []).map(r => publicResultUrl(r && r.url)).filter(Boolean))].slice(0, 6);
+        if (!urls.length) throw nothing();
+        progress('Prüfe ' + urls.length + (urls.length === 1 ? ' Seite …' : ' Seiten …'));
+        const checked = await request('preview', {urls}, 30000);
+        const good = (Array.isArray(checked.previews) ? checked.previews : []).filter(p => p.status === 'ready').map(p => publicResultUrl(p.url)).filter(u => urls.includes(u));
+        if (good.length) {
+          progress('Importiere beste Version …');
+          const data = await request('auto-import', {title:song.title, artist:song.artist, urls:good, free_query:true}, 85000);
+          if (typeof data.text !== 'string' || !data.text.trim()) throw nothing();
+          return Object.assign({}, data, {sourceUrl:publicResultUrl(data.sourceUrl), imageSource:publicResultUrl(data.imageSource)});
+        }
+        // Nur gesperrte Seiten: genau ein weiterer Versuch ohne diese Anbieter
+        hosts = [...new Set(urls.map(u => new URL(u).hostname.replace(/^www\./, '')))];
+        for (const host of hosts) if ((title + ' -site:' + host).length <= 160) title += ' -site:' + host;
+        if (title === song.title) break;
+      }
+      throw nothing();
+    } catch (e) {
+      if (e.code === 422) throw nothing();
+      if (e.offline) { reachable = false; throw fail('NAS nicht erreichbar. KI-Import geht nur im H15-WLAN.'); }
+      throw e;
+    } finally { importBusy = false; refreshStatus(); }
+  }
   async function importUrl() {
     const input = el('nasImportUrl'), url = publicResultUrl(input.value.trim());
     if (!url) { toast('Bitte eine gültige Webseiten-URL eingeben.'); return; }
@@ -449,5 +490,5 @@
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
     schedule(300);
   }
-  root.SongChordNAS = {available: () => ready() && reachable, init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+  root.SongChordNAS = {autoImport, init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
 })(typeof window !== 'undefined' ? window : globalThis);

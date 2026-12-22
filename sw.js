@@ -1,6 +1,6 @@
-const CACHE_NAME = 'songchord-v30-live-search';
+const CACHE_NAME = 'songchord-v31-hit-import';
 const CACHE_PREFIX = 'songchord-';
-const ASSETS = ['./', './index.html', './songchord-nas.js?v=30', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'].map(p => new URL(p, self.registration.scope).href);
+const ASSETS = ['./', './index.html', './songchord-nas.js?v=31', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'].map(p => new URL(p, self.registration.scope).href);
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
