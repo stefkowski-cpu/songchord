@@ -21,7 +21,7 @@ async function run(){
   const token='z'.repeat(43), nodes=new Map();
   const element=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
   const values=new Map([['songchord_nas_config_v1',JSON.stringify({url,token})]]);
-  const requests=[], reviews=[]; let importAttempts=0;
+  const requests=[], reviews=[]; let importAttempts=0, bestAttempts=0;
   const data={results:[
     {url:'https://test.example/chords',title:'Test chords v1'},
     {url:'https://other.example/song',title:'<img onerror=alert(1)> Test v2'},
@@ -45,6 +45,10 @@ async function run(){
         {url:'https://test.example/chords',status:'unavailable'},
         {url:'https://other.example/song',status:'ready',heading:'Actual Test Song',chords:['Am','G'],excerpt:'Original test words',sections:['Verse','Chorus']}
       ]};
+      else if(url.pathname.endsWith('/auto-import')){
+        if (++bestAttempts===1) return {ok:false,status:422,json:async()=>({error:'Kein sicherer Vergleich'})};
+        result={text:'G\nOriginal test song',title:'Actual Test Song',artist:'Own artist',sourceUrl:'https://other.example/song',sourcesChecked:1};
+      }
       else if(url.pathname.endsWith('/import')){
         if (++importAttempts===1) return {ok:false,status:422,json:async()=>({error:'Seite nicht abrufbar'})};
         result={text:'G\nOriginal test song',title:'Actual Test Song',artist:'Own artist',image:'data:image/png;base64,QQ==',imageSource:'https://other.example/song',sourceUrl:'https://other.example/song'};
@@ -55,15 +59,16 @@ async function run(){
   };
   vm.createContext(ctx);vm.runInContext(source,ctx);
   const api=ctx.window.SongChordNAS;api.init();
-  element('webTitle').value='Test';element('webArtist').value='Own artist';
+  element('webTitle').value='own artist tset song';
   await api.searchSongs();
   assert.equal(requests.length,2);
   assert.equal(reviews.length,0);
   assert.equal(requests[0].opts.headers.Authorization,'Bearer '+token);
-  assert.deepEqual(JSON.parse(requests[0].opts.body),{title:'Test',artist:'Own artist'});
+  assert.deepEqual(JSON.parse(requests[0].opts.body),{title:'own artist tset song',artist:''});
   assert.deepEqual(JSON.parse(requests[1].opts.body),{urls:['https://test.example/chords','https://other.example/song']});
   const list=element('nasSearchResults');
   assert.equal(list.children.length,2);
+  assert.equal(element('nasBestImportBtn').hidden,false);
   assert.equal(list.children[1].children[0].textContent,data.results[1].title);
   assert(list.children[1].children.some(n=>n.textContent==='Original test words …'));
   await list.children[0].querySelectorAll('button')[0].listeners.click();
@@ -78,7 +83,33 @@ async function run(){
   assert.equal(reviews[0][1].image,'data:image/jpeg;base64,QQ==');
   assert.equal(reviews[0][1].imageSource,'https://other.example/song');
   assert.equal(reviews[0][1].sourceUrl,'https://other.example/song');
-  assert.equal(reviews[0][2].title,'Test');
+  assert.equal(reviews[0][2].title,'own artist tset song');
+
+  await api.importBest();
+  assert.equal(requests.length,5);
+  assert.deepEqual(JSON.parse(requests[4].opts.body),{
+    title:'own artist tset song',artist:'',urls:['https://other.example/song','https://test.example/chords'],free_query:true});
+  assert.equal(reviews.length,1);
+  assert.equal(list.children.length,2);
+  await api.importBest();
+  assert.equal(requests.length,6);
+  assert.equal(reviews.length,2);
+  assert.equal(reviews[1][1].title,'Actual Test Song');
+  assert.equal(reviews[1][1].sourceUrl,'https://other.example/song');
+
+  // Library search explicitly starts web search with the original free query.
+  const webStart=html.indexOf('function openWebSearch(query) {');
+  const webEnd=html.indexOf('let webSong = {};',webStart);
+  let triggered=0, queryField={value:''};
+  const webCtx={showImportModal(){queryField.value='';},byId:()=>queryField,
+    window:{SongChordNAS:true},SongChordNAS:{searchSongs(){triggered++;}}};
+  vm.createContext(webCtx); vm.runInContext(html.slice(webStart,webEnd),webCtx);
+  webCtx.openWebSearch('own artist tset song');
+  assert.equal(queryField.value,'own artist tset song');
+  assert.equal(triggered,1);
+  api.resetSearch();
+  assert.equal(element('nasBestImportBtn').hidden,true);
+  assert.equal(list.children.length,0);
 
   // Run the existing song-creation routine to verify image and provenance persistence.
   const start=html.indexOf('function createImportedSong(meta, sections) {');
@@ -93,6 +124,6 @@ async function run(){
   assert.equal(songCtx.songs[0].imageSource,'https://other.example/song');
   assert.equal(songCtx.songs[0].sourceUrl,'https://other.example/song');
   assert.equal(songCtx.saved,true);
-  console.log('Search preview tests passed (no premature import, clickable results, failed source fallback, differing title, image/source persistence).');
+  console.log('Search tests passed (free query, immediate library search, individual and best import, failure fallback, image/source persistence).');
 }
 run().catch(e=>{console.error(e);process.exit(1);});

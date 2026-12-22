@@ -204,6 +204,12 @@ class Tests(unittest.TestCase):
             self.assertIn("image",result)
             source_input = json.loads(json.loads(call.call_args.args[0].data)["input"])
             self.assertEqual(len(source_input["sources"]),2)
+            resolved = server.auto_import("own artist tset song","",list(fixtures),{"openai_api_key":"fake"},free_query=True)
+            self.assertEqual(resolved["title"],"Test Song")
+            self.assertEqual(resolved["artist"],"Own Artist")
+            self.assertEqual(resolved["sourceUrl"],"https://second.example/song")
+            query_input = json.loads(json.loads(call.call_args.args[0].data)["input"])
+            self.assertEqual(query_input["requested_query"],"own artist tset song")
             meta["artist"]="Wrong Artist"
             with self.assertRaises(server.APIError) as err:
                 server.auto_import("Test Song","Own Artist",list(fixtures),{"openai_api_key":"fake"})

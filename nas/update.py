@@ -192,7 +192,7 @@ def main():
         sys.exit("Update fehlgeschlagen. Vorherigen Anwendungsstand wiederhergestellt: " + str(backup))
     print("OK: Konfiguration, Familiencode, API-Key und Datenbank unveraendert")
     print("Gespeicherte Songs:", len(after["songs"]))
-    print("KI-SUCHE MIT VORSCHAU ERFOLGREICH AKTUALISIERT")
+    print("SONGAUSWAHL UND KI-IMPORT ERFOLGREICH AKTUALISIERT")
 
 
 if __name__ == "__main__":

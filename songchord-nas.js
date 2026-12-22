@@ -96,7 +96,8 @@
       b.textContent = !ready() ? 'Gerät verbinden' : busy ? 'Synchronisiere …' : pending ? 'Jetzt synchronisieren (' + pending + ')' : 'Jetzt synchronisieren';
     });
     if (el('nasUrlImportBtn')) { el('nasUrlImportBtn').disabled = busy || importBusy || pairBusy || !ready(); }
-    if (el('nasSearchBtn')) el('nasSearchBtn').disabled = busy || importBusy || pairBusy || !ready();
+    if (el('nasSearchBtn')) el('nasSearchBtn').disabled = importBusy || pairBusy || !ready();
+    if (el('nasBestImportBtn')) el('nasBestImportBtn').disabled = busy || importBusy || pairBusy || !ready() || !searchResults.length;
     if (el('nasSearchResults') && el('nasSearchResults').querySelectorAll) el('nasSearchResults').querySelectorAll('button').forEach(b => {
       b.disabled = busy || importBusy || pairBusy || !ready();
     });
@@ -263,6 +264,8 @@
   function resetSearch() {
     searchEpoch++;
     searchResults = []; searchContext = {};
+    const best = el('nasBestImportBtn');
+    if (best) { best.hidden = true; best.textContent = 'KI-Import aus bestem Treffer'; }
     const list = el('nasSearchResults');
     if (list) { list.textContent = ''; list.hidden = true; }
     const status = el('nasSearchStatus');
@@ -343,8 +346,8 @@
     });
   }
   async function searchSongs() {
-    if (busy || importBusy || pairBusy || !ready()) { toast('NAS-Verbindung im H15-WLAN erforderlich.'); return; }
-    const title = el('webTitle').value.trim(), artist = el('webArtist').value.trim();
+    if (importBusy || pairBusy || !ready()) { toast('NAS-Verbindung im H15-WLAN erforderlich.'); return; }
+    const title = el('webTitle').value.trim(), artist = '';
     if (!title) { toast('Bitte einen Songtitel eingeben.'); return; }
     resetSearch(); const epoch = searchEpoch, status = el('nasSearchStatus');
     searchContext = {title, artist};
@@ -369,11 +372,36 @@
         if (!activeImport(epoch)) return;
         searchResults.forEach(r => { r.preview = {status:'unavailable'}; });
       }
-      status.textContent = 'Wähle die gewünschte Songversion aus.';
+      status.textContent = searchResults.length + ' Treffer. Wähle eine Version oder lass die KI den besten Treffer importieren.';
+      if (el('nasBestImportBtn')) el('nasBestImportBtn').hidden = false;
       renderSearchResults();
     } catch (e) {
       if (activeImport(epoch)) { status.textContent = e.message; toast(e.message); }
     } finally { importBusy = false; refreshStatus(); }
+  }
+  async function importBest() {
+    if (!searchResults.length || busy || importBusy || pairBusy || !ready()) return;
+    const epoch = searchEpoch, status = el('nasSearchStatus'), button = el('nasBestImportBtn');
+    // Keep the search ranking within each preview quality tier. The backend
+    // compares readable source documents using the original free-form query.
+    const rank = r => r.preview?.status === 'ready' ? 0 : r.preview?.status === 'unclear' ? 1 : 2;
+    const urls = [...searchResults].sort((a,b) => rank(a)-rank(b)).map(r => r.url);
+    importBusy = true; button.textContent = 'KI wählt und importiert …';
+    status.textContent = 'KI vergleicht geeignete Treffer, bereinigt Text und Akkorde und sucht ein Songbild …';
+    refreshStatus();
+    try {
+      const data = await request('auto-import', {title:searchContext.title, artist:'', urls, free_query:true}, 85000);
+      await reviewImported(data, {}, epoch);
+    } catch (e) {
+      if (activeImport(epoch)) {
+        status.textContent = e.message + ' Du kannst weiterhin einen Treffer direkt importieren.';
+        toast(e.message);
+      }
+    } finally {
+      importBusy = false;
+      button.textContent = 'KI-Import aus bestem Treffer';
+      refreshStatus();
+    }
   }
   async function importSelected(index) {
     const selected = searchResults[index];
@@ -420,5 +448,5 @@
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
     schedule(300);
   }
-  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+  root.SongChordNAS = {init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
 })(typeof window !== 'undefined' ? window : globalThis);

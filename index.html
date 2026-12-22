@@ -616,6 +616,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .nas-hit-chords span { background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:3px 7px; color:var(--ink); font-size:13px; font-weight:650; }
 .nas-hit-excerpt { color:var(--ink-2); font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
 .nas-hit-action { width:100%; min-height:42px; margin-top:3px; justify-content:center; }
+.nas-query-form input:first-child { grid-column:auto; }
+.nas-query-form input { width:100%; min-width:0; }
+.nas-best-import { width:100%; justify-content:center; min-height:46px; }
+.nas-best-import[hidden] { display:none; }
+.nas-import-alternatives { display:grid; gap:8px; }
 .nas-browser-search { width:100%; margin-top:3px; }
 .rv-image { display:flex; align-items:center; gap:12px; margin:10px 0 14px; padding:10px; border:1px solid var(--line); border-radius:var(--r); }
 .rv-image-preview { width:72px; height:72px; object-fit:cover; border-radius:9px; background:var(--surface-2); flex:none; }
@@ -1104,14 +1109,15 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div class="modal-overlay" id="importModal">
   <div class="modal-box">
     <h3>Importieren</h3>
-    <form class="web-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
-      <input type="search" id="webTitle" oninput="SongChordNAS.resetSearch()" maxlength="160" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
-      <span class="artist-box"><input type="search" id="webArtist" onchange="SongChordNAS.resetSearch()" maxlength="160" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this); SongChordNAS.resetSearch()" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
-      <button class="btn" type="submit" id="nasSearchBtn">KI-Suche</button>
+    <form class="web-form nas-query-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
+      <input type="search" id="webTitle" oninput="SongChordNAS.resetSearch()" maxlength="160" placeholder="Songtitel, optional Interpret" aria-label="Songtitel mit oder ohne Interpret" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <button class="btn" type="submit" id="nasSearchBtn">Suchen</button>
     </form>
     <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI findet passende Songversionen. Nur im H15-WLAN.</p>
+    <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="SongChordNAS.importBest()" hidden>KI-Import aus bestem Treffer</button>
     <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Songvorschläge"></div>
-    <details class="nas-manual-settings"><summary>Alternative: Im Browser suchen</summary><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, byId('webArtist').value)">Browsersuche öffnen</button></details>
+    <details class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
+    <div class="nas-import-alternatives"><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, '')">Browsersuche öffnen</button>
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
       <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
       <input type="url" id="nasImportUrl" placeholder="https://…" aria-label="URL mit Lyrics und Akkorden" autocomplete="off" required>
@@ -1123,6 +1129,8 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       <label class="row-btn"><svg class="i"><use href="#i-file"/></svg><span>Textdatei (.txt, ChordPro)<small>Liedtext mit oder ohne Akkorde laden</small></span><input type="file" accept=".txt,.cho,.crd,.pro,.chordpro,.chopro,text/plain" onchange="importTxtFile(event)"></label>
       <label class="row-btn"><svg class="i"><use href="#i-songs"/></svg><span>Song-Datei oder Backup (.json)<small>Gespeicherte Songs mit Akkorden laden</small></span><input type="file" accept=".json" onchange="importChordJson(event)"></label>
     </div>
+    </div>
+    </details>
     <div class="modal-actions"><button class="btn-cancel" onclick="closeImportModal()">Abbrechen</button></div>
   </div>
 </div>
@@ -1210,7 +1218,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=25"></script>
+<script src="songchord-nas.js?v=26"></script>
 <script>
 // ===============================================
 // DATA
@@ -2959,7 +2967,7 @@ function downloadJSON(data, filename) {
 // ===============================================
 // IMPORT
 // ===============================================
-function showImportModal() { byId('webTitle').value = byId('webArtist').value = ''; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
+function showImportModal() { byId('webTitle').value = ''; document.getElementById('importModal').classList.add('visible'); if (window.SongChordNAS) SongChordNAS.resetSearch(); }
 function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); }
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
@@ -2972,19 +2980,13 @@ function searchWeb(title, artist) {
   webSong = { title: t && t[0].toUpperCase() + t.slice(1), artist: a };
   byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
 }
-// Aus der Songsuche: Eingabe auf Titel und Interpret verteilen, soweit erkennbar
+// From the library search, keep the full query and immediately run the
+// explicitly requested web search; no second search click or artist split.
 function openWebSearch(query) {
-  let title = query.trim(), artist = '';
-  const dash = title.match(/^(.+?)\s+[-\u2013]\s+(.+)$/);
-  const known = knownArtists().find(a => a.name.length > 2 && title.toLowerCase().includes(a.name.toLowerCase()));
-  if (known) {
-    const i = title.toLowerCase().indexOf(known.name.toLowerCase());
-    artist = known.name;
-    title = (title.slice(0, i) + ' ' + title.slice(i + known.name.length)).replace(/\s+/g, ' ').replace(/^[\s\-\u2013]+|[\s\-\u2013]+$/g, '');
-  } else if (dash) { title = dash[1]; artist = dash[2]; }
+  const title = query.trim();
   showImportModal();
   byId('webTitle').value = title;
-  byId('webArtist').value = artist;
+  if (title && window.SongChordNAS) SongChordNAS.searchSongs();
 }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
 let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
