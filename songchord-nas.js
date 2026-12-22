@@ -247,7 +247,7 @@
     pairBusy = true; refreshStatus();
     const output = el('nasDiagReport');
     if (!output) { pairBusy = false; refreshStatus(); return; }
-    output.hidden = false; output.value = 'SONGCHORD V41 – NAS-DIAGNOSE\n';
+    output.hidden = false; output.value = 'SONGCHORD V42 – NAS-DIAGNOSE\n';
     const add = line => { output.value += line + '\n'; };
     const copy = el('nasDiagCopy'); if (copy) {copy.hidden = false; copy.disabled = true;}
     try {
@@ -282,6 +282,21 @@
             xhr.onerror=xhr.ontimeout=xhr.onabort=()=>{add('Anmeldung via XMLHttpRequest: Netzwerkfehler');resolve();};
             xhr.send('{');
           } catch(e) {add('Anmeldung via XMLHttpRequest: Netzwerkfehler');resolve();}
+        });
+      }
+      if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller && typeof MessageChannel !== 'undefined') {
+        // Independent, harmless probe made in the worker itself, not the page.
+        await new Promise(resolve=>{
+          const channel = new MessageChannel(); let finished = false, timer;
+          const done = () => {if(finished)return;finished=true;clearTimeout(timer);channel.port1.close();resolve();};
+          timer=setTimeout(()=>{add('Worker-Diagnose: keine Antwort (ggf. App neu öffnen)');done();},2000);
+          channel.port1.onmessage=event=>{
+            if(event.data?.started){clearTimeout(timer);timer=setTimeout(()=>{add('Worker-Diagnose: Timeout');done();},18000);return;}
+            if(Array.isArray(event.data?.results))event.data.results.forEach(line=>add('Worker: '+line));
+            done();
+          };
+          try {navigator.serviceWorker.controller.postMessage({type:'SONGCHORD_NAS_PROBE'},[channel.port2]);}
+          catch(_) {add('Worker-Diagnose: nicht verfügbar');done();}
         });
       }
       add('Erwartet: HTTP 401 bei Bibliothek, HTTP 400 bei Anmeldung.');

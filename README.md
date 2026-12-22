@@ -103,3 +103,7 @@ Vorläufige Veröffentlichung ausschließlich über GitHub Pages. Die NAS bleibt
 ### v41 – tatsächliche iPhone-PWA und CORS-Header
 
 Der externe Diagnosetest lieferte HTTP 401/400 im Standalone-Modus, v40 meldete auf dem iPhone aber weiterhin Transportfehler. Der Client verwendet explizites CORS und nur die erforderlichen Authorization-/Content-Type-Header (kein eigener Accept-Header). In den NAS-Einstellungen steht ein rein lesender Diagnosetest direkt in der installierten App bereit, mit Vergleich der Accept-Header und XMLHttpRequest, ohne Verbindungscodes, authentisierte Datenabfragen, Familiencodeversuche, Datenänderungen oder KI-Aufrufe. Die NAS bleibt vorerst unverändert auf v39; Veröffentlichung ausschließlich GitHub Pages mit `[skip netlify]`.
+
+### v42 – umkehrbarer Service-Worker-Vergleich (GitHub Pages)
+
+In v41 scheiterten alle NAS-Anfragen aus der installierten App mit aktivem Worker, während die separate Diagnose-PWA die API erreichte. In den NAS-Einstellungen kann daher vorübergehend ausschließlich die Service-Worker-Registrierung dieser GitHub-PWA pausiert und wieder aktiviert werden. Keine Löschung des lokalen Speichers, der Gerätefreigabe oder des Cache-Inhalts; solange pausiert benötigt das Öffnen der App Internet. Ein zusätzlicher rein lesender Worker-interner Test sendet nur zwei fest definierte Probeanfragen ohne gültige Zugangsdaten und meldet HTTP-Statuscodes. Die Diagnose muss auf dem iPhone bestätigen, ob der Worker tatsächlich ursächlich ist. NAS weiterhin v39, unverändert; GitHub-Commits mit `[skip netlify]`.

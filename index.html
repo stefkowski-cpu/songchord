@@ -1192,6 +1192,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="btn quiet" type="button" id="nasDiagBtn" onclick="SongChordNAS.diagnoseConnection()">NAS-Verbindung prüfen</button>
     <textarea id="nasDiagReport" hidden readonly rows="10" aria-label="NAS-Diagnoseergebnis" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px;"></textarea>
     <button class="btn quiet" type="button" id="nasDiagCopy" onclick="SongChordNAS.copyDiagnosis()" hidden>Diagnose kopieren</button>
+    <div id="pwaCacheControl" class="nas-pair" hidden>
+      <small id="pwaCacheStatus" role="status"></small>
+      <button class="btn quiet" type="button" id="pwaCacheToggle" onclick="togglePwaCache()">Offline-Cache testweise pausieren</button>
+      <small>Nur gültig für diese GitHub-PWA. Während des Tests ist Internet zum Öffnen nötig; gespeicherte Songs und die Gerätefreigabe bleiben erhalten.</small>
+    </div>
     <small>NAS-Abruf und -Speicherung nur im H15-WLAN. Songs bleiben lokal verfügbar.</small>
   </div>
   <h2 class="prefs-section-title">Akkord-Farben</h2>
@@ -1201,7 +1206,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v41 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v42 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
@@ -1418,7 +1423,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=41"></script>
+<script src="songchord-nas.js?v=42"></script>
 <script>
 // ===============================================
 // DATA
@@ -6616,10 +6621,44 @@ renderSongList();
 installSfPreloadTrigger();
 if (window.SongChordNAS) { SongChordNAS.init(); installBestImportCompatibility(); }
 
+// Temporary, reversible A/B test in this installed GitHub PWA only.
+// This flag is independent of the song library and all NAS credentials.
+const PWA_CACHE_PAUSE = 'songchord_pwa_cache_paused_v1';
+const pwaCacheTestAvailable = location.hostname === 'stefkowski-cpu.github.io' && 'serviceWorker' in navigator;
+function pwaCachePaused() { return pwaCacheTestAvailable && localStorage.getItem(PWA_CACHE_PAUSE) === '1'; }
+function refreshPwaCacheStatus() {
+  const control = byId('pwaCacheControl');
+  if (!control || !pwaCacheTestAvailable) return;
+  control.hidden = false;
+  const paused = pwaCachePaused(), controlled = !!navigator.serviceWorker.controller;
+  byId('pwaCacheStatus').textContent = paused ? (controlled ? 'Offline-Cache pausiert. Alte Worker-Instanz ist noch aktiv: App vollständig schließen und wieder öffnen.' : 'Offline-Cache pausiert – Test ohne Service Worker.') : (controlled ? 'Offline-Cache aktiv.' : 'Offline-Cache wird eingerichtet.');
+  byId('pwaCacheToggle').textContent = paused ? 'Offline-Cache wieder aktivieren' : 'Offline-Cache testweise pausieren';
+}
+async function togglePwaCache() {
+  if (!pwaCacheTestAvailable) return;
+  const button = byId('pwaCacheToggle'); button.disabled = true;
+  try {
+    if (pwaCachePaused()) { localStorage.removeItem(PWA_CACHE_PAUSE); location.reload(); return; }
+    const scope = new URL('./', location.href).href;
+    const registration = await navigator.serviceWorker.getRegistration(scope);
+    if (registration && registration.scope !== scope) throw new Error('Andere Service-Worker-Freigabe; Abbruch ohne Änderung.');
+    // Ensure the public app can reload over the Internet before pausing the cache.
+    const check = await fetch(new URL('manifest.json?cachePauseCheck='+Date.now(),scope),{cache:'no-store',credentials:'omit',redirect:'error'});
+    if (!check.ok || !(await check.json()).name) throw new Error('GitHub Pages gerade nicht erreichbar. Offline-Cache bleibt aktiv.');
+    localStorage.setItem(PWA_CACHE_PAUSE,'1');
+    try { if (registration) await registration.unregister(); }
+    catch (error) { localStorage.removeItem(PWA_CACHE_PAUSE); throw error; }
+    location.reload();
+  } catch(e) { toast(e.message || 'Offline-Cache konnte nicht geändert werden.'); button.disabled = false; }
+}
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  if (pwaCacheTestAvailable) {
+    refreshPwaCacheStatus();
+    navigator.serviceWorker.addEventListener('controllerchange',refreshPwaCacheStatus);
+  }
+  if (!pwaCachePaused()) window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
-      .then(r => console.log('SW ok:', r.scope))
+      .then(r => { console.log('SW ok:', r.scope); refreshPwaCacheStatus(); })
       .catch(e => console.warn('SW fehler:', e));
   });
 }
