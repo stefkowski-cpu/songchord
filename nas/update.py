@@ -63,7 +63,7 @@ def start_server():
 
 
 def check_library(settings, search=False):
-    origin = "https://songchord-heim.synology.me:8794"
+    origin = next((o for o in settings["allowed_origins"] if o == "https://songchord-heim.synology.me:8794"), settings["allowed_origins"][0])
     ctx = ssl.create_default_context(cafile=CA)
     base = "https://192.168.178.2:8789/songchord/api/"
     headers = {"Authorization": "Bearer " + settings["token"], "Origin": origin}
@@ -76,7 +76,8 @@ def check_library(settings, search=False):
         raise RuntimeError("Unbekannte Songbibliothek.")
     if search:
         for endpoint, body in (("search", b'{"title":"","artist":""}'),
-                               ("preview", b'{"urls":[]}')):
+                               ("preview", b'{"urls":[]}'),
+                               ("browser-search", b'{"query":""}')):
             req = urllib.request.Request(base + endpoint, data=body,
                                          headers=dict(headers, **{"Content-Type":"application/json"}))
             try:
@@ -162,6 +163,15 @@ def main():
         if preview["status"] != "ready" or set(preview["chords"]) != {"Am","F","G","C"}:
             sys.exit("Vorschautest fehlgeschlagen. Bestehende App unveraendert.")
         print("OK: Akkordvorschau und vorhandener API-Key", flush=True)
+        # Inspect the real DDG HTML response from this NAS before installing.
+        # A refusal is never bypassed. The new external-URL fallback remains usable.
+        try:
+            ddg = backend.search_duckduckgo("beatles hey jude chords lyrics")
+            print("OK: DuckDuckGo-Livetest auf NAS; Suchtreffer:", len(ddg), flush=True)
+        except backend.APIError as exc:
+            print("HINWEIS: DuckDuckGo-Livetest nicht erfolgreich:", str(exc), flush=True)
+            print("Externe Browser-Suche und URL-Import bleiben verfuegbar. KI-Import separat.", flush=True)
+
     backup = Path(tempfile.mkdtemp(dir=str(DATA), prefix="app-backup-"))
     for name, old in previous.items():
         path = backup / name
@@ -192,7 +202,7 @@ def main():
         sys.exit("Update fehlgeschlagen. Vorherigen Anwendungsstand wiederhergestellt: " + str(backup))
     print("OK: Konfiguration, Familiencode, API-Key und Datenbank unveraendert")
     print("Gespeicherte Songs:", len(after["songs"]))
-    print("SONGAUSWAHL UND KI-IMPORT ERFOLGREICH AKTUALISIERT")
+    print("DUCKDUCKGO-SUCHE UND KI-AUSWAHL ERFOLGREICH AKTUALISIERT")
 
 
 if __name__ == "__main__":

@@ -604,7 +604,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .hit-cta { flex:none; min-height:44px; padding:0 12px; font-size:13px; border-radius:12px; }
 .hit-cta .i { width:16px; height:16px; }
 @media (max-width:560px) { .hit { display:grid; grid-template-columns:44px minmax(0,1fr); gap:8px 10px; padding:10px 4px; } .hit-actions { grid-column:2; justify-content:stretch; } .hit-actions .hit-cta { flex:1; padding:0 8px; min-width:0; white-space:normal; } }
-#importModal.directory-source .nas-query-form, #importModal.directory-source #nasOtherImportDetails { display:none !important; }
+#importModal.directory-source .nas-query-form, #importModal.directory-source #nasOtherImportDetails, #importModal.directory-auto .nas-browser-search { display:none !important; }
 .hit-text b { font-weight:600; }
 .hit-text small { color:var(--ink-2); font-size:13px; margin-top:2px; }
 .hit-note { padding:12px 4px; color:var(--ink-2); font-size:14px; }
@@ -680,6 +680,34 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   #sourceBrowserModal .source-browser-box { width:100%; height:100dvh; max-height:100dvh; border-radius:0; padding:calc(10px + var(--sat)) 10px calc(10px + var(--sab)); }
 }
 
+
+/* User-controlled DuckDuckGo results and exact source preview. */
+#duckBrowserModal { z-index:340; align-items:center; padding:12px; }
+#duckBrowserModal .source-browser-box { display:flex; flex-direction:column; width:100%; max-width:1100px; height:min(90dvh,960px); max-height:calc(100dvh - 24px); padding:14px; gap:9px; overflow:hidden; border-radius:18px; }
+.duck-query { display:flex; gap:8px; align-items:center; }
+.duck-query input { flex:1; min-width:0; }
+.duck-query .btn { flex:none; }
+.duck-panel { min-height:0; flex:1; display:flex; flex-direction:column; gap:9px; overflow-y:auto; }
+.duck-panel[hidden], #duckPreviewFrame[hidden] { display:none !important; }
+#duckStatus { margin:0; font-size:13px; overflow-wrap:anywhere; }
+#duckResults { display:grid; gap:8px; }
+.duck-result { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:12px; }
+.duck-result-title { display:block; font-size:15px; font-weight:650; color:var(--ink); overflow-wrap:anywhere; text-decoration:underline; }
+.duck-result-host { font-size:12px; color:var(--ink-2); overflow-wrap:anywhere; }
+.duck-result-actions { display:flex; gap:7px; }
+.duck-result-actions .btn { min-height:42px; font-size:13px; padding:8px 11px; }
+.duck-url-form { display:flex; gap:8px; align-items:stretch; }
+.duck-url-form input { flex:1; min-width:0; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; }
+#duckPreviewAddress { overflow-wrap:anywhere; font-size:12px; color:var(--ink-2); }
+#duckPreviewFrame { width:100%; flex:1; min-height:180px; border:1px solid var(--line); border-radius:9px; background:white; }
+#duckPreviewPanel .source-browser-actions .btn { width:100%; }
+@media (max-width:560px) {
+  #duckBrowserModal { padding:0; }
+  #duckBrowserModal .source-browser-box { height:100dvh; max-height:100dvh; border-radius:0; padding:calc(10px + var(--sat)) 10px calc(10px + var(--sab)); }
+  .duck-result { grid-template-columns:1fr; }
+  .duck-result-actions .btn { flex:1; }
+  .duck-url-form { flex-wrap:wrap; }
+}
 
 .nas-query-form { grid-template-columns:1fr; }
 .nas-query-form input:first-child { grid-column:1 / -1; }
@@ -1245,6 +1273,43 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
 </div>
 
+<!-- Render only the public DuckDuckGo result links. Original sites are not proxied. -->
+<div class="modal-overlay" id="duckBrowserModal">
+  <div class="modal-box source-browser-box" role="dialog" aria-modal="true" aria-labelledby="duckBrowserTitle">
+    <div class="source-browser-head">
+      <h3 id="duckBrowserTitle">DuckDuckGo</h3>
+      <button class="btn quiet btn-cancel" type="button" onclick="closeDuckBrowser()">Schließen</button>
+    </div>
+    <p id="duckStatus" role="status" aria-live="polite"></p>
+    <div id="duckResultsPanel" class="duck-panel">
+      <form class="duck-query" onsubmit="event.preventDefault(); searchDuckBrowser()">
+        <input type="search" id="duckQuery" maxlength="350" aria-label="DuckDuckGo-Suchbegriff" required>
+        <button type="submit" class="btn" data-ddg-action>Suchen</button>
+      </form>
+      <div class="source-browser-meta">
+        <span class="source-browser-host">DuckDuckGo · Websuche</span>
+        <a id="duckExternalSearch" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Extern öffnen ↗</a>
+      </div>
+      <div id="duckResults"></div>
+      <form class="duck-url-form" onsubmit="event.preventDefault(); importDuckSource(byId('duckManualUrl').value)">
+        <input type="url" id="duckManualUrl" placeholder="Webseiten-URL einfügen" aria-label="Webseiten-URL zum Importieren" required>
+        <button type="submit" class="btn quiet" data-ddg-action>URL importieren</button>
+      </form>
+    </div>
+    <div id="duckPreviewPanel" class="duck-panel" hidden>
+      <div class="source-browser-head">
+        <button class="btn quiet" type="button" onclick="backToDuckResults()">← Ergebnisse</button>
+        <a id="duckPreviewExternal" target="_blank" rel="noopener noreferrer" class="nas-preview-link">Original öffnen ↗</a>
+      </div>
+      <strong id="duckPreviewTitle"></strong>
+      <span id="duckPreviewAddress"></span>
+      <p class="web-hint">Wenn die Webseite das Einbetten blockiert, öffne das Original. Importiert wird die ausgewählte Adresse oben.</p>
+      <iframe id="duckPreviewFrame" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Ausgewählte Original-Webseite" hidden></iframe>
+      <button class="btn" type="button" data-ddg-action onclick="importDuckSource(duckSelectedUrl)">Diese Seite importieren</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay top" id="pasteModal">
   <div class="modal-box">
     <h3>Song &uuml;bernehmen</h3>
@@ -1328,7 +1393,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=34"></script>
+<script src="songchord-nas.js?v=35"></script>
 <script>
 // ===============================================
 // DATA
@@ -1885,7 +1950,7 @@ function dismissModal(m) { const b = m.querySelector('.btn-cancel, .btn-cancel-r
 document.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('modal-overlay')) dismissModal(e.target); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const open = document.querySelector('#sourceBrowserModal.visible') || document.querySelector('.modal-overlay.visible');
+  const open = document.querySelector('#duckBrowserModal.visible') || document.querySelector('#sourceBrowserModal.visible') || document.querySelector('.modal-overlay.visible');
   if (open) dismissModal(open);
 });
 
@@ -3124,6 +3189,7 @@ function showImportModal() {
   closeSourceBrowser();
   modal.classList.remove('files-only');
   modal.classList.remove('directory-source');
+  modal.classList.remove('directory-auto');
   if (modal.parentElement !== document.body) document.body.append(modal);
   byId('importTitle').textContent = 'Chords & Lyrics suchen';
   byId('webTitle').value = ''; byId('webArtist').value = '';
@@ -3532,7 +3598,7 @@ function renderNewSongHits(q, emptyText) {
   const row = (i, title, sub, cover) =>
     '<div class="hit">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
     '<div class="hit-actions"><button type="button" class="btn quiet hit-cta" onclick="chooseDirectoryHit(' + i + ', false)">' +
-    'Im Browser anschauen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">Importieren</button></div></div>';
+    'Im Browser anschauen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">KI-Import</button></div></div>';
   byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h,i) => row(i,h.title,h.artist,
     h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : icon('songs'))).join('')
     : '<p class="hit-note">' + esc(emptyText || '') + '</p>') +
@@ -3542,34 +3608,150 @@ function renderNewSongHits(q, emptyText) {
 function directoryHitAt(i) {
   return i === -1 ? {title:byId('newSongQuery').value.trim(),artist:''} : newSongHits[i];
 }
+// Two independent actions. The manual path never calls AI search or
+// automatic source selection; the automatic path never selects the first DOM hit.
 async function chooseDirectoryHit(i, directlyImport) {
   const hit = directoryHitAt(i);
   if (!hit || !hit.title || !window.SongChordNAS) { toast('NAS-Verbindung erforderlich'); return; }
-  const modal = byId('importModal');
-  if (verifiedSearchRunning || modal.classList.contains('visible')) return;
+  if (byId('importModal').classList.contains('visible') || byId('duckBrowserModal').classList.contains('visible')) return;
   byId('newSongQuery').blur();
+  if (!directlyImport) { await openDuckBrowser(hit); return; }
   showImportModal();
-  modal.classList.add('directory-source');
+  const modal = byId('importModal');
+  modal.classList.add('directory-source', 'directory-auto');
   byId('importTitle').textContent = hit.artist ? hit.title + ' · ' + hit.artist : hit.title;
-  byId('webTitle').value = [hit.artist,hit.title].filter(Boolean).join(' ').slice(0,160);
-  const pending = searchVerifiedSources(), epoch = verifiedSearchEpoch;
-  await pending;
-  const current = () => epoch === verifiedSearchEpoch && modal.classList.contains('visible') && modal.classList.contains('directory-source');
-  if (!current()) return;
-  const best = sourceRows().find(sourceIsVerified);
-  if (!best) return; // The existing dialog explains access/format failures; no import.
-  if (!directlyImport) {
-    openSourceBrowser(sourceURL(best),best.querySelector('.nas-hit-browser'));
-    return;
+  const epoch = verifiedSearchEpoch;
+  const current = () => epoch === verifiedSearchEpoch && modal.classList.contains('visible');
+  const status = byId('nasSearchStatus');
+  status.textContent = 'KI sucht und vergleicht geeignete Akkordseiten …';
+  try {
+    const data = await SongChordNAS.autoImport({title:hit.title.slice(0,160),artist:hit.artist.slice(0,160)}, message => {
+      if (current()) status.textContent = message;
+    });
+    if (!current()) return;
+    const image = data.image ? await normalizeImportedImage(data.image) : '';
+    if (!current()) return;
+    closeImportModal();
+    openDirectoryDraft(data, hit, image, false);
+  } catch (error) {
+    if (current()) status.textContent = (error.message || 'KI-Import fehlgeschlagen.') + ' Du kannst die Browser-Suche verwenden.';
   }
-  // The legacy client's status refresh is asynchronous. Wait briefly for its
-  // import button to become enabled rather than racing the preview response.
-  for (let i=0; i<50 && current(); i++) {
-    const button = bestPreviewButton();
-    if (button) { button.click(); return; }
-    await new Promise(resolve => setTimeout(resolve,100));
+}
+function openDirectoryDraft(data, hit, image, fromDuck) {
+  openReview(data.text, {title:data.title || hit.title,artist:data.artist || hit.artist,key:data.key || '',capo:data.capo || 0,
+    image,imageSource:image ? data.imageSource : '',imageRequested:true,sourceUrl:data.sourceUrl,sourcesChecked:data.sourcesChecked || 0}, hit);
+  rv.fromDirectory = true;
+  rv.fromDuckBrowser = fromDuck;
+}
+let duckEpoch = 0, duckSong = null, duckBusy = false, duckSelectedUrl = '';
+function duckCurrent(epoch) {
+  return epoch === duckEpoch && byId('duckBrowserModal').classList.contains('visible');
+}
+function setDuckBusy(busy) {
+  duckBusy = busy;
+  byId('duckBrowserModal').querySelectorAll('[data-ddg-action]').forEach(button => button.disabled = busy);
+}
+function backToDuckResults() {
+  const frame = byId('duckPreviewFrame');
+  frame.removeAttribute('src'); frame.hidden = true;
+  duckSelectedUrl = '';
+  byId('duckPreviewPanel').hidden = true;
+  byId('duckResultsPanel').hidden = false;
+}
+function closeDuckBrowser() {
+  duckEpoch++;
+  byId('duckBrowserModal').classList.remove('visible');
+  backToDuckResults();
+  setDuckBusy(false);
+}
+async function openDuckBrowser(hit) {
+  duckSong = {title:hit.title, artist:hit.artist || ''};
+  byId('duckQuery').value = [duckSong.artist,duckSong.title,'chords lyrics'].filter(Boolean).join(' ').slice(0,350);
+  byId('duckManualUrl').value = '';
+  byId('duckResults').textContent = '';
+  backToDuckResults();
+  byId('duckBrowserModal').classList.add('visible');
+  await searchDuckBrowser();
+}
+async function searchDuckBrowser() {
+  if (duckBusy) return;
+  const query = byId('duckQuery').value.trim();
+  if (!query) return;
+  const epoch = ++duckEpoch;
+  byId('duckExternalSearch').href = 'https://duckduckgo.com/?q=' + encodeURIComponent(query);
+  byId('duckResults').textContent = '';
+  const status = byId('duckStatus');
+  status.textContent = 'DuckDuckGo sucht …';
+  setDuckBusy(true);
+  try {
+    const results = await SongChordNAS.searchBrowser(query);
+    if (!duckCurrent(epoch)) return;
+    renderDuckResults(results);
+    status.textContent = results.length ? results.length + ' Suchtreffer · Wähle eine Seite zum Anschauen oder Importieren.' : 'Keine Treffer. Du kannst die Suche ändern.';
+  } catch (error) {
+    if (duckCurrent(epoch)) status.textContent = (error.message || 'DuckDuckGo nicht erreichbar.') + ' Extern öffnen und bei Bedarf die Webseiten-URL einfügen.';
+  } finally { if (duckCurrent(epoch)) setDuckBusy(false); }
+}
+function renderDuckResults(results) {
+  const list = byId('duckResults');
+  list.textContent = '';
+  for (const result of results) {
+    let url;
+    try {
+      url = new URL(result.url);
+      if (!['http:','https:'].includes(url.protocol) || url.username || url.password) continue;
+    } catch (_) { continue; }
+    const article = createPreviewElement('article','duck-result');
+    const text = createPreviewElement('div');
+    const title = createPreviewElement('button','duck-result-title',result.title || url.hostname);
+    title.type = 'button'; title.setAttribute('data-ddg-action','');
+    title.addEventListener('click',() => openDuckSource(url.href,result.title));
+    text.append(title,createPreviewElement('div','duck-result-host',url.hostname));
+    const actions = createPreviewElement('div','duck-result-actions');
+    const view = createPreviewElement('button','btn quiet','Anschauen');
+    const imp = createPreviewElement('button','btn','Importieren');
+    for (const button of [view,imp]) {button.type='button';button.setAttribute('data-ddg-action','');}
+    view.addEventListener('click',() => openDuckSource(url.href,result.title));
+    imp.addEventListener('click',() => importDuckSource(url.href));
+    actions.append(view,imp);article.append(text,actions);list.append(article);
   }
-  if (current()) byId('nasSearchStatus').textContent = 'Quelle gefunden. Bitte Import starten, sobald die NAS bereit ist.';
+}
+function openDuckSource(value,title) {
+  if (duckBusy) return;
+  const url = new URL(value);
+  duckSelectedUrl = url.href;
+  byId('duckPreviewTitle').textContent = title || url.hostname;
+  byId('duckPreviewAddress').textContent = url.href;
+  byId('duckPreviewExternal').href = url.href;
+  const frame = byId('duckPreviewFrame');
+  frame.hidden = url.protocol !== 'https:';
+  if (!frame.hidden) frame.src = url.href;
+  else frame.removeAttribute('src');
+  byId('duckResultsPanel').hidden = true;
+  byId('duckPreviewPanel').hidden = false;
+  byId('duckStatus').textContent = 'Ausgewählte Webseite';
+}
+async function importDuckSource(value) {
+  if (duckBusy || !duckSong) return;
+  let url;
+  try {
+    url = new URL(value.trim());
+    if (!['http:','https:'].includes(url.protocol) || url.username || url.password) throw Error();
+  } catch (_) { byId('duckStatus').textContent = 'Bitte eine gültige Webseiten-URL eingeben.'; return; }
+  const epoch = ++duckEpoch, song = {...duckSong};
+  setDuckBusy(true);
+  const status = byId('duckStatus');
+  status.textContent = 'Importiere genau diese Seite: ' + url.hostname + ' …';
+  try {
+    const data = await SongChordNAS.importBrowserUrl(url.href,song);
+    if (!duckCurrent(epoch)) return;
+    const image = data.image ? await normalizeImportedImage(data.image) : '';
+    if (!duckCurrent(epoch)) return;
+    closeDuckBrowser();
+    openDirectoryDraft(data,song,image,true);
+  } catch (error) {
+    if (duckCurrent(epoch)) status.textContent = error.message || 'Diese Seite konnte nicht importiert werden. Bitte eine andere wählen.';
+  } finally { if (duckCurrent(epoch)) setDuckBusy(false); }
 }
 function browserSearchFromModal() { searchWeb(byId('webTitle').value, ''); }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
@@ -3823,8 +4005,19 @@ function reviewToText() {
 }
 function discardReview() {
   const selection = rv && rv.searchSelection;
+  const fromDirectory = rv && rv.fromDirectory;
+  const fromDuck = rv && rv.fromDuckBrowser;
   if (!selection && !confirm('Import verwerfen?')) return;
   rv = null;
+  if (fromDirectory) {
+    showNewSongMenu();
+    if (fromDuck && duckSong) {
+      backToDuckResults();
+      byId('duckBrowserModal').classList.add('visible');
+      byId('duckStatus').textContent = 'Import verworfen. Wähle eine andere Webseite.';
+    }
+    return;
+  }
   if (selection) {
     showNewSongMenu();
     byId('webTitle').value = selection.query;

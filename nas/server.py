@@ -241,6 +241,84 @@ def result_url(value):
         return ""
 
 
+def duckduckgo_target(href):
+    """Only direct organic result links; unwrap DDG's public result redirect."""
+    try:
+        if not isinstance(href, str) or not href:
+            return ""
+        absolute = urllib.parse.urljoin("https://html.duckduckgo.com/", href)
+        parsed = urllib.parse.urlsplit(absolute)
+        host = (parsed.hostname or "").lower()
+        if host in ("duckduckgo.com", "www.duckduckgo.com", "html.duckduckgo.com", "links.duckduckgo.com"):
+            if parsed.path.rstrip("/") != "/l":
+                return ""
+            absolute = urllib.parse.parse_qs(parsed.query).get("uddg", [""])[0]
+        url = result_url(absolute)
+        if not url:
+            return ""
+        target_host = urllib.parse.urlsplit(url).hostname or ""
+        if target_host == "duckduckgo.com" or target_host.endswith(".duckduckgo.com"):
+            return ""
+        return url
+    except (ValueError, TypeError):
+        return ""
+
+
+class DuckDuckGoResults(HTMLParser):
+    """Extract bounded title/URL pairs, never return external HTML or scripts."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.results = []
+        self.seen = set()
+        self.current = None
+        self.title_parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        attrs = dict(attrs)
+        classes = set((attrs.get("class") or "").split())
+        self.current = duckduckgo_target(attrs.get("href")) if "result__a" in classes else None
+        self.title_parts = []
+
+    def handle_data(self, data):
+        if self.current and len(self.title_parts) < 40:
+            self.title_parts.append(data[:300])
+
+    def handle_endtag(self, tag):
+        if tag != "a" or not self.current:
+            return
+        url = self.current
+        title = " ".join(" ".join(self.title_parts).split())[:240]
+        if title and url not in self.seen and len(self.results) < 12:
+            self.seen.add(url)
+            self.results.append({"url":url, "title":title})
+        self.current = None
+        self.title_parts = []
+
+
+def search_duckduckgo(query):
+    if not isinstance(query, str) or not query.strip() or len(query) > 350:
+        raise APIError(400, "Bitte einen Suchbegriff eingeben.")
+    # One user-initiated standard HTML search. Do not retry a refusal or
+    # challenge, spoof browser headers, proxy arbitrary pages, or execute JS.
+    url = "https://html.duckduckgo.com/html/?" + urllib.parse.urlencode({"q":query.strip()})
+    try:
+        source, ctype, final_url = fetch_document(url, budget=15)
+    except APIError as exc:
+        match = re.search(r"HTTP (\d{3})", str(exc))
+        suffix = " (HTTP " + match.group(1) + ")" if match else ""
+        raise APIError(422, "DuckDuckGo ist fuer den automatischen Abruf nicht erreichbar" + suffix + ". Bitte im Browser oeffnen.") from None
+    if urllib.parse.urlsplit(final_url).hostname not in ("html.duckduckgo.com", "duckduckgo.com", "www.duckduckgo.com") or ctype not in ("text/html", "application/xhtml+xml"):
+        raise APIError(422, "DuckDuckGo lieferte keine abrufbare Trefferliste.")
+    parser = DuckDuckGoResults()
+    parser.feed(source)
+    parser.close()
+    if not parser.results:
+        raise APIError(422, "DuckDuckGo lieferte keine auslesbaren Suchtreffer. Bitte im Browser oeffnen.")
+    return parser.results
+
+
 def search_with_ai(title, artist, config):
     if not isinstance(title, str) or not title.strip() or len(title) > 160 or not isinstance(artist, str) or len(artist) > 160:
         raise APIError(400, "Bitte Songtitel und optional den Interpreten eingeben.")
@@ -972,6 +1050,19 @@ class Handler(BaseHTTPRequestHandler):
                         raise APIError(429, "Bitte kurz warten und erneut suchen.")
                     self.server.last_search = time.monotonic()
                     self.send_json(200, {"results": search_with_ai(p.get("title"), p.get("artist", ""), self.server.config)})
+                finally:
+                    self.server.search_lock.release()
+            elif path == "/songchord/api/browser-search":
+                query = self.read_payload(4096).get("query")
+                if not isinstance(query, str) or not query.strip() or len(query) > 350:
+                    raise APIError(400, "Bitte einen Suchbegriff eingeben.")
+                if not self.server.search_lock.acquire(blocking=False):
+                    raise APIError(429, "Eine Suche läuft bereits.")
+                try:
+                    if time.monotonic() - getattr(self.server, "last_browser_search", 0) < 3:
+                        raise APIError(429, "Bitte kurz warten und erneut suchen.")
+                    self.server.last_browser_search = time.monotonic()
+                    self.send_json(200, {"results":search_duckduckgo(query), "provider":"DuckDuckGo"})
                 finally:
                     self.server.search_lock.release()
             elif path == "/songchord/api/preview":

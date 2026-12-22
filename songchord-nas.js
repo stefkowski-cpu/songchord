@@ -445,7 +445,7 @@
         const good = (Array.isArray(checked.previews) ? checked.previews : []).filter(p => p.status === 'ready').map(p => publicResultUrl(p.url)).filter(u => urls.includes(u));
         if (good.length) {
           progress('Importiere beste Version …');
-          const data = await request('auto-import', {title:song.title, artist:song.artist, urls:good, free_query:true}, 85000);
+          const data = await request('auto-import', {title:song.title, artist:song.artist, urls:good, free_query:!song.artist.trim()}, 85000);
           if (typeof data.text !== 'string' || !data.text.trim()) throw nothing();
           return Object.assign({}, data, {sourceUrl:publicResultUrl(data.sourceUrl), imageSource:publicResultUrl(data.imageSource)});
         }
@@ -459,6 +459,33 @@
       if (e.code === 422) throw nothing();
       if (e.offline) { reachable = false; throw fail('NAS nicht erreichbar. KI-Import geht nur im H15-WLAN.'); }
       throw e;
+    } finally { importBusy = false; refreshStatus(); }
+  }
+  // User-selected browser search: no AI call or automatic page selection.
+  async function searchBrowser(query) {
+    if (!ready()) throw new Error('Gerät zuerst mit der NAS verbinden.');
+    if (importBusy || pairBusy) throw new Error('Eine Anfrage läuft bereits. Bitte kurz warten.');
+    importBusy = true; refreshStatus();
+    try {
+      const data = await request('browser-search', {query}, 25000);
+      if (data.provider !== 'DuckDuckGo' || !Array.isArray(data.results)) throw new Error('Keine gültige DuckDuckGo-Trefferliste.');
+      const seen = new Set();
+      return data.results.slice(0,12).map(r => ({
+        url:publicResultUrl(r && r.url), title:typeof r?.title === 'string' ? r.title.slice(0,240) : ''
+      })).filter(r => r.url && !seen.has(r.url) && seen.add(r.url));
+    } finally { importBusy = false; refreshStatus(); }
+  }
+  // Import precisely the URL selected by the user; no alternate source search.
+  async function importBrowserUrl(value, song) {
+    const url = publicResultUrl(value);
+    if (!url) throw new Error('Bitte eine gültige Webseiten-URL eingeben.');
+    if (!ready()) throw new Error('Gerät zuerst mit der NAS verbinden.');
+    if (importBusy || pairBusy) throw new Error('Eine Anfrage läuft bereits. Bitte kurz warten.');
+    importBusy = true; refreshStatus();
+    try {
+      const data = await request('import', {url,title:song.title,artist:song.artist}, 105000);
+      if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Die gewählte Seite liefert keinen importierbaren Song.');
+      return Object.assign({}, data, {sourceUrl:publicResultUrl(data.sourceUrl) || url,imageSource:publicResultUrl(data.imageSource)});
     } finally { importBusy = false; refreshStatus(); }
   }
   async function importUrl() {
@@ -490,5 +517,5 @@
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
     schedule(300);
   }
-  root.SongChordNAS = {autoImport, init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
+  root.SongChordNAS = {autoImport, searchBrowser, importBrowserUrl, init, changed, openSettings, saveSettings, manual, importUrl, searchSongs, importBest, resetSearch, saveFamilyCode, redeemPairCode, viewChanged: () => { if (initialized && safeView()) schedule(300); }};
 })(typeof window !== 'undefined' ? window : globalThis);
