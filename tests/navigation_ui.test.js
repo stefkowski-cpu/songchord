@@ -10,9 +10,11 @@ assert.match(html, /id="navList"[^>]*onclick="showSongList\(\)"[^>]*>[\s\S]*?Son
 const createPanel = panel('newSongPanel','catalogPanel');
 assert.match(createPanel, /id="newSongQuery"/);
 assert.match(createPanel, /oninput="onNewSongQuery\(\)"/);
-assert.doesNotMatch(html, /api\.deezer\.com/);
-assert.match(createPanel, /onsubmit="event.preventDefault\(\); searchNewSong\(\)"/);
-assert.match(createPanel, /id="newSongSourceMount"/);
+assert.match(html, /api\.deezer\.com/);
+assert.match(html, /setAttribute\('sandbox', 'allow-scripts'\)/);
+assert.match(createPanel, /onsubmit="event.preventDefault\(\); byId\('newSongQuery'\).blur\(\)"/);
+assert.match(createPanel, /id="newSongHits"/);
+assert.doesNotMatch(createPanel, /Chords &amp; Lyrics suchen/);
 assert.match(createPanel, /onclick="createNewSong\(\)"/);
 assert.match(createPanel, /Song manuell eingeben/);
 const catalogPanel = panel('catalogPanel','reviewView');

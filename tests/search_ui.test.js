@@ -119,21 +119,45 @@ async function run(){
   api.resetSearch();
   assert.equal(element('nasBestImportBtn').hidden,true);
   assert.equal(list.children.length,0);
-  // The main search submits the complete query straight to the source chooser.
-  let triggered=0, queryField={value:''}, inline=false, mounted=false;
+  // Directory rows use one action click: find verified sources and either
+  // open the exact original page or start its import, without a second CTA.
+  let searches=0, imported=0, browsers=0, candidate=true, delay=false, releaseSearch;
+  let epoch=0;
+  const queryField={value:''}, titleField={textContent:''}, statusField={textContent:''};
   const input={value:'Test song Own artist',blur(){}};
-  const modal={classList:{add(c){assert.equal(c,'inline-source');inline=true;}}};
-  const mount={append(el){assert.equal(el,modal);mounted=true;}};
-  const hitCtx={showImportModal(){queryField.value='';},byId:id=>({newSongQuery:input,importModal:modal,newSongSourceMount:mount,webTitle:queryField})[id],
-    window:{SongChordNAS:true},SongChordNAS:{autoImport(){throw Error('must not auto-import before preview');}},
-    verifiedSearchRunning:false,sourceImportSelection:null,searchVerifiedSources:async()=>{triggered++;},toast(){}};
+  const classes=new Set();
+  const modal={classList:{add(c){classes.add(c);},contains(c){return classes.has(c);}}};
+  const button={click(){imported++;}};
+  const row={querySelector(){return {id:'browser'};}};
+  const hitCtx={
+    byId:id=>({newSongQuery:input,importModal:modal,webTitle:queryField,importTitle:titleField,nasSearchStatus:statusField})[id],
+    showImportModal(){classes.add('visible');queryField.value='';},
+    window:{SongChordNAS:true},verifiedSearchRunning:false,
+    get verifiedSearchEpoch(){return epoch;},
+    async searchVerifiedSources(){epoch++;searches++;if(delay)await new Promise(r=>releaseSearch=r);},
+    sourceRows:()=>candidate?[row]:[],sourceIsVerified:()=>true,sourceURL:r=>{assert.equal(r,row);return 'https://other.example/song';},
+    openSourceBrowser(url){assert.equal(url,'https://other.example/song');browsers++;},
+    bestPreviewButton:()=>button,toast(){},setTimeout
+  };
   vm.createContext(hitCtx);
-  const hitStart=html.indexOf('async function searchNewSong() {'),hitEnd=html.indexOf('function browserSearchFromModal()',hitStart);
-  vm.runInContext(html.slice(hitStart,hitEnd),hitCtx);
-  await hitCtx.searchNewSong();
+  const hitStart=html.indexOf('async function chooseDirectoryHit(i, directlyImport) {'),hitEnd=html.indexOf('function browserSearchFromModal()',hitStart);
+  vm.runInContext('function directoryHitAt(i){return i===0 ? {title:"Test song",artist:"Own artist"} : {title:byId("newSongQuery").value,artist:""};}'+html.slice(hitStart,hitEnd),hitCtx);
+  await hitCtx.chooseDirectoryHit(0,false);
+  assert.equal(queryField.value,'Own artist Test song');
+  assert.equal(titleField.textContent,'Test song · Own artist');
+  assert.equal(searches,1);assert.equal(browsers,1);assert.equal(imported,0);
+  classes.clear();
+  await hitCtx.chooseDirectoryHit(0,true);
+  assert.equal(searches,2);assert.equal(imported,1);
+  classes.clear();candidate=false;
+  await hitCtx.chooseDirectoryHit(-1,true);
   assert.equal(queryField.value,'Test song Own artist');
-  assert.equal(triggered,1);
-  assert(inline&&mounted);
+  assert.equal(imported,1,'no verified source: no import');
+  classes.clear();candidate=true;delay=true;
+  const loading=hitCtx.chooseDirectoryHit(0,true);
+  classes.clear();epoch++;
+  releaseSearch();await loading;
+  assert.equal(imported,1,'closing the dialog invalidates late actions');
   // A late server reply from the unchanged client cannot open a cancelled draft.
   data.results=[{url:'https://other.example/song',title:'Test'}];
   holdImport=true;

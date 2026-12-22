@@ -594,15 +594,20 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 #newSongPanel[hidden], #catalogPanel[hidden] { display:none !important; }
 .new-song-panel { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
 .new-song-search { margin:0; }
-.new-song-form { display:grid; gap:9px; }
-.new-song-submit { width:100%; min-height:46px; justify-content:center; }
-#newSongSourceMount:empty { display:none; }
-#importModal.inline-source { position:static; inset:auto; background:transparent; z-index:auto; }
-#importModal.inline-source.visible { display:block; }
-#importModal.inline-source .modal-box { width:100%; max-width:none; max-height:none; overflow:visible; padding:0; border-radius:0; background:transparent; animation:none; }
-#importModal.inline-source #importTitle, #importModal.inline-source .nas-query-form, #importModal.inline-source #nasOtherImportDetails { display:none !important; }
-#importModal.inline-source .nas-cancel-import { top:calc(54px + var(--sat)); }
-#importModal.inline-source .modal-actions { margin-top:8px; }
+.hit-list { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
+.hit-list[hidden] { display:none; }
+.hit { display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:7px 4px; border-bottom:1px solid var(--line); }
+.hit-cover { flex:none; width:44px; height:44px; border-radius:8px; background:var(--surface-2); object-fit:cover; display:grid; place-items:center; color:var(--ink-3); }
+.hit-text { flex:1; min-width:0; }
+.hit-text b, .hit-text small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.25; }
+.hit-actions { display:flex; flex:none; gap:8px; align-items:center; }
+.hit-cta { flex:none; min-height:44px; padding:0 12px; font-size:13px; border-radius:12px; }
+.hit-cta .i { width:16px; height:16px; }
+@media (max-width:560px) { .hit { display:grid; grid-template-columns:44px minmax(0,1fr); gap:8px 10px; padding:10px 4px; } .hit-actions { grid-column:2; justify-content:stretch; } .hit-actions .hit-cta { flex:1; padding:0 8px; min-width:0; white-space:normal; } }
+#importModal.directory-source .nas-query-form, #importModal.directory-source #nasOtherImportDetails { display:none !important; }
+.hit-text b { font-weight:600; }
+.hit-text small { color:var(--ink-2); font-size:13px; margin-top:2px; }
+.hit-note { padding:12px 4px; color:var(--ink-2); font-size:14px; }
 #importModal.files-only .nas-query-form, #importModal.files-only .nas-search-status, #importModal.files-only summary, #importModal.files-only .nas-browser-search { display:none; }
 .new-song-panel .row-btn { min-height:70px; padding:14px; }
 .new-song-panel .row-btn .new-song-chevron { margin-left:auto; color:var(--ink-3); width:18px; height:18px; flex:none; }
@@ -748,15 +753,12 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="btn quiet" type="button" id="nasSyncBtn" onclick="SongChordNAS.manual()">Jetzt synchronisieren</button>
   </div>
   <section id="newSongPanel" class="new-song-panel" aria-label="Neuen Song hinzufügen" hidden>
-    <form class="new-song-form" role="search" onsubmit="event.preventDefault(); searchNewSong()">
-      <div class="search new-song-search">
-        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-        <input type="search" id="newSongQuery" maxlength="160" placeholder="Songtitel und optional Interpret" aria-label="Songtitel und optional Interpret" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" oninput="onNewSongQuery()">
-        <button type="button" class="icon-btn" id="newSongClear" onclick="clearNewSongQuery()" aria-label="Suche löschen" hidden><svg class="i"><use href="#i-close"/></svg></button>
-      </div>
-      <button class="btn new-song-submit" type="submit"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Chords &amp; Lyrics suchen</button>
+    <form class="search new-song-search" role="search" onsubmit="event.preventDefault(); byId('newSongQuery').blur()">
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" id="newSongQuery" maxlength="160" placeholder="Titel oder Interpret" aria-label="Neuen Song nach Titel oder Interpret suchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" oninput="onNewSongQuery()">
+      <button type="button" class="icon-btn" id="newSongClear" onclick="clearNewSongQuery()" aria-label="Suche löschen" hidden><svg class="i"><use href="#i-close"/></svg></button>
     </form>
-    <div id="newSongSourceMount"></div>
+    <div id="newSongHits" class="hit-list" aria-live="polite" hidden></div>
     <button class="row-btn new-song-manual" type="button" onclick="createNewSong()">
       <svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>
       <span>Song manuell eingeben<small>Songtext und Akkorde selbst erfassen</small></span>
@@ -1326,7 +1328,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=33"></script>
+<script src="songchord-nas.js?v=34"></script>
 <script>
 // ===============================================
 // DATA
@@ -1717,7 +1719,7 @@ function rememberSong(id) {
 }
 
 function showSongList() {
-  if (byId('importModal')?.classList.contains('inline-source') &&
+  if (byId('importModal')?.classList.contains('directory-source') &&
       byId('importModal').classList.contains('visible')) dismissImportDialog();
   setView('listView');
   byId('newSongPanel').hidden = true;
@@ -1777,7 +1779,7 @@ function navigateBack() {
 // Zentrale Stelle fuer Ansichtswechsel: raeumt die verlassene Ansicht auf
 function setView(id) {
   const prev = document.body.dataset.view;
-  if (id !== 'listView' && byId('importModal')?.classList.contains('inline-source') &&
+  if (id !== 'listView' && byId('importModal')?.classList.contains('directory-source') &&
       byId('importModal').classList.contains('visible')) dismissImportDialog();
   if (prev === 'listView' && id !== prev && !byId('catalogPanel').hidden) listScrollY = window.scrollY;
   if (prev === 'songView' && id !== prev) { flushText(); stopPlayback(); closeChordPopup(); }
@@ -3121,7 +3123,7 @@ function showImportModal() {
   const modal = byId('importModal');
   closeSourceBrowser();
   modal.classList.remove('files-only');
-  modal.classList.remove('inline-source');
+  modal.classList.remove('directory-source');
   if (modal.parentElement !== document.body) document.body.append(modal);
   byId('importTitle').textContent = 'Chords & Lyrics suchen';
   byId('webTitle').value = ''; byId('webArtist').value = '';
@@ -3444,35 +3446,130 @@ function searchWeb(title, artist) {
   webSong = { title: t && t[0].toUpperCase() + t.slice(1), artist: a };
   byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
 }
-// Direct website search. The existing NAS client reads webTitle and uses
-// the visible import container; mount it inline rather than opening a
-// second search form or showing a directory of recordings.
+// ===== Songsuche beim Tippen =====
+// Titel und Interpreten kommen aus dem oeffentlichen Deezer-Verzeichnis. Deezer erlaubt aus dem
+// Browser nur Skript-Antworten (JSONP). Diese laufen in einem abgeschotteten Rahmen ohne Zugriff
+// auf Songs, NAS-Zugang oder die Seite; heraus kommen nur Textdaten.
+let songDirectory = null, directorySeq = 0;
+const directoryWaiting = new Map();
+function directoryFrame() {
+  if (songDirectory) return songDirectory;
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.hidden = true;
+  frame.title = 'Songverzeichnis';
+  frame.srcdoc = '<meta name="referrer" content="no-referrer"><script>' +
+    'onmessage=function(e){if(e.source!==parent)return;var d=e.data,s=document.createElement("script"),n="cb"+d.id;' +
+    'function end(r){delete window[n];s.remove();parent.postMessage({id:d.id,result:r},"*")}' +
+    'window[n]=function(r){end(r&&Array.isArray(r.data)?r.data.map(function(x){return{title:x.title,artist:x.artist&&x.artist.name,cover:x.album&&x.album.cover_small}}):null)};' +
+    's.onerror=function(){end(null)};' +
+    's.src="https://api.deezer.com/search?limit=30&output=jsonp&callback="+n+"&q="+encodeURIComponent(d.q);document.head.append(s)}<\/script>';
+  window.addEventListener('message', e => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    const done = directoryWaiting.get(e.data.id);
+    if (done) done(e.data.result);
+  });
+  songDirectory = new Promise(resolve => { frame.onload = () => resolve(frame); });
+  document.body.append(frame);
+  return songDirectory;
+}
+// Keep only distinct compositions per artist, preserving the first ranked cover.
+function plainTitle(title) {
+  const suffix = /\s*[(\[][^)\]]*\b(?:remaster(?:ed)?|take\s*\d+|mix|edit|version|live|deluxe|bonus|soundtrack|motion picture|feat\.?|ft\.?)\b[^)\]]*[)\]]\s*$/i;
+  let result = title.trim(), previous;
+  do {
+    previous = result;
+    result = result.replace(suffix, '').replace(/\s+-\s+(?:(?:\d{4}\s+)?remaster(?:ed)?|take\s*\d+|(?:\d{4}\s+)?mix|radio edit|live).*$/i, '').trim();
+  } while (result && result !== previous);
+  return result || title.trim();
+}
+function directorySongKey(title, artist) {
+  return plainTitle(title).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim() + '|' + artistKey(artist || '');
+}
+function normalizeDirectoryResults(raw, q) {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set(), copies = /karaoke|originally performed|made famous|in the style of|instrumental|\b(8|16)-bit\b|sing2|higher key|lower key/i;
+  return raw.filter(r => r && typeof r.title === 'string' && typeof r.artist === 'string' &&
+    r.title.trim() && r.artist.trim() && (!copies.test(r.title + ' ' + r.artist) || copies.test(q))).map(r => ({
+    title:plainTitle(r.title.slice(0,200)), artist:r.artist.slice(0,200),
+    cover:typeof r.cover === 'string' && /^https:\/\/[a-z0-9.-]+\.dzcdn\.net\/[^"'<>\s]+$/.test(r.cover) ? r.cover : ''
+  })).filter(r => { const key = directorySongKey(r.title,r.artist); return !seen.has(key) && seen.add(key); }).slice(0,10);
+}
+async function searchDirectory(q) {
+  const frame = await directoryFrame(), id = ++directorySeq;
+  const raw = await new Promise(resolve => {
+    directoryWaiting.set(id, resolve);
+    setTimeout(resolve, 8000, null);
+    frame.contentWindow.postMessage({id, q}, '*');
+  });
+  directoryWaiting.delete(id);
+  return normalizeDirectoryResults(raw,q);
+}
+let newSongTimer, newSongSeq = 0, newSongHits = [];
 function onNewSongQuery() {
-  const query = byId('newSongQuery').value.trim(), modal = byId('importModal');
-  byId('newSongClear').hidden = !query;
-  if (modal.classList.contains('inline-source') && modal.classList.contains('visible') &&
-      query !== byId('webTitle').value) {
-    closeImportModal();
-    resetVerifiedSourceSearch();
-  }
+  const q = byId('newSongQuery').value.trim(), seq = ++newSongSeq;
+  byId('newSongClear').hidden = !q;
+  clearTimeout(newSongTimer);
+  newSongHits = [];
+  if (q.length < 2) { byId('newSongHits').hidden = true; byId('newSongHits').innerHTML = ''; return; }
+  // Old rows must not remain clickable for a different query while waiting.
+  renderNewSongHits(q, 'Suche …');
+  newSongTimer = setTimeout(async () => {
+    let hits = null;
+    try { hits = await searchDirectory(q); } catch (_) {}
+    if (seq !== newSongSeq) return;
+    newSongHits = hits || [];
+    renderNewSongHits(q, hits ? 'Kein passender Song gefunden.' : 'Songverzeichnis gerade nicht erreichbar.');
+  }, 250);
 }
 function clearNewSongQuery() {
   byId('newSongQuery').value = '';
   onNewSongQuery();
   byId('newSongQuery').focus();
 }
-async function searchNewSong() {
-  const input = byId('newSongQuery'), query = input.value.trim();
-  if (!query) { toast('Bitte einen Songtitel eingeben'); return; }
-  if (!window.SongChordNAS) { toast('NAS-Verbindung erforderlich'); return; }
-  if (verifiedSearchRunning || (sourceImportSelection && byId('importModal').classList.contains('visible'))) return;
-  input.blur();
-  showImportModal();
+function renderNewSongHits(q, emptyText) {
+  const icon = name => '<span class="hit-cover">' + ic(name) + '</span>';
+  const row = (i, title, sub, cover) =>
+    '<div class="hit">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
+    '<div class="hit-actions"><button type="button" class="btn quiet hit-cta" onclick="chooseDirectoryHit(' + i + ', false)">' +
+    'Im Browser anschauen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">Importieren</button></div></div>';
+  byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h,i) => row(i,h.title,h.artist,
+    h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : icon('songs'))).join('')
+    : '<p class="hit-note">' + esc(emptyText || '') + '</p>') +
+    row(-1,'„' + q + '“','Genau diese Eingabe verwenden',icon('search'));
+  byId('newSongHits').hidden = false;
+}
+function directoryHitAt(i) {
+  return i === -1 ? {title:byId('newSongQuery').value.trim(),artist:''} : newSongHits[i];
+}
+async function chooseDirectoryHit(i, directlyImport) {
+  const hit = directoryHitAt(i);
+  if (!hit || !hit.title || !window.SongChordNAS) { toast('NAS-Verbindung erforderlich'); return; }
   const modal = byId('importModal');
-  byId('newSongSourceMount').append(modal);
-  modal.classList.add('inline-source');
-  byId('webTitle').value = query;
-  await searchVerifiedSources();
+  if (verifiedSearchRunning || modal.classList.contains('visible')) return;
+  byId('newSongQuery').blur();
+  showImportModal();
+  modal.classList.add('directory-source');
+  byId('importTitle').textContent = hit.artist ? hit.title + ' · ' + hit.artist : hit.title;
+  byId('webTitle').value = [hit.artist,hit.title].filter(Boolean).join(' ').slice(0,160);
+  const pending = searchVerifiedSources(), epoch = verifiedSearchEpoch;
+  await pending;
+  const current = () => epoch === verifiedSearchEpoch && modal.classList.contains('visible') && modal.classList.contains('directory-source');
+  if (!current()) return;
+  const best = sourceRows().find(sourceIsVerified);
+  if (!best) return; // The existing dialog explains access/format failures; no import.
+  if (!directlyImport) {
+    openSourceBrowser(sourceURL(best),best.querySelector('.nas-hit-browser'));
+    return;
+  }
+  // The legacy client's status refresh is asynchronous. Wait briefly for its
+  // import button to become enabled rather than racing the preview response.
+  for (let i=0; i<50 && current(); i++) {
+    const button = bestPreviewButton();
+    if (button) { button.click(); return; }
+    await new Promise(resolve => setTimeout(resolve,100));
+  }
+  if (current()) byId('nasSearchStatus').textContent = 'Quelle gefunden. Bitte Import starten, sobald die NAS bereit ist.';
 }
 function browserSearchFromModal() { searchWeb(byId('webTitle').value, ''); }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
