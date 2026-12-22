@@ -58,7 +58,7 @@
   const core = {canonical, hashes, mergeBooks, countPending};
   if (typeof module !== 'undefined') { module.exports = core; return; }
   // Default for the H15 household; other NAS endpoints remain configurable.
-  const DEFAULT_NAS_URL = 'https://192.168.178.2:8789/songchord/';
+  const DEFAULT_NAS_URL = 'https://songchord-heim.synology.me:8794/songchord/';
   let cfg = {}, baseline = {}, busy = false, importBusy = false, pairBusy = false, timer, statusTimer, initialized = false;
   let state = 'not-configured', detail = '', statusSeq = 0;
   const el = id => document.getElementById(id);
@@ -124,7 +124,7 @@
       if (!data) throw new Error('NAS lieferte keine gültigen Daten.');
       return data;
     } catch (e) {
-      if (e.name === 'AbortError' || e instanceof TypeError) { const err = new Error('NAS antwortet nicht. Bist du im H15-WLAN?'); err.offline = true; throw err; }
+      if (e.name === 'AbortError' || e instanceof TypeError) { const err = new Error('NAS nicht erreichbar. Bitte H15-WLAN, HTTPS-Verbindung und ggf. den lokalen Netzwerkzugriff des Browsers prüfen.'); err.offline = true; throw err; }
       throw e;
     } finally { clearTimeout(handle); }
   }

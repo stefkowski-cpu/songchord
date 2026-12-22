@@ -64,3 +64,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 Webseite und API können lokal unter `http://127.0.0.1:8766/songchord/` getestet werden; hierfür zusätzlich Origin `http://127.0.0.1:8766` freigeben. Loopback ist die einzige akzeptierte HTTP-Ausnahme. Ein echter OpenAI-Aufruf setzt einen konfigurierten Key voraus.
+
+### H15: Vertrauenswürdige lokale SongChord-Adresse
+
+Für neue Geräte ist `https://songchord-heim.synology.me:8794/songchord/` voreingestellt. Der DNS-Name muss intern auf die private NAS-IP zeigen; der DSM-Reverse-Proxy übernimmt das öffentlich vertrauenswürdige Zertifikat und leitet an den lokalen SongChord-Dienst weiter. Das Zugriffskontrollprofil lässt ausschließlich das Heimnetz zu; keine Router-Portfreigaben einrichten. Die vollständige neue Origin einschließlich Port muss zusätzlich in `allowed_origins` des NAS-Dienstes stehen. Bereits gespeicherte NAS-Adressen und Synchronisationsstände bleiben erhalten.
