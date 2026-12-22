@@ -72,6 +72,17 @@ class UITests(unittest.TestCase):
         self.assertEqual((self.app/'songchord-nas.js').read_bytes(),older_client)
         self.assertEqual((self.app/'nas/server.py').read_bytes(),older_server)
 
+    def test_current_server_with_known_older_client_preserved(self):
+        older_client=b'known compatible search client'
+        (self.app/'songchord-nas.js').write_bytes(older_client)
+        fingerprint=hashlib.sha256(older_client).hexdigest()
+        with patch.object(ui,'COMPATIBLE_CURRENT_SERVER_CLIENTS',(fingerprint,)):
+            self.run_update()
+        self.assertEqual((self.app/'index.html').read_bytes(),b'new page')
+        self.assertEqual((self.app/'sw.js').read_bytes(),b'new sw')
+        self.assertEqual((self.app/'songchord-nas.js').read_bytes(),older_client)
+        self.assertEqual((self.app/'nas/server.py').read_bytes(),self.original['nas/server.py'])
+
     def test_mismatch_aborts_before_modifications(self):
         (self.app/'nas/server.py').write_bytes(b'different release')
         with self.assertRaises(SystemExit):

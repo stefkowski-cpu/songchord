@@ -19,6 +19,12 @@ COMPATIBLE_PREVIEW = (
     "c7579cc44b0442ceda9dc6e3480b4cf06272a719449b34bcf83bd580d6162cda",
     "9103321c6136599cea948a0787b7b27c099f0f027b1fc82dab88672e5fdef32d",
 )
+# v26/v29 preview client and v30 directory-search client use the same
+# search/preview/import API as v31. This UI does not call autoImport.
+COMPATIBLE_CURRENT_SERVER_CLIENTS = (
+    "4f682d167df7ce444371f1747c29c95223333feda7e72b2ee6f1d18a87ff8687",
+    "26d1da9a0b1ecddedf2af52209fc1d202b501b9d0175fc386ed79d2a126be132",
+)
 
 
 def digest(content):
@@ -68,6 +74,8 @@ def main():
         print("OK: Songauswahl-Stand erkannt", flush=True)
     elif actual[0] == COMPATIBLE_PREVIEW[0] and actual[1] in (COMPATIBLE_PREVIEW[1], current[1]):
         print("OK: Vorschau-Stand erkannt; kompatible UI, kein Backend-Update", flush=True)
+    elif actual[0] in COMPATIBLE_CURRENT_SERVER_CLIENTS and actual[1] == current[1]:
+        print("OK: Kompatibler Such-Stand erkannt; kein Backend-Update", flush=True)
     else:
         for name, fingerprint in zip(UNCHANGED, actual):
             print(name + ": " + fingerprint, flush=True)

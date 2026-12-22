@@ -21,7 +21,7 @@ async function run(){
   const token='z'.repeat(43), nodes=new Map();
   const element=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
   const values=new Map([['songchord_nas_config_v1',JSON.stringify({url,token})]]);
-  const requests=[], reviews=[]; let importAttempts=0, bestAttempts=0;
+  const requests=[], reviews=[]; let importAttempts=0, bestAttempts=0, holdImport=false, releaseImport;
   const data={results:[
     {url:'https://test.example/chords',title:'Test chords v1'},
     {url:'https://other.example/song',title:'<img onerror=alert(1)> Test v2'},
@@ -50,6 +50,7 @@ async function run(){
         result={text:'G\nOriginal test song',title:'Actual Test Song',artist:'Own artist',sourceUrl:'https://other.example/song',sourcesChecked:1};
       }
       else if(url.pathname.endsWith('/import')){
+        if(holdImport) await new Promise(resolve=>{releaseImport=resolve;});
         if (++importAttempts===1) return {ok:false,status:422,json:async()=>({error:'Seite nicht abrufbar'})};
         result={text:'G\nOriginal test song',title:'Actual Test Song',artist:'Own artist',image:'data:image/png;base64,QQ==',imageSource:'https://other.example/song',sourceUrl:'https://other.example/song'};
       }
@@ -118,6 +119,29 @@ async function run(){
   api.resetSearch();
   assert.equal(element('nasBestImportBtn').hidden,true);
   assert.equal(list.children.length,0);
+  // The actual directory hit must open the source chooser, not auto-import.
+  let triggered=0, queryField={value:''};
+  const hitCtx={hitAt:()=>({title:'Test song',artist:'Own artist'}),plainTitle:s=>s,showImportModal(){queryField.value='';},byId:()=>queryField,
+    window:{SongChordNAS:true},SongChordNAS:{autoImport(){throw Error('must not auto-import before preview');}},searchVerifiedSources:async()=>{triggered++;},toast(){}};
+  vm.createContext(hitCtx);
+  const hitStart=html.indexOf('async function importHit(i) {'),hitEnd=html.indexOf('function browserSearchFromModal()',hitStart);
+  vm.runInContext(html.slice(hitStart,hitEnd),hitCtx);
+  await hitCtx.importHit(0);
+  assert.equal(queryField.value,'Test song Own artist');
+  assert.equal(triggered,1);
+  // A late server reply from the unchanged client cannot open a cancelled draft.
+  data.results=[{url:'https://other.example/song',title:'Test'}];
+  holdImport=true;
+  await api.searchSongs();
+  const lateImport=list.children[0].querySelectorAll('button')[0].listeners.click();
+  assert.equal(typeof releaseImport,'function');
+  const reviewCount=reviews.length;
+  api.resetSearch();
+  releaseImport();
+  await lateImport;
+  assert.equal(reviews.length,reviewCount);
+  assert.equal(list.children.length,0);
+
 
   // Run the existing song-creation routine to verify image and provenance persistence.
   const start=html.indexOf('function createImportedSong(meta, sections) {');

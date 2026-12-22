@@ -337,7 +337,8 @@ button.rv-status:active { background: var(--surface-2); }
 .rv-edit textarea { width: 100%; font-family: var(--mono); font-size: 16px; line-height: 1.5; white-space: pre; overflow-x: auto; resize: none; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
 .rv-edit p { font-size: 13px; color: var(--ink-2); padding: 4px 2px 0; }
 .rv-bar { position: fixed; z-index: 100; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px var(--gx) max(10px, calc(var(--sab) - 8px)); background: var(--surface); border-top: 1px solid var(--line); }
-.rv-bar .btn { flex: 1; }
+.rv-bar .btn { flex: 1; min-width:0; }
+@media (max-width:520px) { .rv-bar .btn { font-size:13px; padding:9px 5px; } }
 
 /* ===== AKKORD-AUSWAHL ===== */
 #chordPopup {
@@ -643,6 +644,42 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .nas-hit-chords span { background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:3px 7px; color:var(--ink); font-size:13px; font-weight:650; }
 .nas-hit-excerpt { color:var(--ink-2); font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
 .nas-hit-action { width:100%; min-height:42px; margin-top:3px; justify-content:center; }
+/* The existing NAS response is a limited preview, not the finished import. */
+.nas-hit[data-preview-prepared="yes"] > .nas-hit-detail,
+.nas-hit[data-preview-prepared="yes"] > .nas-hit-chords,
+.nas-hit[data-preview-prepared="yes"] > .nas-hit-excerpt,
+.nas-hit[data-preview-prepared="yes"] > .nas-hit-preview { display:none; }
+.nas-source-preview { display:grid; gap:9px; background:var(--surface); padding:12px; border:1px solid var(--line); border-radius:9px; min-width:0; }
+.nas-preview-label { display:block; font-size:12px; font-weight:650; color:var(--ink-2); margin:0 0 3px; }
+.nas-preview-heading { font-size:14px; font-weight:700; color:var(--ink); }
+.nas-preview-info { font-size:13px; overflow-wrap:anywhere; }
+.nas-preview-text { font-family:var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.55; color:var(--ink); background:var(--bg); padding:9px; border-radius:6px; }
+.nas-preview-link { font-size:13px; font-weight:650; color:var(--accent); text-decoration:underline; padding:3px 0; }
+.nas-source-actions { display:grid; grid-template-columns:1fr 1.25fr; gap:7px; align-items:stretch; }
+.nas-source-actions .btn { width:100%; min-height:44px; margin:0; justify-content:center; font-size:14px; padding:8px; }
+.nas-hit.preview-focus { outline:2px solid var(--accent); outline-offset:2px; }
+.nas-cancel-import { width:100%; justify-content:center; min-height:44px; margin:4px 0; position:sticky; top:0; z-index:2; }
+.nas-source-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.nas-source-actions .nas-hit-reject { grid-column:1 / -1; min-height:38px; color:var(--ink-2); }
+#sourceBrowserModal { z-index:340; align-items:center; padding:12px; }
+#sourceBrowserModal .source-browser-box { display:flex; flex-direction:column; width:100%; max-width:1100px; height:min(90dvh,960px); max-height:calc(100dvh - 24px); padding:14px; gap:9px; overflow:hidden; border-radius:18px; }
+.source-browser-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.source-browser-head h3 { margin:0; font-size:18px; }
+.source-browser-head .btn { flex:none; min-height:40px; font-size:14px; }
+.source-browser-meta { display:flex; justify-content:space-between; align-items:center; gap:10px; min-width:0; }
+.source-browser-host { font-size:13px; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.source-browser-meta a { color:var(--accent); font-size:13px; font-weight:650; white-space:nowrap; text-decoration:underline; }
+#sourceBrowserHint { margin:0; font-size:12px; line-height:1.35; }
+#sourceBrowserFrame { width:100%; flex:1; min-height:0; border:1px solid var(--line); border-radius:9px; background:white; }
+#sourceBrowserFrame[hidden] { display:none !important; }
+.source-browser-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.source-browser-actions .btn { min-height:44px; justify-content:center; }
+@media (max-width:560px) {
+  #sourceBrowserModal { padding:0; }
+  #sourceBrowserModal .source-browser-box { width:100%; height:100dvh; max-height:100dvh; border-radius:0; padding:calc(10px + var(--sat)) 10px calc(10px + var(--sab)); }
+}
+
+
 .nas-query-form { grid-template-columns:1fr; }
 .nas-query-form input:first-child { grid-column:1 / -1; }
 .nas-query-form .btn { width:100%; min-height:46px; justify-content:center; }
@@ -770,6 +807,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <p class="rv-hint">Tippe auf eine Zeile, um sie zu bearbeiten.</p>
   <div id="rvList"></div>
   <div class="rv-bar">
+    <button class="btn quiet" type="button" onclick="discardReview()" id="rvReject">Verwerfen</button>
     <button class="btn quiet" onclick="reviewNextDoubt()" id="rvNext">N&auml;chste Stelle</button>
     <button class="btn" onclick="saveReview()">Song speichern</button>
   </div>
@@ -1163,7 +1201,8 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       <button class="btn" type="submit" id="nasSearchBtn"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Chords &amp; Lyrics suchen</button>
     </form>
     <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI findet passende Songversionen. Nur im H15-WLAN.</p>
-    <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="importBestAvailable()" hidden>KI-Import aus bestem Treffer</button>
+    <button class="btn nas-best-import" type="button" id="nasBestImportBtn" onclick="importBestAvailable()" hidden>Besten Treffer prüfen</button>
+    <button class="btn quiet nas-cancel-import" type="button" id="nasCancelImportBtn" onclick="cancelSourceImport()" hidden>KI-Import abbrechen</button>
     <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Importierbare Songvorschläge"></div>
     <button class="btn quiet nas-browser-search" type="button" onclick="browserSearchFromModal()">Im Browser suchen</button>
     <details id="nasOtherImportDetails" class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
@@ -1181,7 +1220,27 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     </div>
     </div>
     </details>
-    <div class="modal-actions"><button class="btn-cancel" onclick="closeImportModal()">Abbrechen</button></div>
+    <div class="modal-actions"><button class="btn-cancel" onclick="dismissImportDialog()">Abbrechen</button></div>
+  </div>
+</div>
+
+<!-- Original webpage is loaded only on explicit request. No proxy or scraping. -->
+<div class="modal-overlay" id="sourceBrowserModal">
+  <div class="modal-box source-browser-box" role="dialog" aria-modal="true" aria-labelledby="sourceBrowserTitle">
+    <div class="source-browser-head">
+      <h3 id="sourceBrowserTitle">Originalseite prüfen</h3>
+      <button class="btn quiet btn-cancel" type="button" id="sourceBrowserClose" onclick="closeSourceBrowser()">Zurück</button>
+    </div>
+    <div class="source-browser-meta">
+      <span class="source-browser-host" id="sourceBrowserHost"></span>
+      <a id="sourceBrowserExternal" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Im Browser öffnen ↗</a>
+    </div>
+    <p id="sourceBrowserHint">Falls die Originalseite das Einbetten blockiert, öffne sie im Browser.</p>
+    <iframe id="sourceBrowserFrame" title="Originalseite mit Lyrics und Akkorden" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
+    <div class="source-browser-actions">
+      <button class="btn quiet" type="button" onclick="rejectSourceInBrowser()">Nicht geeignet</button>
+      <button class="btn" type="button" id="sourceBrowserImport" onclick="importSourceInBrowser()">KI-Import starten</button>
+    </div>
   </div>
 </div>
 
@@ -1268,7 +1327,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=31"></script>
+<script src="songchord-nas.js?v=32"></script>
 <script>
 // ===============================================
 // DATA
@@ -1821,7 +1880,7 @@ function dismissModal(m) { const b = m.querySelector('.btn-cancel, .btn-cancel-r
 document.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('modal-overlay')) dismissModal(e.target); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const open = document.querySelector('.modal-overlay.visible');
+  const open = document.querySelector('#sourceBrowserModal.visible') || document.querySelector('.modal-overlay.visible');
   if (open) dismissModal(open);
 });
 
@@ -3056,23 +3115,170 @@ function downloadJSON(data, filename) {
 // IMPORT
 // ===============================================
 function showImportModal() { byId('importModal').classList.remove('files-only'); byId('importTitle').textContent = 'Chords & Lyrics suchen'; byId('webTitle').value = ''; byId('webArtist').value = ''; byId('nasOtherImportDetails').open = false; document.getElementById('importModal').classList.add('visible'); resetVerifiedSourceSearch(); }
-function closeImportModal() { document.getElementById('importModal').classList.remove('visible'); verifiedSearchEpoch++; verifiedSearchRunning = false; verifiedRetry = false; }
+function closeImportModal() { closeSourceBrowser(); document.getElementById('importModal').classList.remove('visible'); verifiedSearchEpoch++; verifiedSearchRunning = false; verifiedRetry = false; }
 
 // Use the existing NAS preview endpoint as a gate, including on v25 clients.
 // Only recognized chord/text sheets are shown; a previous 403 invalidates a preview.
 let verifiedSearchEpoch = 0;
 let verifiedSearchRunning = false;
 let verifiedRetry = false;
+const rejectedSourceUrls = new Set();
+let sourceImportSelection = null;
+let sourceBrowserSelection = null;
+let sourceBrowserTrigger = null;
 function sourceRows() {
   const list = byId('nasSearchResults');
   return !list || list.hidden ? [] : [...list.querySelectorAll('.nas-hit')];
 }
+function sourceURL(row) {
+  try {
+    const url = new URL(row.querySelector('.nas-hit-title').href);
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch (_) {}
+  return '';
+}
+function sourcePreviewData(row) {
+  const note = row.querySelector('.nas-hit-preview');
+  const chordBox = row.querySelector('.nas-hit-chords');
+  const chords = chordBox ? [...chordBox.querySelectorAll('span')].map(node => node.textContent.trim()).filter(Boolean) : [];
+  const excerpt = (row.querySelector('.nas-hit-excerpt')?.textContent || '').trim();
+  const children = [...row.children];
+  const noteIndex = children.indexOf(note), chordIndex = children.indexOf(chordBox);
+  const details = children.slice(0, noteIndex).filter(node => node.classList.contains('nas-hit-detail'));
+  const heading = details.filter(node => children.indexOf(node) < chordIndex).map(node => node.textContent.trim()).filter(Boolean);
+  const sections = details.filter(node => children.indexOf(node) > chordIndex).map(node => node.textContent.trim()).filter(Boolean);
+  return {chords, excerpt, heading, sections};
+}
 function sourceIsVerified(row) {
   const note = row.querySelector('.nas-hit-preview');
-  // The client appends a failed import's message directly after its preview.
   const failedImport = note?.nextElementSibling?.classList.contains('nas-hit-detail');
-  return !!row.querySelector('.nas-hit-ok') && !failedImport &&
+  const url = sourceURL(row), preview = sourcePreviewData(row);
+  // A positive structure test alone is insufficient: show an actual short
+  // chord and text preview, and never show a rejected source in this search.
+  return !!url && !rejectedSourceUrls.has(url) && !!row.querySelector('.nas-hit-ok') &&
+    !!preview.chords.length && !!preview.excerpt && !failedImport &&
     ![...row.querySelectorAll('.nas-hit-detail')].some(detail => /HTTP\s*(?:401|403|404|410|429|451)\b/i.test(detail.textContent));
+}
+function sourceImportButton(row) { return row.querySelector('.nas-hit-action') || row.querySelector('button'); }
+function sourceCountStatus() {
+  const count = sourceRows().filter(sourceIsVerified).length;
+  return count ? count + ' Treffer mit Vorschau.' + ' Prüfe den Inhalt vor dem KI-Import.'
+    : 'Keine geeigneten Treffer mehr. Du kannst erneut suchen.';
+}
+function rejectSource(url) {
+  if (!url) return;
+  rejectedSourceUrls.add(url);
+  updateVerifiedSources();
+  byId('nasSearchStatus').textContent = sourceCountStatus();
+}
+function createPreviewElement(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+function openSourceBrowser(url, trigger) {
+  const row = sourceRows().find(candidate => sourceURL(candidate) === url && sourceIsVerified(candidate));
+  if (!row) return;
+  const parsed = new URL(url);
+  sourceBrowserSelection = url;
+  sourceBrowserTrigger = trigger || null;
+  const frame = byId('sourceBrowserFrame'), external = byId('sourceBrowserExternal');
+  byId('sourceBrowserHost').textContent = parsed.hostname;
+  external.href = parsed.href;
+  // HTTP frames would be blocked as mixed content in the HTTPS PWA.
+  const embeddable = parsed.protocol === 'https:';
+  frame.hidden = !embeddable;
+  if (embeddable) frame.src = parsed.href;
+  else frame.removeAttribute('src');
+  byId('sourceBrowserHint').textContent = embeddable
+    ? 'Falls die Originalseite das Einbetten blockiert, öffne sie im Browser.'
+    : 'Diese HTTP-Seite kann in der geschützten App nicht eingebettet werden. Bitte im Browser öffnen.';
+  byId('sourceBrowserImport').disabled = !!sourceImportButton(row)?.disabled;
+  byId('sourceBrowserModal').classList.add('visible');
+  byId('sourceBrowserClose').focus();
+}
+function closeSourceBrowser() {
+  const modal = byId('sourceBrowserModal');
+  if (!modal || !modal.classList.contains('visible')) return;
+  modal.classList.remove('visible');
+  const frame = byId('sourceBrowserFrame');
+  frame.removeAttribute('src'); frame.hidden = true;
+  byId('sourceBrowserExternal').removeAttribute('href');
+  const trigger = sourceBrowserTrigger;
+  sourceBrowserSelection = null;
+  sourceBrowserTrigger = null;
+  if (trigger && trigger.isConnected) trigger.focus({preventScroll:true});
+}
+function rejectSourceInBrowser() {
+  const url = sourceBrowserSelection;
+  closeSourceBrowser();
+  if (url) rejectSource(url);
+}
+function importSourceInBrowser() {
+  const url = sourceBrowserSelection;
+  const row = sourceRows().find(candidate => sourceURL(candidate) === url && sourceIsVerified(candidate));
+  const button = row && sourceImportButton(row);
+  if (!button || button.disabled) return;
+  closeSourceBrowser();
+  button.click();
+}
+function prepareSourceRow(row) {
+  if (row.getAttribute('data-preview-prepared') === 'yes') return;
+  const button = sourceImportButton(row);
+  if (!button) return;
+  const data = sourcePreviewData(row), url = sourceURL(row);
+  row.setAttribute('data-preview-prepared', 'yes');
+  const preview = createPreviewElement('div', 'nas-source-preview');
+  preview.append(createPreviewElement('div', 'nas-preview-heading', 'Vorschau des Songblatts'));
+  const block = (label, content, style) => {
+    const wrap = createPreviewElement('div');
+    wrap.append(createPreviewElement('div', 'nas-preview-label', label));
+    wrap.append(createPreviewElement('div', style || 'nas-preview-info', content));
+    preview.append(wrap);
+  };
+  if (data.heading.length) block('Erkannte Überschrift', data.heading.join(' · '));
+  const chordBox = createPreviewElement('div');
+  chordBox.append(createPreviewElement('div', 'nas-preview-label', 'Erkannte Akkorde'));
+  const chips = createPreviewElement('div', 'nas-hit-chords');
+  for (const chord of data.chords) chips.append(createPreviewElement('span', '', chord));
+  chordBox.append(chips); preview.append(chordBox);
+  if (data.sections.length) block('Erkannte Songabschnitte', data.sections.join(' · '));
+  block('Textprobe (Ausschnitt)', data.excerpt, 'nas-preview-text');
+  const actions = createPreviewElement('div', 'nas-source-actions');
+  const browser = createPreviewElement('button', 'btn quiet nas-hit-browser', 'Webseite prüfen');
+  browser.type = 'button'; browser.disabled = button.disabled;
+  browser.addEventListener('click', () => openSourceBrowser(url, browser));
+  const reject = createPreviewElement('button', 'btn quiet nas-hit-reject', 'Nicht geeignet');
+  reject.type = 'button'; reject.disabled = button.disabled;
+  reject.addEventListener('click', () => rejectSource(url));
+  if (button.textContent === 'KI-Import') button.textContent = 'KI-Import starten';
+  button.addEventListener('click', event => {
+    if (!sourceIsVerified(row) || button.disabled) {
+      event.preventDefault(); event.stopImmediatePropagation(); return;
+    }
+    sourceImportSelection = {url, query:byId('webTitle').value};
+    byId('nasCancelImportBtn').hidden = false;
+  }, true);
+  actions.append(browser, button, reject);
+  row.append(preview, actions);
+}
+function cancelSourceImport() {
+  if (!sourceImportSelection) return;
+  // resetSearch advances the legacy client's own epoch. A late server reply
+  // cannot open a draft or write to the library after this UI cancellation.
+  rejectedSourceUrls.add(sourceImportSelection.url);
+  sourceImportSelection = null;
+  verifiedSearchEpoch++;
+  verifiedSearchRunning = false;
+  verifiedRetry = false;
+  SongChordNAS.resetSearch();
+  byId('nasCancelImportBtn').hidden = true;
+  byId('nasSearchStatus').textContent = 'KI-Import abgebrochen. Nichts gespeichert. Du kannst erneut suchen, sobald die laufende Anfrage beendet ist.';
+}
+function dismissImportDialog() {
+  if (sourceImportSelection) cancelSourceImport();
+  closeImportModal();
 }
 function sourceHost(row) {
   try {
@@ -3082,18 +3288,18 @@ function sourceHost(row) {
 }
 function bestPreviewButton() {
   return sourceRows().filter(sourceIsVerified)
-    .map(row => row.querySelector('button')).find(button => button && !button.disabled) || null;
+    .map(sourceImportButton).find(button => button && !button.disabled) || null;
 }
 function importBestAvailable() {
   if (!window.SongChordNAS) return;
-  const button = bestPreviewButton();
-  if (!button) return;
-  // Only call the native comparison if all its possible inputs passed preview.
-  // Older clients, or mixed results, use the AI-ranked first verified source.
-  if (typeof SongChordNAS.importBest === 'function' && sourceRows().every(sourceIsVerified)) {
-    SongChordNAS.importBest(); return;
-  }
-  button.click();
+  const row = sourceRows().find(candidate => sourceIsVerified(candidate) && !sourceImportButton(candidate)?.disabled);
+  if (!row) return;
+  // The result is the highest-ranked verified search hit. Do not start a
+  // native multi-source import, whose chosen source could differ from the preview.
+  sourceRows().forEach(candidate => candidate.classList.remove('preview-focus'));
+  row.classList.add('preview-focus');
+  row.scrollIntoView({block:'nearest',behavior:'smooth'});
+  row.querySelector('.nas-hit-title').focus({preventScroll:true});
 }
 function updateVerifiedSources() {
   const rows = sourceRows();
@@ -3104,17 +3310,33 @@ function updateVerifiedSources() {
     const ok = sourceIsVerified(row);
     const value = ok ? 'yes' : 'no';
     if (row.getAttribute('data-verified') !== value) row.setAttribute('data-verified', value);
-    if (ok) verified++;
+    if (ok) {
+      verified++;
+      prepareSourceRow(row);
+    }
   }
   best.hidden = !verified;
   best.disabled = !bestPreviewButton();
+  if (sourceBrowserSelection) {
+    const row = rows.find(candidate => sourceURL(candidate) === sourceBrowserSelection && sourceIsVerified(candidate));
+    byId('sourceBrowserImport').disabled = !row || !!sourceImportButton(row)?.disabled;
+  }
+  if (best.textContent !== 'Besten Treffer prüfen') best.textContent = 'Besten Treffer prüfen';
+  const cancel = byId('nasCancelImportBtn');
+  if (cancel) {
+    const selected = sourceImportSelection && rows.find(row => sourceURL(row) === sourceImportSelection.url);
+    const loading = selected && /(?:KI importiert|KI-Import läuft)/i.test(sourceImportButton(selected)?.textContent || '');
+    if (sourceImportSelection && !loading && byId('importModal').classList.contains('visible') &&
+        (!selected || !sourceIsVerified(selected))) sourceImportSelection = null;
+    cancel.hidden = !sourceImportSelection || !loading;
+  }
   // Do not overwrite in-flight progress, actual NAS errors or import status.
   if (verifiedRetry && /^(KI sucht|\d+ Vorschläge)/.test(status.textContent)) {
     status.textContent = 'Erste Quellen nicht importierbar – prüfe andere Webseiten …';
   } else if (rows.length && (/^\d+ Treffer\./.test(status.textContent) ||
       /^Webseite nicht abrufbar \(HTTP (?:401|403|404|410|429|451)\)/i.test(status.textContent))) {
     status.textContent = verified
-      ? verified + (verified === 1 ? ' importierbarer Treffer.' : ' importierbare Treffer.') + ' Nur geprüfte Songblätter werden angezeigt.'
+      ? verified + ' Treffer mit Vorschau.' + ' Prüfe den Inhalt vor dem KI-Import.'
       : (verifiedSearchRunning && !verifiedRetry ? 'Prüfe weitere Quellen …' : 'Keine direkt importierbaren Treffer. Die Quellen sind nicht abrufbar oder enthalten keine erkannte Akkordstruktur.');
   }
 }
@@ -3131,6 +3353,9 @@ function resetVerifiedSourceSearch() {
   verifiedSearchEpoch++;
   verifiedSearchRunning = false;
   verifiedRetry = false;
+  rejectedSourceUrls.clear();
+  sourceImportSelection = null;
+  byId('nasCancelImportBtn').hidden = true;
   if (window.SongChordNAS) SongChordNAS.resetSearch();
 }
 function alternateSourceQuery(title, hosts) {
@@ -3149,6 +3374,8 @@ async function searchVerifiedSources() {
   const epoch = ++verifiedSearchEpoch;
   verifiedSearchRunning = true;
   verifiedRetry = false;
+  rejectedSourceUrls.clear();
+  sourceImportSelection = null;
   try {
     await SongChordNAS.searchSongs();
     if (epoch !== verifiedSearchEpoch || !byId('importModal').classList.contains('visible')) return;
@@ -3168,6 +3395,7 @@ async function searchVerifiedSources() {
     if (epoch === verifiedSearchEpoch) {
       verifiedSearchRunning = false;
       const status = byId('nasSearchStatus');
+      if (sourceRows().some(sourceIsVerified)) status.textContent = sourceCountStatus();
       if (!sourceRows().some(sourceIsVerified) && (sourceRows().length || verifiedRetry) &&
           !/^(?:KI-Suche fehlgeschlagen|NAS|Für den KI-Import)/.test(status.textContent)) {
         status.textContent = 'Keine direkt importierbaren Treffer.' + (verifiedRetry ? ' Auch die erneute Suche lieferte keine abrufbaren Akkordblätter.' : ' Die Songseiten waren nicht abrufbar oder enthielten keine erkannte Akkordstruktur.');
@@ -3243,7 +3471,6 @@ function onNewSongQuery() {
     const hits = await searchDirectory(q);
     if (seq !== newSongSeq) return; // inzwischen weitergetippt
     newSongHits = hits || [];
-    hitErrors.forEach((error, key) => { if (!error.none) hitErrors.delete(key); });
     renderNewSongHits(q, hits ? 'Kein passender Song gefunden.' : 'Songverzeichnis gerade nicht erreichbar.');
   }, 250);
 }
@@ -3253,20 +3480,15 @@ function clearNewSongQuery() {
   byId('newSongQuery').focus();
 }
 function savedVersion(hit) { return songs.find(s => songKey(s.title, s.artist) === songKey(hit.title, hit.artist)); }
-let hitJob = null;          // laufender KI-Import { key, text }
-const hitErrors = new Map(); // Treffer ohne Import: key -> { text, none }
-const hitKey = h => songKey(h.title, h.artist);
 let newSongEmptyText = '';
 function renderNewSongHits(q, emptyText) {
   if (emptyText !== undefined) newSongEmptyText = emptyText;
   const row = (i, hit, cover, title, sub) => {
-    const key = hitKey(hit), saved = i >= 0 && savedVersion(hit), busy = hitJob && hitJob.key === key, error = !saved && !busy && hitErrors.get(key);
+    const saved = i >= 0 && savedVersion(hit);
     const cta = saved ? '<button type="button" class="btn quiet hit-cta" onclick="showSong(\'' + saved.id + '\')">\u00d6ffnen</button>'
-      : busy ? '<button type="button" class="btn quiet hit-cta" disabled aria-label="KI-Import l\u00e4uft"><span class="hit-spin"></span></button>'
-      : error ? '<button type="button" class="btn quiet hit-cta" onclick="browseHit(' + i + ')">Im Browser</button>'
-      : '<button type="button" class="btn hit-cta" onclick="importHit(' + i + ')"' + (hitJob ? ' disabled' : '') + '>KI-Import</button>';
-    return '<div class="hit' + (busy ? ' busy' : error ? ' failed' : '') + '">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' +
-      esc(busy ? hitJob.text : error ? error.text : saved ? sub + ' \u00b7 schon gespeichert' : sub) + '</small></span>' + cta + '</div>';
+      : '<button type="button" class="btn hit-cta" onclick="importHit(' + i + ')">Chords suchen</button>';
+    return '<div class="hit">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' +
+      esc(saved ? sub + ' \u00b7 schon gespeichert' : sub) + '</small></span>' + cta + '</div>';
   };
   const icon = name => '<span class="hit-cover">' + ic(name) + '</span>';
   byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h, i) => row(i, h,
@@ -3283,34 +3505,17 @@ function plainTitle(title) {
 }
 function hitAt(i) { return newSongHits[i] || { title: byId('newSongQuery').value.trim(), artist: '' }; }
 function browseHit(i) { const hit = hitAt(i); searchWeb(plainTitle(hit.title), hit.artist); }
-// Ein Tipp: Chords suchen, Seiten pruefen, beste Version importieren
+// A directory result identifies the song, not a chord website. Search for
+// actual song sheets first, and let the user inspect/select the exact source.
 async function importHit(i) {
-  if (hitJob || !window.SongChordNAS) return;
-  const hit = hitAt(i), key = hitKey(hit), job = hitJob = { key, text: 'Suche Chords \u2026' };
-  const redraw = () => { const q = byId('newSongQuery').value.trim(); if (q.length > 1) renderNewSongHits(q); };
-  hitErrors.delete(key);
-  redraw();
-  // Weitergetippt oder Seite verlassen: Ergebnis nicht mehr aufdraengen
-  const seq = newSongSeq, wanted = () => seq === newSongSeq && document.body.dataset.view === 'listView' && !byId('newSongPanel').hidden;
-  try {
-    const data = await SongChordNAS.autoImport({ title: plainTitle(hit.title).slice(0, 160), artist: hit.artist.slice(0, 160) }, text => { job.text = text; if (wanted()) redraw(); });
-    const image = data.image ? await normalizeImportedImage(data.image) : '';
-    if (!wanted()) return;
-    // Schreibweise aus dem Verzeichnis, sofern die KI denselben Song gefunden hat
-    const flat = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), a = flat(data.title), b = flat(plainTitle(hit.title));
-    const same = i >= 0 && (!a || a.includes(b) || b.includes(a));
-    hitJob = null;
-    openReview(data.text, { title: same ? hit.title : data.title, artist: same ? hit.artist : data.artist, key: data.key || '', capo: data.capo || 0,
-      image, imageSource: image ? data.imageSource : '', imageRequested: true, sourceUrl: data.sourceUrl, sourcesChecked: data.sourcesChecked || 0 }, {});
-    rv.fromHits = true;
-    toast('Import fertig \u2013 bitte kurz pr\u00fcfen');
-  } catch (e) {
-    hitErrors.set(key, { text: e.message, none: e.none });
-    if (wanted()) toast(e.none ? e.message + ' W\u00e4hle einen anderen Treffer.' : e.message);
-  } finally {
-    hitJob = null;
-    redraw();
-  }
+  if (!window.SongChordNAS) { toast('NAS-Verbindung erforderlich'); return; }
+  const hit = hitAt(i);
+  const title = plainTitle(hit.title);
+  const query = [title, hit.artist].filter(Boolean).join(' ').slice(0,160);
+  if (!query) { toast('Bitte einen Songtitel eingeben'); return; }
+  showImportModal();
+  byId('webTitle').value = query;
+  await searchVerifiedSources();
 }
 function browserSearchFromModal() { searchWeb(byId('webTitle').value, ''); }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
@@ -3359,9 +3564,12 @@ let rv = null;
 
 function openReview(raw, meta, suggested) {
   if (suggested && typeof suggested.title === 'string') suggested = {...suggested, title:suggested.title.replace(/(?:\s+-site:[a-z0-9.-]+)+$/i, '')};
+  const searchSelection = meta && (meta.imageRequested || meta.sourceUrl) ? sourceImportSelection : null;
+  sourceImportSelection = null;
+  byId('nasCancelImportBtn').hidden = true;
   const src = cleanChordSource(raw);
   const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
-  rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
+  rv = { searchSelection, items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
   document.getElementById('rvTitle').value = pick('title');
   document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
   document.getElementById('rvCapo').value = pick('capo') || '';
@@ -3370,6 +3578,7 @@ function openReview(raw, meta, suggested) {
   document.getElementById('rvKey').innerHTML = keys.map(k => '<option' + (k === key ? ' selected' : '') + '>' + esc(k) + '</option>').join('');
   setView('reviewView');
   setHeader('Import pr\u00fcfen', true, '<button class="icon-btn" onclick="discardReview()" aria-label="Import verwerfen">' + ic('close') + '</button>');
+  byId('rvReject').textContent = searchSelection ? 'Treffer verwerfen' : 'Verwerfen';
   renderReviewImage();
   const source = byId('rvSongSource');
   byId('rvSourceInfo').hidden = true; source.removeAttribute('href');
@@ -3559,10 +3768,17 @@ function reviewToText() {
   document.getElementById('pasteTextarea').value = text;
 }
 function discardReview() {
-  if (!confirm('Import verwerfen?')) return;
-  const fromHits = rv && rv.fromHits;
+  const selection = rv && rv.searchSelection;
+  if (!selection && !confirm('Import verwerfen?')) return;
   rv = null;
-  if (fromHits) { showNewSongMenu(); onNewSongQuery(); } else showSongList();
+  if (selection) {
+    showNewSongMenu();
+    byId('webTitle').value = selection.query;
+    byId('importModal').classList.add('visible');
+    rejectSource(selection.url);
+    return;
+  }
+  showSongList();
 }
 function saveReview() {
   commitReviewEdit();
