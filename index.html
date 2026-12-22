@@ -337,6 +337,8 @@ body[data-view=reviewView] #bottomNav { display: none; }
 #reviewView { padding-bottom: 40px; }
 .rv-fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin: 12px 0; }
 .rv-fields .field input { font-size: 16px; font-weight: 600; padding: 0 6px; text-overflow: ellipsis; }
+.rv-source-key { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-4px 0 12px; font-size:12px; color:var(--ink-2); }
+.rv-source-key select { min-width:70px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); font-size:14px; }
 .rv-status { display: flex; gap: 12px; align-items: flex-start; border-radius: var(--r); padding: 12px 14px; background: var(--surface); font-size: 15px; }
 .rv-status { width: 100%; text-align: left; }
 .rv-status > div { flex: 1; min-width: 0; }
@@ -844,8 +846,13 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <input id="rvTitle" class="song-title-input" placeholder="Songtitel eingeben" aria-label="Songtitel" autocomplete="off">
   <div class="rv-fields">
     <div class="field"><label for="rvArtist">Interpret</label><span class="artist-box"><input id="rvArtist" autocomplete="off" autocapitalize="words" placeholder="&ndash;" onchange="this.value = unifyArtist(this.value)" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span></div>
-    <div class="field"><label for="rvKey">Tonart</label><select id="rvKey"></select></div>
+    <div class="field"><label for="rvKey">Zieltonart</label><select id="rvKey" onchange="changeReviewKey(this.value)"></select></div>
     <div class="field"><label for="rvCapo">Kapo</label><input id="rvCapo" type="number" inputmode="numeric" min="0" max="12" placeholder="&ndash;"></div>
+  </div>
+  <div class="rv-source-key">
+    <label for="rvSourceKey">Ausgangstonart</label>
+    <select id="rvSourceKey" onchange="changeReviewSourceKey(this.value)"></select>
+    <span id="rvKeyHint" role="status"></span>
   </div>
   <div class="rv-image">
     <img id="rvImagePreview" class="rv-image-preview" alt="Vorgeschlagenes Songbild" hidden>
@@ -1408,7 +1415,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=37"></script>
+<script src="songchord-nas.js?v=39"></script>
 <script>
 // ===============================================
 // DATA
@@ -3885,13 +3892,11 @@ function openReview(raw, meta, suggested) {
   const aiSelected = !!(meta && meta.sourceUrl);
   const src = cleanChordSource(raw, aiSelected);
   const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
-  rv = { searchSelection, items: markDoubts(itemizeSong(src.text, src.adsAt), aiSelected), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
+  rv = { searchSelection, items: markDoubts(itemizeSong(src.text, src.adsAt), aiSelected), editing: null, now: null, tabLines: src.tabLines, image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
   document.getElementById('rvTitle').value = pick('title');
   document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
   document.getElementById('rvCapo').value = pick('capo') || '';
-  const key = pick('key') || 'C';
-  const keys = ALL_KEYS.includes(key) ? ALL_KEYS : [key, ...ALL_KEYS];
-  document.getElementById('rvKey').innerHTML = keys.map(k => '<option' + (k === key ? ' selected' : '') + '>' + esc(k) + '</option>').join('');
+  initReviewKeys(pick('key'));
   setView('reviewView');
   setHeader('Import pr\u00fcfen', true, '<button class="icon-btn" onclick="discardReview()" aria-label="Import verwerfen">' + ic('close') + '</button>');
   byId('rvReject').textContent = searchSelection ? 'Treffer verwerfen' : 'Verwerfen';
@@ -3970,13 +3975,154 @@ function markDoubts(items, aiSelected = false) {
 
 function parseItemLines(it) { return sectionsFromItems(itemizeSong(it.src)).flatMap(sec => sec.lines); }
 
+// Import review uses the displayed chord shapes as the reference key.
+// Chord qualities, slash bass, positions, section labels and lyric text stay intact.
+function reviewKeySemitone(key) {
+  const match = /^([A-H][#b]?)(m?)$/.exec(key || '');
+  return match ? noteToSemitone(match[1]) : undefined;
+}
+function reviewKeyForRoot(semitone, minor, preferred) {
+  const suffix = minor ? 'm' : '';
+  if (preferred && preferred.endsWith('m') === minor && reviewKeySemitone(preferred) === semitone) return preferred;
+  return ALL_KEYS.find(k => k.endsWith('m') === minor && reviewKeySemitone(k) === semitone)
+    || CHROMATIC_SHARP[semitone] + suffix;
+}
+function validReviewKey(value) {
+  const key = typeof value === 'string' ? value.trim().replace(/♯/g,'#').replace(/♭/g,'b') : '';
+  return reviewKeySemitone(key) === undefined ? '' : key;
+}
+function estimateReviewKey(items) {
+  const chords = sectionsFromItems(items).flatMap(sec => sec.lines.flatMap(line => line.chords));
+  const evidence = chords.map(ch => {
+    const p = parseChordRoot(ch.chord);
+    if (!p) return null;
+    const root = noteToSemitone(p.root);
+    if (root === undefined) return null;
+    const mod = p.modifier;
+    const quality = /^(?:dim|m7b5|°)/.test(mod) ? 'dim' : /^m(?!aj)/.test(mod) ? 'minor'
+      : /^(?:sus|add)/.test(mod) ? 'neutral' : /^(?:aug|\+)/.test(mod) ? 'neutral' : 'major';
+    return {root, quality};
+  }).filter(Boolean);
+  if (!evidence.length) return '';
+  const major = {0:'major',2:'minor',4:'minor',5:'major',7:'major',9:'minor',11:'dim'};
+  const minor = {0:'minor',2:'dim',3:'major',5:'minor',7:'minor',8:'major',10:'major'};
+  let best = null;
+  for (let root = 0; root < 12; root++) {
+    for (const isMinor of [false,true]) {
+      const expected = isMinor ? minor : major;
+      let score = 0;
+      for (const chord of evidence) {
+        const degree = (chord.root-root+12)%12;
+        const type = expected[degree];
+        const harmonicDominant = isMinor && degree === 7 && chord.quality === 'major';
+        const harmonicLeading = isMinor && degree === 11 && chord.quality === 'dim';
+        if (harmonicDominant || harmonicLeading || type === chord.quality) score += 3;
+        else if (type && chord.quality === 'neutral') score += 1.8;
+        else if (type) score -= 0.8;
+        else score -= 3;
+        if (degree === 0 && (chord.quality === expected[0] || chord.quality === 'neutral')) score += 0.8;
+      }
+      if (evidence[0].root === root) score += 0.8;
+      if (evidence[evidence.length-1].root === root) score += 1.2;
+      if (!best || score > best.score) best = {root, minor:isMinor, score};
+    }
+  }
+  return reviewKeyForRoot(best.root, best.minor);
+}
+function initReviewKeys(declaredValue) {
+  const declared = validReviewKey(declaredValue);
+  rv.sourceKey = declared || estimateReviewKey(rv.items);
+  rv.sourceKeyOrigin = declared ? 'source' : rv.sourceKey ? 'estimated' : 'unknown';
+  rv.key = rv.sourceKey;
+  renderReviewKeys();
+}
+function renderReviewKeys() {
+  const source = byId('rvSourceKey'), target = byId('rvKey'), hint = byId('rvKeyHint');
+  const sourceKeys = rv.sourceKey && !ALL_KEYS.includes(rv.sourceKey) ? [rv.sourceKey,...ALL_KEYS] : ALL_KEYS;
+  const targetKeys = rv.sourceKey ? sourceKeys.filter(k => k.endsWith('m') === rv.sourceKey.endsWith('m')) : [];
+  if (rv.key && !targetKeys.includes(rv.key)) targetKeys.unshift(rv.key);
+  const options = keys => '<option value="">–</option>' + keys.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+  source.innerHTML = options(sourceKeys); source.value = rv.sourceKey || '';
+  // Once the source is known the target dropdown has only valid transpositions.
+  target.innerHTML = rv.sourceKey ? targetKeys.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('') : '<option value="">–</option>';
+  target.value = rv.key || ''; target.disabled = !rv.sourceKey;
+  hint.textContent = rv.sourceKeyOrigin === 'estimated' ? 'Geschätzt · bei Bedarf korrigieren'
+    : rv.sourceKeyOrigin === 'unknown' ? 'Bitte zuerst die Ausgangstonart wählen'
+    : rv.sourceKeyOrigin === 'source' ? 'Aus Songquelle' : 'Manuell festgelegt';
+}
+function transposeReviewRow(line, steps, pref, columns) {
+  if (!isChordLine(line)) return line;
+  let result = '';
+  const tokens = chordTokens(line);
+  tokens.forEach((token, i) => {
+    const lead = (token.raw.match(/^[(|]*/) || [''])[0].length;
+    const start = token.index - lead;
+    if (columns[i] === undefined) columns[i] = start;
+    const replacement = isValidChord(token.chord)
+      ? token.raw.slice(0,lead) + transposeChord(normChord(token.chord),steps,pref) + token.raw.slice(lead+token.chord.length)
+      : token.raw;
+    // Keep original token columns whenever possible; only move a token if
+    // the previous chord is longer. On later changes the columns are reused.
+    result = result.padEnd(Math.max(columns[i], result.length + (i ? 1 : 0)),' ') + replacement;
+  });
+  return result;
+}
+function transposeReviewItems(steps, target) {
+  const pref = getAccidentalPreference(target);
+  rv.items.forEach(it => {
+    if (it.src === undefined) return;
+    const [row,...lyrics] = it.src.split('\n');
+    if (!isChordLine(row)) return;
+    if (!it.reviewChordColumns) it.reviewChordColumns = [];
+    it.src = [transposeReviewRow(row,steps,pref,it.reviewChordColumns),...lyrics].join('\n');
+  });
+}
+function changeReviewKey(value) {
+  if (!rv) return;
+  const newKey = validReviewKey(value);
+  if (!newKey || !rv.sourceKey || newKey.endsWith('m') !== rv.sourceKey.endsWith('m')) {
+    renderReviewKeys(); return;
+  }
+  if (rv.key === newKey) return;
+  commitReviewEdit();
+  const oldSemi = reviewKeySemitone(rv.key);
+  const newSemi = reviewKeySemitone(newKey);
+  const steps = oldSemi === undefined ? 0 : (newSemi-oldSemi+12)%12;
+  if (oldSemi !== undefined) transposeReviewItems(steps > 6 ? steps-12 : steps,newKey);
+  rv.key = newKey;
+  renderReviewKeys();
+  renderReview();
+}
+function changeReviewSourceKey(value) {
+  if (!rv) return;
+  const key = validReviewKey(value);
+  if (!key) { renderReviewKeys(); return; }
+  commitReviewEdit();
+  const oldSource = rv.sourceKey, oldTarget = rv.key;
+  const oldSourceSemi = reviewKeySemitone(oldSource), oldTargetSemi = reviewKeySemitone(oldTarget);
+  const newSourceSemi = reviewKeySemitone(key);
+  rv.sourceKey = key; rv.sourceKeyOrigin = 'manual';
+  // If the original is corrected before transposition, leave the original
+  // chord shapes untouched. Otherwise retain the chosen target pitch and
+  // correct just the transposition interval relative to the original.
+  if (oldSourceSemi === undefined || oldTargetSemi === undefined || oldSourceSemi === oldTargetSemi) {
+    rv.key = key;
+  } else {
+    const target = reviewKeyForRoot(oldTargetSemi,key.endsWith('m'),oldTarget);
+    const delta = (oldSourceSemi-newSourceSemi+12)%12;
+    transposeReviewItems(delta > 6 ? delta-12 : delta,target);
+    rv.key = target;
+  }
+  renderReviewKeys();
+  renderReview();
+}
+
 function renderReview() {
   const open = rv.items.filter(it => it.ad !== undefined || it.doubt);
   const chords = rv.items.reduce((n, it) => n + (it.src ? parseItemLines(it).reduce((m, l) => m + l.chords.length, 0) : 0), 0);
   const heads = rv.items.filter(it => it.head !== undefined).length;
   const facts = [heads && heads + (heads === 1 ? ' Abschnitt' : ' Abschnitte'),
     chords ? chords + (chords === 1 ? ' Akkord' : ' Akkorde') : 'Keine Akkorde erkannt',
-    !rv.keyKnown && 'Tonart nicht angegeben, bitte pr\u00fcfen',
     rv.tabLines && rv.tabLines + ' Tabulatur-Zeilen weggelassen'].filter(Boolean).join(' \u00b7 ');
   document.getElementById('rvStatus').innerHTML = (open.length ? '<button class="rv-status" onclick="reviewNextDoubt()">' : '<div class="rv-status ok">') + ic(open.length ? 'info' : 'check') +
     '<div><b>' + (open.length ? (open.length === 1 ? '1 Stelle' : open.length + ' Stellen') + ' bitte pr\u00fcfen' : 'Keine offenen Stellen') + '</b><small>' + esc(facts) + '</small></div>' + (open.length ? ic('down') + '</button>' : '</div>');
@@ -4072,7 +4218,6 @@ function reviewToText() {
   commitReviewEdit();
   const text = rv.items.filter(it => it.ad === undefined).map(it => it.head !== undefined ? it.head : it.src).join('\n');
   const meta = reviewMeta();
-  if (!rv.keyKnown && meta.key === 'C') meta.key = '';
   rv = null;
   showSongList();
   showPasteModal();
@@ -4221,7 +4366,7 @@ function cleanChordSource(raw, aiSelected = false) {
       else if (/^(c|comment)$/.test(k) && matchSectionHeader(v)) return ['[' + v.replace(/^\[|\]?:?$/g, '') + ']'];
       return [];
     }
-    const sectionChord = t.match(/^((?:intro|verse|vers|strophe|pre[- ]?chorus|post[- ]?chorus|chorus|refrain|hook|bridge|solo|interlude|instrumental|outro)(?:\s*\d+)?)\s*:\s*(.+)$/i);
+    const sectionChord = t.match(/^((?:intro|verse|vers|strophe|pre[- ]?chorus|post[- ]?chorus|chorus|refrain|hook|bridge|solo|interlude|instrumental|outro)(?:\s*\d+)?)(?:\s*:\s*|\s+)(.+)$/i);
     if (sectionChord && isChordLine(sectionChord[2])) return ['[' + sectionChord[1] + ']', sectionChord[2]];
     if (!aiSelected && AD_LINE_RE.test(t)) return [AD_MARK + t];
     if (!out.title) {
