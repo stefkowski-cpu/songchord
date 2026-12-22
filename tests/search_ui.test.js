@@ -41,7 +41,7 @@ async function run(){
       requests.push({url:url.href,opts});
       let result;
       if(url.pathname.endsWith('/search'))result=data;
-      else if(url.pathname.endsWith('/import'))result={text:'G\nOriginal test song',title:'Test',artist:'Own artist',image:'data:image/png;base64,QQ==',imageSource:'https://test.example/chords'};
+      else if(url.pathname.endsWith('/auto-import'))result={text:'G\nOriginal test song',title:'Test',artist:'Own artist',image:'data:image/png;base64,QQ==',imageSource:'https://test.example/chords',sourceUrl:'https://test.example/chords',sourcesChecked:2};
       else throw Error('Unexpected request '+url);
       return {ok:true,status:200,json:async()=>result};
     }
@@ -50,17 +50,14 @@ async function run(){
   const api=ctx.window.SongChordNAS;api.init();
   element('webTitle').value='Test';element('webArtist').value='Own artist';
   await api.searchSongs();
-  assert.equal(element('nasSearchResults').children.length,2);
-  assert.equal(element('nasSearchResults').children[1].children[0].children[0].textContent,data.results[1].title);
-  const button=element('nasSearchResults').children[0].children[1];
-  button.listeners.click();
-  await new Promise(resolve=>setImmediate(resolve));
   assert.equal(requests.length,2);
   assert.equal(requests[0].opts.headers.Authorization,'Bearer '+token);
   assert.deepEqual(JSON.parse(requests[0].opts.body),{title:'Test',artist:'Own artist'});
   const selected=JSON.parse(requests[1].opts.body);
-  assert.equal(selected.url,'https://test.example/chords');
-  assert.deepEqual(selected.image_sources,['https://other.example/song']);
+  assert.deepEqual(selected,{title:'Test',artist:'Own artist',urls:['https://test.example/chords','https://other.example/song']});
+  assert.equal(reviews[0][1].sourceUrl,'https://test.example/chords');
+  assert.equal(reviews[0][1].sourcesChecked,2);
+  assert(!html.includes('id="nasSearchResults"'));
   assert.equal(reviews.length,1);
   assert.equal(reviews[0][1].image,'data:image/jpeg;base64,QQ==');
   assert.equal(reviews[0][1].imageSource,'https://test.example/chords');
@@ -77,7 +74,8 @@ async function run(){
   assert.equal(songCtx.createImportedSong(reviews[0][1],[]),true);
   assert.equal(songCtx.songs[0].image,'data:image/jpeg;base64,QQ==');
   assert.equal(songCtx.songs[0].imageSource,'https://test.example/chords');
+  assert.equal(songCtx.songs[0].sourceUrl,'https://test.example/chords');
   assert.equal(songCtx.saved,true);
-  console.log('Search UI tests passed (results, selection, original URL, image review, persistent image and provenance).');
+  console.log('Automatic import UI tests passed (one click, no results list, source/image review and persistence).');
 }
 run().catch(e=>{console.error(e);process.exit(1);});

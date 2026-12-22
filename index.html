@@ -606,12 +606,6 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .nas-manual-settings { padding:8px 0; }
 .nas-manual-settings summary { cursor:pointer; font-size:13px; margin-bottom:8px; }
 .nas-search-status { margin:8px 0 !important; color:var(--ink-2); font-size:14px !important; }
-.nas-results { display:grid; gap:7px; margin:8px 0 12px; }
-.nas-result { display:flex; align-items:center; gap:10px; padding:10px; background:var(--surface-2); border-radius:12px; }
-.nas-result > div { flex:1; min-width:0; }
-.nas-result a { display:block; font-size:14px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; text-decoration:underline; }
-.nas-result small { display:block; color:var(--ink-2); overflow-wrap:anywhere; margin-top:3px; }
-.nas-result .btn { flex:none; padding:8px 10px; min-height:40px; font-size:13px; }
 .nas-browser-search { width:100%; margin-top:3px; }
 .rv-image { display:flex; align-items:center; gap:12px; margin:10px 0 14px; padding:10px; border:1px solid var(--line); border-radius:var(--r); }
 .rv-image-preview { width:72px; height:72px; object-fit:cover; border-radius:9px; background:var(--surface-2); flex:none; }
@@ -709,6 +703,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       </div>
     </div>
   </div>
+  <p id="rvSourceInfo" class="rv-hint" hidden><span id="rvSourceCount"></span><a id="rvSongSource" target="_blank" rel="noopener noreferrer">Verwendete Songquelle öffnen</a></p>
   <div id="rvStatus" aria-live="polite"></div>
   <p class="rv-hint">Tippe auf eine Zeile, um sie zu bearbeiten.</p>
   <div id="rvList"></div>
@@ -1102,11 +1097,10 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <form class="web-form" onsubmit="event.preventDefault(); SongChordNAS.searchSongs()">
       <input type="search" id="webTitle" maxlength="160" placeholder="Songtitel" aria-label="Songtitel f&uuml;r die Websuche" autocomplete="off" autocorrect="off" enterkeyhint="search">
       <span class="artist-box"><input type="search" id="webArtist" maxlength="160" placeholder="Interpret" aria-label="Interpret f&uuml;r die Websuche" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" onfocus="showArtists(this, true)" oninput="showArtists(this)" onblur="hideArtists()" onkeydown="artistKeys(event)"></span>
-      <button class="btn" type="submit" id="nasSearchBtn">Songs suchen</button>
+      <button class="btn" type="submit" id="nasSearchBtn">Mit KI importieren</button>
     </form>
-    <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">KI-Suche im H15-WLAN.</p>
-    <div id="nasSearchResults" class="nas-results" hidden></div>
-    <button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, byId('webArtist').value)">Im Browser suchen</button>
+    <p id="nasSearchStatus" class="nas-search-status" role="status" aria-live="polite">Die KI sucht und importiert automatisch. Nur im H15-WLAN.</p>
+    <details class="nas-manual-settings"><summary>Alternative: Im Browser suchen</summary><button class="btn quiet nas-browser-search" type="button" onclick="searchWeb(byId('webTitle').value, byId('webArtist').value)">Browsersuche öffnen</button></details>
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
       <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
       <input type="url" id="nasImportUrl" placeholder="https://…" aria-label="URL mit Lyrics und Akkorden" autocomplete="off" required>
@@ -1205,7 +1199,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=23"></script>
+<script src="songchord-nas.js?v=24"></script>
 <script>
 // ===============================================
 // DATA
@@ -3028,7 +3022,7 @@ let rv = null;
 function openReview(raw, meta, suggested) {
   const src = cleanChordSource(raw);
   const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
-  rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested) };
+  rv = { items: markDoubts(itemizeSong(src.text, src.adsAt)), editing: null, now: null, tabLines: src.tabLines, keyKnown: !!pick('key'), image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
   document.getElementById('rvTitle').value = pick('title');
   document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
   document.getElementById('rvCapo').value = pick('capo') || '';
@@ -3038,6 +3032,16 @@ function openReview(raw, meta, suggested) {
   setView('reviewView');
   setHeader('Import pr\u00fcfen', true, '<button class="icon-btn" onclick="discardReview()" aria-label="Import verwerfen">' + ic('close') + '</button>');
   renderReviewImage();
+  const source = byId('rvSongSource');
+  byId('rvSourceInfo').hidden = true; source.removeAttribute('href');
+  try {
+    const u = new URL(rv.sourceUrl);
+    if (['http:', 'https:'].includes(u.protocol) && !u.username && !u.password) {
+      source.href = u.href;
+      byId('rvSourceCount').textContent = rv.sourcesChecked ? rv.sourcesChecked + ' Songquellen geprüft · ' : '';
+      byId('rvSourceInfo').hidden = false;
+    }
+  } catch (_) {}
   renderReview();
   window.scrollTo(0, 0);
 }
@@ -3201,7 +3205,7 @@ function reviewNextDoubt() {
 
 function reviewMeta() {
   const val = id => document.getElementById(id).value.trim();
-  return { title: val('rvTitle'), artist: unifyArtist(val('rvArtist')), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0, image: rv && rv.image || '', imageSource: rv && rv.imageSource || '' };
+  return { title: val('rvTitle'), artist: unifyArtist(val('rvArtist')), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0, image: rv && rv.image || '', imageSource: rv && rv.imageSource || '', sourceUrl: rv && rv.sourceUrl || '', sourcesChecked: rv && rv.sourcesChecked || 0 };
 }
 // Zurueck zum Textfeld, mit allen bisherigen Aenderungen
 function reviewToText() {
@@ -3451,6 +3455,7 @@ function createImportedSong(meta, sections) {
   const song = { id: uid(), title: meta.title || 'Importierter Song', artist: meta.artist || '', key: meta.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
   if (meta.image) song.image = meta.image;
   if (meta.image && meta.imageSource) song.imageSource = meta.imageSource;
+  if (meta.sourceUrl) song.sourceUrl = meta.sourceUrl;
   addHistory(song, 'Importiert', '');
   songs.unshift(song);
   try { saveSongs(); }

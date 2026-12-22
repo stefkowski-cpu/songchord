@@ -134,6 +134,66 @@ class Tests(unittest.TestCase):
         finally:
             httpd.shutdown();httpd.server_close();t.join()
 
+    def test_auto_import_compares_and_skips_ads(self):
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, _):
+                return json.dumps({"status":"completed","output":[{"type":"message","content":[
+                    {"type":"output_text","text":json.dumps(meta)}]}]}).encode()
+        # Entirely original test song with two arrangements, ad and comments.
+        fixtures = {
+            "https://first.example/song":"<title>Test Song - Own Artist</title><pre>C\nWe walk in the garden\nF\nWe watch the moon rise</pre>",
+            "https://second.example/song":"<title>Test Song - Own Artist</title><pre>[Verse 1]\n  Am      F\nWe walk in the garden\nAdvertisement\n   G        C\nWe watch the moon rise\n[Chorus]\n[G]Our path is bright\n[F]Our hands are warm\nRate this tab</pre>",
+            "https://third.example/song":"<title>Test Song - Own Artist</title><p>We walk in the garden</p>"
+        }
+        def fetch(url, budget=9):
+            if url not in fixtures:
+                raise server.APIError(422,"blocked")
+            return fixtures[url], "text/html", url
+        meta = {"source_index":1,"title":"Test Song","artist":"Own Artist","key":"Am","capo":2,
+                "ranges":[{"start":1,"end":3},{"start":5,"end":10}]}
+        with patch.object(server,"fetch_document",side_effect=fetch), patch.object(server.urllib.request,"urlopen",return_value=FakeResponse()) as call, patch.object(server,"choose_song_image",return_value={"image":"data:image/jpeg;base64,AA=="}):
+            result = server.auto_import("Test Song","Own Artist",["https://blocked.example/song",*fixtures],{"openai_api_key":"fake"})
+            self.assertEqual(result["sourceUrl"],"https://second.example/song")
+            self.assertEqual(result["sourcesChecked"],2)
+            self.assertEqual(result["text"],"[Verse 1]\n  Am      F\nWe walk in the garden\n   G        C\nWe watch the moon rise\n[Chorus]\n[G]Our path is bright\n[F]Our hands are warm")
+            self.assertEqual(result["capo"],2)
+            self.assertIn("image",result)
+            source_input = json.loads(json.loads(call.call_args.args[0].data)["input"])
+            self.assertEqual(len(source_input["sources"]),2)
+            meta["artist"]="Wrong Artist"
+            with self.assertRaises(server.APIError) as err:
+                server.auto_import("Test Song","Own Artist",list(fixtures),{"openai_api_key":"fake"})
+            self.assertEqual(err.exception.status,422)
+            meta["artist"]="Own Artist"
+            meta["ranges"]=[{"start":1,"end":99}]
+            with self.assertRaises(server.APIError):
+                server.auto_import("Test Song","Own Artist",list(fixtures),{"openai_api_key":"fake"})
+
+    def test_auto_import_endpoint(self):
+        httpd=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
+        token='a'*32
+        httpd.config={'token':token,'allowed_origins':[],'openai_api_key':'fake'}
+        httpd.library=self.db
+        httpd.import_lock=threading.Lock()
+        httpd.last_import=0
+        t=threading.Thread(target=httpd.serve_forever,daemon=True);t.start()
+        url='http://127.0.0.1:%s/songchord/api/auto-import'%httpd.server_port
+        def post(auth):
+            return urlopen(Request(url,headers={'Content-Type':'application/json','Authorization':auth},
+                data=b'{"title":"Test","artist":"Test Artist","urls":["https://song.example/song"]}'))
+        try:
+            with self.assertRaises(HTTPError) as err: post('')
+            self.assertEqual(err.exception.code,401)
+            with patch.object(server,"auto_import",return_value={"text":"Test","sourceUrl":"https://song.example/song"}) as imported:
+                with post('Bearer '+token) as response:
+                    self.assertEqual(json.load(response)["sourceUrl"],"https://song.example/song")
+                imported.assert_called_once()
+                self.assertEqual(self.db.get()["songs"],[])
+        finally:
+            httpd.shutdown();httpd.server_close();t.join()
+
     def test_family_code(self):
         pairing = server.DevicePairing(self.db)
         def status(call, value):
