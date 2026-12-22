@@ -18,14 +18,14 @@ class Element {
   blur(){}
   click(){return this.listeners.click?.();}
 }
-const ids=['newSongQuery','importModal','duckBrowserModal','importTitle','nasSearchStatus','duckQuery','duckManualUrl','duckResults','duckExternalSearch','duckStatus','duckManualForm','rvReject'];
+const ids=['newSongQuery','importModal','duckBrowserModal','importTitle','nasSearchStatus','duckQuery','duckManualUrl','duckResults','duckExternalSearch','duckStatus','duckManualForm','duckProvider','rvReject'];
 const nodes=Object.fromEntries(ids.map(id=>[id,new Element()]));
 const calls=[], reviews=[];
-let delay=false, resolveAuto, blockSearch=false;
+let delay=false, resolveAuto, blockSearch=false, alternative=false;
 const data={text:'G\nOriginal test song',title:'Test song',artist:'Own artist',sourceUrl:'https://second.example/test',sourcesChecked:2};
 let epoch=0;
 const api={
-  async searchBrowser(query){calls.push(['duck',query]);if(blockSearch)throw Error('HTTP 202');return Array.from({length:6},(_,i)=>({title:'Source '+(i+1),url:'https://'+(i===1?'second':'source'+i)+'.example/test'}));},
+  async searchBrowser(query){calls.push(['duck',query]);if(blockSearch)throw Error('HTTP 202');return {provider:alternative?'OpenAI':'DuckDuckGo',results:Array.from({length:6},(_,i)=>({title:'Source '+(i+1),url:'https://'+(i===1?'second':'source'+i)+'.example/test'}))};},
   async importBrowserUrl(url,song){calls.push(['exact',url,song.title,song.artist]);return {...data,sourceUrl:url};},
   async autoImport(song,progress){calls.push(['auto',song.title,song.artist]);progress('KI vergleicht');
     if(delay)await new Promise(r=>resolveAuto=r);return data;}
@@ -52,7 +52,9 @@ vm.runInContext('function directoryHitAt(){return {title:"Test song",artist:"Own
   const [view,imp]=nodes.duckResults.children[1].children[1].children;
   assert.equal(view.href,'https://second.example/test');
   assert.equal(view.target,'_blank');
-  assert.equal(view.textContent,'Seite aufrufen');
+  assert.equal(view.textContent,'Im Browser öffnen');
+  assert.equal(nodes.duckResults.children[1].children[0].children[0].href,view.href);
+  assert.match(nodes.duckProvider.textContent,/DuckDuckGo · Suchergebnisse/);
   assert.equal(imp.textContent,'KI-Import');
   await imp.click();
   assert.deepEqual(calls.at(-1),['exact','https://second.example/test','Test song','Own artist']);
@@ -70,12 +72,25 @@ vm.runInContext('function directoryHitAt(){return {title:"Test song",artist:"Own
   ctx.closeImportModal();
   resolveAuto();await pending;
   assert.equal(reviews.length,2);
+  alternative=true;
+  await ctx.chooseDirectoryHit(0,false);
+  assert.equal(nodes.duckResults.children.length,5,'202 fallback must render actual rows');
+  assert.match(nodes.duckProvider.textContent,/KI-Websuche.*nicht DuckDuckGo/);
+  assert.match(nodes.duckExternalSearch.href,/duckduckgo\.com/);
+  assert.equal(nodes.duckManualForm.hidden,true);
+  assert.equal(reviews.length,2,'search must not automatically import');
+  const altImport=nodes.duckResults.children[1].children[1].children[1];
+  await altImport.click();
+  assert.deepEqual(calls.at(-1),['exact','https://second.example/test','Test song','Own artist']);
+  assert.equal(reviews.length,3);
+  assert.equal(ctx.rv.fromDuckBrowser,true);
   blockSearch=true;
   await ctx.chooseDirectoryHit(0,false);
   assert.match(nodes.duckStatus.textContent,/HTTP 202/);
   assert.equal(nodes.duckManualForm.hidden,false);
   assert.match(nodes.duckExternalSearch.href,/duckduckgo\.com/);
-  assert.equal(reviews.length,2);
+  assert.equal(reviews.length,3);
   ctx.closeDuckBrowser();
+  assert.match(html,/id="duckExternalSearch"[^>]*>DuckDuckGo-Ergebnisse im Browser öffnen/);
   console.log('DuckDuckGo modal tests passed (independent search, exact second-source import, automatic KI selection, cancellation, external fallback).');
 })().catch(err=>{console.error(err);process.exitCode=1;});

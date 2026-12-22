@@ -41,7 +41,7 @@ async function run(){
       requests.push({url:url.href,opts});
       let result;
       if(url.pathname.endsWith('/search'))result=data;
-      else if(url.pathname.endsWith('/browser-search'))result={provider:'DuckDuckGo',results:data.results};
+      else if(url.pathname.endsWith('/browser-search'))result={provider:data.provider||'DuckDuckGo',results:data.results};
       else if(url.pathname.endsWith('/preview'))result={previews:[
         {url:'https://test.example/chords',status:'unavailable'},
         {url:'https://other.example/song',status:'ready',heading:'Actual Test Song',chords:['Am','G'],excerpt:'Original test words',sections:['Verse','Chorus']}
@@ -112,7 +112,7 @@ async function run(){
   api.resetSearch();
   assert.equal(element('nasBestImportBtn').hidden,true);
   assert.equal(list.children.length,0);
-  // Manual DDG search is a different endpoint and costs no AI request.
+  // Manual browser search uses a distinct endpoint and explicitly enables fallback.
   data.results=[
     {url:'https://test.example/chords',title:'First'},
     {url:'https://other.example/song',title:'Second'},
@@ -120,13 +120,19 @@ async function run(){
   ];
   const manualStart=requests.length;
   const manual=await api.searchBrowser('Own artist Test song chords lyrics');
-  assert.equal(manual.length,2);
+  assert.equal(manual.results.length,2);
+  assert.equal(manual.provider,'DuckDuckGo');
   assert.deepEqual(requests.slice(manualStart).map(r=>new URL(r.url).pathname.split('/').pop()),['browser-search']);
-  assert.deepEqual(JSON.parse(requests.at(-1).opts.body),{query:'Own artist Test song chords lyrics'});
-  const selected=await api.importBrowserUrl(manual[1].url,{title:'Test song',artist:'Own artist'});
+  assert.deepEqual(JSON.parse(requests.at(-1).opts.body),{query:'Own artist Test song chords lyrics',allow_ai_fallback:true});
+  const selected=await api.importBrowserUrl(manual.results[1].url,{title:'Test song',artist:'Own artist'});
   assert.equal(selected.sourceUrl,'https://other.example/song');
   assert.equal(requests.length,manualStart+2);
   assert.deepEqual(JSON.parse(requests.at(-1).opts.body),{url:'https://other.example/song',title:'Test song',artist:'Own artist'});
+  data.provider='OpenAI';
+  const fallback=await api.searchBrowser('Own artist Test song chords lyrics');
+  assert.equal(fallback.provider,'OpenAI');
+  assert.equal(fallback.results.length,2);
+  delete data.provider;
   // A late server reply from the unchanged client cannot open a cancelled draft.
   data.results=[{url:'https://other.example/song',title:'Test'}];
   holdImport=true;

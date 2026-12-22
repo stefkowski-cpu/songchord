@@ -42,6 +42,34 @@ class DuckDuckGoTests(unittest.TestCase):
             with self.assertRaises(server.APIError):
                 server.search_duckduckgo("test")
 
+    def test_202_real_link_fallback_only_when_enabled(self):
+        hits = [{"title":"Source %d"%i,"url":"https://source%d.example/song"%i} for i in range(6)]
+        query = "Chappell Roan Good Luck, Babe! chords lyrics"
+        config = {"openai_api_key":"test-key"}
+        with patch.object(server,'search_duckduckgo',side_effect=server.APIError(422,"DuckDuckGo nicht erreichbar (HTTP 202).")) as ddg, patch.object(server,'search_with_ai',return_value=hits) as ai:
+            out = server.browser_search_results(query,config,allow_ai_fallback=True)
+            self.assertEqual(out["provider"],"OpenAI")
+            self.assertEqual(out["results"],hits[:5])
+            self.assertIn("HTTP 202",out["notice"])
+            ddg.assert_called_once_with(query)
+            ai.assert_called_once_with(query,"",config,max_query_length=350)
+        with patch.object(server,'search_duckduckgo',side_effect=server.APIError(422,"HTTP 202")) as ddg, patch.object(server,'search_with_ai') as ai:
+            with self.assertRaisesRegex(server.APIError,"HTTP 202"):
+                server.browser_search_results(query,config)
+            ddg.assert_called_once()
+            ai.assert_not_called()
+
+    def test_ddg_available_and_fallback_failed(self):
+        config = {"openai_api_key":"test-key"}
+        hits = [{"title":"Chord sheet","url":"https://source.example/song"}]
+        with patch.object(server,'search_duckduckgo',return_value=hits), patch.object(server,'search_with_ai') as ai:
+            self.assertEqual(server.browser_search_results("test",config,True),{"provider":"DuckDuckGo","results":hits})
+            ai.assert_not_called()
+        with patch.object(server,'search_duckduckgo',side_effect=server.APIError(422,"HTTP 202")), patch.object(server,'search_with_ai',side_effect=server.APIError(502,"KI-Suche fehlgeschlagen")) as ai:
+            with self.assertRaisesRegex(server.APIError,"HTTP 202.*KI-Suche fehlgeschlagen"):
+                server.browser_search_results("test",config,True)
+            ai.assert_called_once()
+
     def test_endpoint_auth_and_no_openai(self):
         httpd=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
         token='s'*43
@@ -65,6 +93,12 @@ class DuckDuckGoTests(unittest.TestCase):
                     self.assertEqual(json.load(response),{'provider':'DuckDuckGo','results':[{'title':'Test','url':'https://example.com/song'}]})
                 search.assert_called_once_with('test song chords lyrics')
                 ai.assert_not_called()
+            httpd.last_browser_search = 0
+            with patch.object(server,'search_duckduckgo',side_effect=server.APIError(422,"HTTP 202")) as ddg, patch.object(server,'search_with_ai',return_value=[{'title':'Alternative','url':'https://example.com/song'}]) as ai:
+                with post(True,{'query':'test song chords lyrics','allow_ai_fallback':True}) as response:
+                    self.assertEqual(json.load(response),{'provider':'OpenAI','notice':'HTTP 202','results':[{'title':'Alternative','url':'https://example.com/song'}]})
+                ddg.assert_called_once()
+                ai.assert_called_once()
         finally:
             httpd.shutdown();httpd.server_close();t.join()
 

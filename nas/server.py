@@ -326,8 +326,8 @@ def search_duckduckgo(query):
     return parser.results
 
 
-def search_with_ai(title, artist, config):
-    if not isinstance(title, str) or not title.strip() or len(title) > 160 or not isinstance(artist, str) or len(artist) > 160:
+def search_with_ai(title, artist, config, max_query_length=160):
+    if not isinstance(title, str) or not title.strip() or len(title) > max_query_length or not isinstance(artist, str) or len(artist) > 160:
         raise APIError(400, "Bitte Songtitel und optional den Interpreten eingeben.")
     if not config.get("openai_api_key"):
         raise APIError(503, "KI-Suche ist auf der NAS noch nicht konfiguriert.")
@@ -369,6 +369,29 @@ def search_with_ai(title, artist, config):
         return results
     except Exception:
         raise APIError(502, "KI-Suche fehlgeschlagen. API-Key, Suchberechtigung und Guthaben prüfen oder im Browser suchen.")
+
+
+def browser_search_results(query, config, allow_ai_fallback=False):
+    """Return real search links, preserving and naming the actual provider."""
+    if not isinstance(query, str) or not query.strip() or len(query) > 350:
+        raise APIError(400, "Bitte einen Suchbegriff eingeben.")
+    try:
+        results = search_duckduckgo(query)
+        if not results:
+            raise APIError(422, "DuckDuckGo lieferte keine auslesbaren Suchtreffer.")
+        return {"results":results[:5], "provider":"DuckDuckGo"}
+    except APIError as error:
+        # Never retry a refused DDG request or bypass an access restriction.
+        # Old clients remain DDG-only. New clients explicitly request the
+        # independent, potentially paid OpenAI web-search fallback.
+        if error.status != 422 or not allow_ai_fallback:
+            raise
+        ddg_reason = str(error).replace(" Bitte im Browser oeffnen.", "")
+    try:
+        results = search_with_ai(query.strip(), "", config, max_query_length=350)
+    except APIError as error:
+        raise APIError(error.status, ddg_reason + " Alternative KI-Websuche: " + str(error)) from None
+    return {"results":results[:5], "provider":"OpenAI", "notice":ddg_reason}
 
 
 class ImageMetadata(HTMLParser):
@@ -1183,7 +1206,8 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     self.server.search_lock.release()
             elif path == "/songchord/api/browser-search":
-                query = self.read_payload(4096).get("query")
+                p = self.read_payload(4096)
+                query = p.get("query")
                 if not isinstance(query, str) or not query.strip() or len(query) > 350:
                     raise APIError(400, "Bitte einen Suchbegriff eingeben.")
                 if not self.server.search_lock.acquire(blocking=False):
@@ -1192,7 +1216,7 @@ class Handler(BaseHTTPRequestHandler):
                     if time.monotonic() - getattr(self.server, "last_browser_search", 0) < 3:
                         raise APIError(429, "Bitte kurz warten und erneut suchen.")
                     self.server.last_browser_search = time.monotonic()
-                    self.send_json(200, {"results":search_duckduckgo(query), "provider":"DuckDuckGo"})
+                    self.send_json(200, browser_search_results(query, self.server.config, allow_ai_fallback=p.get("allow_ai_fallback") is True))
                 finally:
                     self.server.search_lock.release()
             elif path == "/songchord/api/preview":

@@ -439,18 +439,19 @@
       throw e;
     } finally { importBusy = false; refreshStatus(); }
   }
-  // User-selected browser search: no AI call or automatic page selection.
+  // User-selected search: DDG first, independent KI web search only on refusal.
   async function searchBrowser(query) {
     if (!ready()) throw new Error('Gerät zuerst mit der NAS verbinden.');
     if (importBusy || pairBusy) throw new Error('Eine Anfrage läuft bereits. Bitte kurz warten.');
     importBusy = true; refreshStatus();
     try {
-      const data = await request('browser-search', {query}, 25000);
-      if (data.provider !== 'DuckDuckGo' || !Array.isArray(data.results)) throw new Error('Keine gültige DuckDuckGo-Trefferliste.');
+      const data = await request('browser-search', {query, allow_ai_fallback:true}, 75000);
+      if (!['DuckDuckGo','OpenAI'].includes(data.provider) || !Array.isArray(data.results)) throw new Error('Keine gültige Trefferliste.');
       const seen = new Set();
-      return data.results.map(r => ({
+      const results = data.results.map(r => ({
         url:publicResultUrl(r && r.url), title:typeof r?.title === 'string' ? r.title.slice(0,240) : ''
       })).filter(r => r.url && !seen.has(r.url) && seen.add(r.url)).slice(0,5);
+      return {results, provider:data.provider, notice:typeof data.notice === 'string' ? data.notice.slice(0,300) : ''};
     } finally { importBusy = false; refreshStatus(); }
   }
   // Import precisely the URL selected by the user; no alternate source search.
