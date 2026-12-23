@@ -11,7 +11,7 @@ const ctx={byId:field,esc:s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot
 vm.createContext(ctx);
 vm.runInContext(slice('const CHORD_DB =','// ===============================================\n// TRANSPOSE')+slice('const CHROMATIC_SHARP =','function transposeSong(')+slice('function getChordIntervals(','function getChordFrequencies(')+slice('const studioIsGuitar =','function nearestStudioSample(')+slice('function updateCpDisplay()','function updateCpCta()'),ctx);
 const preview=field('cpPianoPreview');
-for(const i of ['guitar','eguitar']){
+for(const i of ['guitar','eguitar','guitarFinger','guitarNylon','guitarClean','guitarCrunch']){
   instrument=i;
   for(let n=1;n<=ctx.cpChords.length;n++){
     ctx.cpIndex=n;ctx.updateCpDisplay();
@@ -29,7 +29,7 @@ assert.match(ctx.guitarPlayerPreview(own.name,'eguitar'),/Kapo 2/);
 assert.match(ctx.guitarPlayerPreview(ownPiano.name,'guitar'),/Kein passender Gitarrengriff/);
 assert.match(ctx.guitarPlayerPreview('C/E','guitar'),/Kein passender Gitarrengriff/);
 instrument='piano';ctx.updateCpDisplay();assert.match(preview.innerHTML,/Piano /);
-instrument='epiano';ctx.updateCpDisplay();assert.match(preview.innerHTML,/Piano /);
+for(const i of ['epiano','pianoWarm','pianoBright']){instrument=i;ctx.updateCpDisplay();assert.match(preview.innerHTML,/Piano /);}
 instrument='synth';ctx.updateCpDisplay();assert.equal(preview.hidden,true);assert.equal(preview.innerHTML,'');
 instrument='guitar';ctx.cpIsPlaying=false;ctx.updateCpDisplay();assert.equal(preview.hidden,true);assert.equal(preview.innerHTML,'');
 assert.match(html,/function setInstrument\(v\)[^\n]+updateCpDisplay\(\)/);

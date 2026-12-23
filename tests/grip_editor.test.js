@@ -10,7 +10,7 @@ const ctx={byId:field,document:{body:{dataset:{view:'viewChords'}},querySelector
   ALL_KEYS:['C','D','Bb','Am','F#m'],setView(){},setHeader(){},setActiveNav(){},preloadStudioInstrument(){},getChordColor:()=> '#112233',colorStyle:c=>'background:'+c,chordBg:()=>'',esc:s=>s,
   isValidChord:s=>/^[A-G](m|7)?$/.test(s),stopStudioChannel(){},playStudioNotes:(n,i)=>played.push({n:Array.from(n),i}),confirm:()=>true};
 vm.createContext(ctx);
-vm.runInContext(slice('const CHROMATIC_SHARP =','function transposeSong(')+slice('function getChordIntervals(','function getChordFrequencies(')+slice('const CHORD_DB =','// Enharmonic chord lookup')+slice('// ===== Akkordbibliothek und Griffeditor =====','// Collect all chords'),ctx);
+vm.runInContext(slice('const INSTRUMENTS =','function syncInstrumentSelects()')+slice('const studioIsGuitar =','// Use the guitar')+slice('const CHROMATIC_SHARP =','function transposeSong(')+slice('function getChordIntervals(','function getChordFrequencies(')+slice('const CHORD_DB =','// Enharmonic chord lookup')+slice('// ===== Akkordbibliothek und Griffeditor =====','// Collect all chords'),ctx);
 const json=x=>JSON.parse(JSON.stringify(x));
 ctx.showChordLibrary();assert.match(field('gripKey').innerHTML,/value="D">D-Dur<\/option>/);
 assert.equal(ctx.identifyGrip([-1,3,2,0,1,0]).name,'C');

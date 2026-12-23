@@ -197,3 +197,7 @@ Unter **Neuer Song** ist **Text & Akkorde einfügen** wieder direkt erreichbar. 
 ### v60 – Gitarrengriffe im Chord Player
 
 Der Chord Player zeigt bei Akustik- und E-Gitarre den aktuellen Griff als kompaktes Griffdiagramm mit Barré, offenen und gedämpften Saiten und Bundpositionen. Eigene Gitarrengriffe inklusive Kapodaster werden ebenfalls dargestellt. Die Anzeige folgt dem aktuellen Akkord, auch beim Zurückspringen oder Instrumentwechsel. Wenn kein Griff zur tatsächlich verwendeten Audio-Voicing hinterlegt ist, erscheint ein entsprechender Hinweis statt eines falschen Griffs. Die Klavierdarstellung bleibt erhalten; Audio, NAS-Anbindung und Synchronisation sind unverändert.
+
+### v61 – Mehr Gitarren- und Klavierklänge
+
+Sechs zusätzliche Sounds: weicher und brillanter Flügel, gezupfte Akustikgitarre, Konzertgitarre (Nylon), cleane und Crunch-E-Gitarre. Acht zusätzliche Flügel-Samples reduzieren die Tonhöhenverschiebung; acht echte Nylon-Gitarrenaufnahmen bilden eine neue eigene Sample-Bank. Die anderen neuen Sounds sind Klang-/Anschlagprofile der vorhandenen Aufnahmen, keine neuen Instrumentaufnahmen. Die Auswahl ist in Jam Board, Chord Player, Song-Akkordvorschau und Akkordbibliothek verfügbar; die bestehenden Klangvarianten bleiben erhalten. Samples werden nach Bedarf geladen und zwischengespeichert, ohne API-Key. Gitarrengriffe und Klaviertasten bleiben instrumentgerecht. NAS-Backend, Songdaten und Synchronisation sind unverändert. Die Herkunft der Aufnahmen ist in audio/ATTRIBUTION.md dokumentiert.

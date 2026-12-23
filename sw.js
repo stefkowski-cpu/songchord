@@ -1,4 +1,4 @@
-const CACHE_NAME = 'songchord-v60-player-guitar';
+const CACHE_NAME = 'songchord-v61-sound-profiles';
 const CACHE_PREFIX = 'songchord-';
 const ASSETS = ['./', './index.html', './songchord-nas.js?v=45', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
 
@@ -17,7 +17,7 @@ self.addEventListener('fetch', event => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {}); }
       return res;
     }).catch(() => caches.match(req).then(c => c || caches.match(new URL('./index.html', self.registration.scope).href))));
-  } else if (/^audio\/(?:piano|guitar-acoustic|guitar-electric|xylophone)\/[A-G]s?\d\.mp3$/.test(url.pathname.slice(new URL(self.registration.scope).pathname.length))) {
+  } else if (/^audio\/(?:piano|guitar-acoustic|guitar-electric|guitar-nylon|xylophone)\/[A-G]s?\d\.mp3$/.test(url.pathname.slice(new URL(self.registration.scope).pathname.length))) {
     event.respondWith(caches.match(req).then(cached=>cached || fetch(req).then(res=>{
       if(res.ok) {const copy=res.clone();caches.open(CACHE_NAME).then(c=>c.put(req,copy)).catch(()=>{});}
       return res;

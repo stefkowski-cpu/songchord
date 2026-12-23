@@ -152,6 +152,86 @@
       "path": "audio/xylophone/G6.mp3",
       "gitBlob": "c5b78f7bcdde48a6c63d1fe81a7f239dc0f42db4",
       "bytes": 40096
+    },
+    {
+      "path": "audio/guitar-nylon/E2.mp3",
+      "gitBlob": "f761f5086cc9dbd22344f21789add11bf050d108",
+      "bytes": 126484
+    },
+    {
+      "path": "audio/guitar-nylon/A2.mp3",
+      "gitBlob": "00326bbf4780cf0b052ee9322e09b32fe8a5aecf",
+      "bytes": 126484
+    },
+    {
+      "path": "audio/guitar-nylon/D3.mp3",
+      "gitBlob": "5fbc3948b450c377a233fa7a030c6d6f9fef722a",
+      "bytes": 126484
+    },
+    {
+      "path": "audio/guitar-nylon/G3.mp3",
+      "gitBlob": "d04fc03322051ef6353be8b71b943276d63d71e5",
+      "bytes": 76404
+    },
+    {
+      "path": "audio/guitar-nylon/B3.mp3",
+      "gitBlob": "7382e39e4ab5dba4aa9ee98011fa152fb368839d",
+      "bytes": 76404
+    },
+    {
+      "path": "audio/guitar-nylon/E4.mp3",
+      "gitBlob": "339129a841e113c9bcc45b57b9e0aa2cba0467ca",
+      "bytes": 76404
+    },
+    {
+      "path": "audio/guitar-nylon/A4.mp3",
+      "gitBlob": "c64a999362eaa8dfe1ceb70e092c77fb54194efa",
+      "bytes": 76404
+    },
+    {
+      "path": "audio/guitar-nylon/D5.mp3",
+      "gitBlob": "9bba4ec0bba4578b4cbe9fb533ab9c6bb57d0fda",
+      "bytes": 44478
+    },
+    {
+      "path": "audio/piano/Ds2.mp3",
+      "gitBlob": "892de5c61e4c4d3315b64300bcfc92622dd8a281",
+      "bytes": 374380
+    },
+    {
+      "path": "audio/piano/A2.mp3",
+      "gitBlob": "ddd3a6b75e771d90a2eb40ed9c886940838dc09b",
+      "bytes": 230400
+    },
+    {
+      "path": "audio/piano/Ds3.mp3",
+      "gitBlob": "60c66a4442dbe22b1775a546948aed6aa137426b",
+      "bytes": 186580
+    },
+    {
+      "path": "audio/piano/A3.mp3",
+      "gitBlob": "712b52b75bd5cde74d4513063c53763a64627c6e",
+      "bytes": 200352
+    },
+    {
+      "path": "audio/piano/Ds4.mp3",
+      "gitBlob": "f148dff5aae377414767f9a8c1a3e2aff869ba2d",
+      "bytes": 209742
+    },
+    {
+      "path": "audio/piano/A4.mp3",
+      "gitBlob": "6fd3ccb03a4e602c399260920dac61be45f1283d",
+      "bytes": 159036
+    },
+    {
+      "path": "audio/piano/Ds5.mp3",
+      "gitBlob": "8e4bcad4a82800e550e3116055328e2bbe2ea37f",
+      "bytes": 135874
+    },
+    {
+      "path": "audio/piano/A5.mp3",
+      "gitBlob": "74de2ce310bb6b520deae1efcff2f0e1c27a7084",
+      "bytes": 122728
     }
   ]
 }

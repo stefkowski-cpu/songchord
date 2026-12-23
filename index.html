@@ -500,7 +500,7 @@ body.chord-open { padding-bottom: 72dvh; }
 .tempo-btn[aria-expanded=true] { color: var(--accent); }
 .cp-panel { padding: 2px 4px 6px; }
 .cp-panel .cp-auto { flex: 1; min-width: 0; font-size: 14px; line-height: 1.25; }
-.cp-panel select.pick { width: 116px; }
+.cp-panel select.pick { width: min(45vw, 190px); }
 .speed-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .speed-row .icon-btn { background: var(--surface-2); }
 .speed-row input { margin: 0 6px; }
@@ -1366,7 +1366,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v60 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v61 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2273,8 +2273,8 @@ if (window.visualViewport) {
 }
 
 // --- Instrument: eine Einstellung fuer alle Ansichten ---
-const INSTRUMENTS = { piano:'Konzertflügel', guitar:'Akustikgitarre', eguitar:'E-Gitarre · rau', epiano:'E-Piano', synth:'Ambient-Synth', xylophone:'Xylophon' };
-const instrumentOptions = () => Object.keys(INSTRUMENTS).map(k => '<option value="' + k + '">' + INSTRUMENTS[k] + '</option>').join('');
+const INSTRUMENTS = { piano:'Konzertflügel', pianoWarm:'Flügel · weich', pianoBright:'Flügel · brillant', epiano:'E-Piano', guitar:'Akustikgitarre', guitarFinger:'Akustik · gezupft', guitarNylon:'Konzertgitarre · Nylon', guitarClean:'E-Gitarre · clean', guitarCrunch:'E-Gitarre · crunch', eguitar:'E-Gitarre · rau', synth:'Ambient-Synth', xylophone:'Xylophon' };
+const instrumentOptions = (kind='') => Object.keys(INSTRUMENTS).filter(k=>!kind||(kind==='guitar'?studioIsGuitar(k):studioIsPiano(k))).map(k => '<option value="' + k + '">' + INSTRUMENTS[k] + '</option>').join('');
 function syncInstrumentSelects() {
   const v = INSTRUMENTS[localStorage.getItem('chordsheet_instrument')] ? localStorage.getItem('chordsheet_instrument') : 'piano';
   document.querySelectorAll('.instrument-select').forEach(s => { if (!s.options.length) s.innerHTML = instrumentOptions(); s.value = v; });
@@ -6230,10 +6230,14 @@ function getChordNoteNames(chordName) {
 
 // ===== Studio audio: local samples, cancellable voices and a shared mixer =====
 // Audio files are independent of the app shell and only fetched when needed.
+const PIANO_BANK={folder:'piano',notes:['C2','Ds2','Fs2','A2','C3','Ds3','Fs3','A3','C4','Ds4','Fs4','A4','C5','Ds5','Fs5','A5','C6']};
+const ACOUSTIC_BANK={folder:'guitar-acoustic',notes:['E2','A2','D3','G3','C4','F4','B4','D5']};
+const ELECTRIC_BANK={folder:'guitar-electric',notes:['E2','A2','C3','Fs3','C4','Fs4','C5','A5']};
 const STUDIO_BANKS = {
-  piano: { folder:'piano', notes:['C2','Fs2','C3','Fs3','C4','Fs4','C5','Fs5','C6'] },
-  guitar: { folder:'guitar-acoustic', notes:['E2','A2','D3','G3','C4','F4','B4','D5'] },
-  eguitar: { folder:'guitar-electric', notes:['E2','A2','C3','Fs3','C4','Fs4','C5','A5'] },
+  piano:PIANO_BANK,pianoWarm:PIANO_BANK,pianoBright:PIANO_BANK,
+  guitar:ACOUSTIC_BANK,guitarFinger:ACOUSTIC_BANK,
+  guitarNylon:{folder:'guitar-nylon',notes:['E2','A2','D3','G3','B3','E4','A4','D5']},
+  eguitar:ELECTRIC_BANK,guitarClean:ELECTRIC_BANK,guitarCrunch:ELECTRIC_BANK,
   xylophone: { folder:'xylophone', notes:['G4','C5','G5','C6','G6'] }
 };
 const studioBuffers = new Map();
@@ -6246,7 +6250,8 @@ const studioMidi = n => {
   return match ? 12*(Number(match[3])+1)+noteToSemitone(match[1]+match[2].replace('s','#')) : NaN;
 };
 const studioFrequency = midi => 440 * Math.pow(2,(midi-69)/12);
-const studioIsGuitar = instrument => instrument === 'guitar' || instrument === 'eguitar';
+const studioIsGuitar = instrument => ['guitar','guitarFinger','guitarNylon','guitarClean','guitarCrunch','eguitar'].includes(instrument);
+const studioIsPiano = instrument => ['piano','pianoWarm','pianoBright','epiano'].includes(instrument);
 
 // Use the guitar's existing six-string diagrams when they actually cover the
 // requested chord. Piano voicings have a lower bass instead of clustered C4 notes.
@@ -6333,7 +6338,7 @@ function preloadStudioInstrument(instrument) {
     const ctx=getAudioCtx();
     // Common middle notes first; individual chord requests reuse these promises.
     const notes=bank.notes.slice().sort((a,b)=>Math.abs(studioMidi(a)-60)-Math.abs(studioMidi(b)-60));
-    notes.forEach(file=>loadStudioSample(ctx,{folder:bank.folder,file}).catch(()=>{}));
+    notes.slice(0,8).forEach(file=>loadStudioSample(ctx,{folder:bank.folder,file}).catch(()=>{}));
   } catch(_) {}
 }
 function syncStudioLoading() {
@@ -6349,31 +6354,47 @@ function syncStudioLoading() {
 function studioVoiceOutput(ctx, instrument) {
   const input=ctx.createGain(), mixer=ensureStudioMixer(ctx);
   const nodes=[input];
-  if(instrument==='eguitar') {
+  if(instrument==='eguitar'||instrument==='guitarCrunch') {
+    const crunch=instrument==='guitarCrunch';
     // Amp-style overdrive on the real electric-guitar recording, then cabinet EQ.
     const high=ctx.createBiquadFilter(); high.type='highpass';high.frequency.value=80;high.Q.value=0.7;
-    const drive=ctx.createGain();drive.gain.value=2.6;
+    const drive=ctx.createGain();drive.gain.value=crunch?1.45:2.6;
     const amp=ctx.createWaveShaper();const curve=new Float32Array(2048);
-    for(let i=0;i<curve.length;i++)curve[i]=Math.tanh(2.5*(2*i/(curve.length-1)-1))/Math.tanh(2.5);
+    const saturation=crunch?1.35:2.5;
+    for(let i=0;i<curve.length;i++)curve[i]=Math.tanh(saturation*(2*i/(curve.length-1)-1))/Math.tanh(saturation);
     amp.curve=curve;amp.oversample='4x';
-    const cabinet=ctx.createBiquadFilter();cabinet.type='lowpass';cabinet.frequency.value=3500;cabinet.Q.value=0.6;
-    const out=ctx.createGain();out.gain.value=0.42;
+    const cabinet=ctx.createBiquadFilter();cabinet.type='lowpass';cabinet.frequency.value=crunch?4850:3500;cabinet.Q.value=0.6;
+    const out=ctx.createGain();out.gain.value=crunch?0.57:0.42;
     input.connect(high);high.connect(drive);drive.connect(amp);amp.connect(cabinet);cabinet.connect(out);out.connect(mixer.input);
     nodes.push(high,drive,amp,cabinet,out);
-  } else input.connect(mixer.input);
+  } else {
+    // Profiles reuse the same recordings; only their tonal balance/attack changes.
+    let last=input;
+    const eq=(type,hz,gain=0,Q=.7)=>{
+      const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=Q;f.gain.value=gain;
+      last.connect(f);nodes.push(f);last=f;
+    };
+    if(instrument==='pianoWarm'){eq('lowpass',3600);eq('highshelf',1800,-3);}
+    else if(instrument==='pianoBright'){eq('highpass',48);eq('highshelf',1800,4);}
+    else if(instrument==='guitarFinger'){eq('lowpass',4300);eq('highshelf',2100,-2);}
+    else if(instrument==='guitarNylon'){eq('highpass',65);}
+    else if(instrument==='guitarClean'){eq('highpass',65);eq('lowpass',7200);}
+    last.connect(mixer.input);
+  }
   return {input, disconnect:()=>nodes.forEach(n=>{try{n.disconnect();}catch(_){}})};
 }
 function studioGroup(ctx, instrument, notes, samples, duration) {
   const output=studioVoiceOutput(ctx,instrument);
   const handles=[];
-  const now=ctx.currentTime+0.012, strum=studioIsGuitar(instrument)?0.014:0.003;
-  const level=(instrument==='eguitar'?0.32:0.42)/Math.sqrt(notes.length);
+  const now=ctx.currentTime+0.012;
+  const strum=instrument==='guitarFinger'?0.047:instrument==='guitarNylon'?0.023:studioIsGuitar(instrument)?0.014:0.003;
+  const level=(instrument==='eguitar'||instrument==='guitarCrunch'?0.32:instrument==='pianoBright'?0.37:0.42)/Math.sqrt(notes.length);
   let live=0, stopped=false, built=false;
   function cleanup(){if(built && live===0)output.disconnect();}
   function makeVoice(start, peak, end, model) {
     const gain=ctx.createGain();gain.gain.value=0.0001;gain.connect(output.input);
     gain.gain.setValueAtTime(0.0001,start);
-    gain.gain.linearRampToValueAtTime(peak,start+Math.min((end-start)*0.25,model==='synth'?0.055:0.006));
+    gain.gain.linearRampToValueAtTime(peak,start+Math.min((end-start)*0.25,model==='synth'?0.055:instrument==='pianoWarm'||instrument==='guitarFinger'?0.012:0.006));
     const natural=model==='epiano'?Math.min(end,start+4.5):end;
     if(model==='epiano') gain.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*0.12),Math.max(start+0.007,natural-0.02));
     if(end>start+0.08) gain.gain.setTargetAtTime(0.0001,end-0.055,0.018);
@@ -6475,7 +6496,7 @@ function playPreviewChord() {
   const chord=document.getElementById('chordInput').value.trim();
   if(!chord)return;
   const selected=selectedStudioInstrument(), piano=getChordKind()==='piano'||customGripFor(chord)?.kind==='piano';
-  return playStudioChord(chord,piano?(selected==='epiano'?'epiano':'piano'):(selected==='eguitar'?'eguitar':'guitar'),2,'preview');
+  return playStudioChord(chord,piano?(studioIsPiano(selected)?selected:'piano'):(studioIsGuitar(selected)?selected:'guitar'),2,'preview');
 }
 
 // ===== Akkordbibliothek und Griffeditor =====
@@ -6722,9 +6743,9 @@ function gripApplyCell(state,i,f) {
 }
 function gripTap(i,f){renderGripEditor(gripApplyCell(gripEditor,i,f));}
 function gripPlay(){
-  if(chordKind==='piano'){if(!pianoEditor.notes.length){stopStudioChannel('grip');return;}return playStudioNotes(pianoEditor.notes,byId('gripInstrument').value==='epiano'?'epiano':'piano',2.4,'grip');}
+  if(chordKind==='piano'){if(!pianoEditor.notes.length){stopStudioChannel('grip');return;}return playStudioNotes(pianoEditor.notes,studioIsPiano(byId('gripInstrument').value)?byId('gripInstrument').value:'piano',2.4,'grip');}
   const notes=gripMidi(gripEditor.frets,gripEditor.capo);if(!notes.length){stopStudioChannel('grip');return;}
-  return playStudioNotes(notes,byId('gripInstrument').value||'guitar',2.4,'grip');
+  return playStudioNotes(notes,studioIsGuitar(byId('gripInstrument').value)?byId('gripInstrument').value:'guitar',2.4,'grip');
 }
 function renderGripEditor(sound) {
   const piano=chordKind==='piano';
@@ -6734,7 +6755,7 @@ function renderGripEditor(sound) {
   byId('gripNameLabel').textContent=piano?'Name des eigenen Klavierakkords':'Name des eigenen Griffs';
   byId('gripPlayBtn').textContent=piano?'▶ Akkord abspielen':'▶ Griff abspielen';
   byId('gripCopyBtn').textContent=piano?'Als neuen Akkord speichern':'Als neuen Griff speichern';byId('gripDeleteBtn').textContent=piano?'Eigenen Akkord löschen':'Eigenen Griff löschen';
-  if(gripAudioKind!==chordKind){gripAudioKind=chordKind;const el=byId('gripInstrument');el.innerHTML=piano?'<option value="piano">Konzertflügel</option><option value="epiano">E-Piano</option>':'<option value="guitar">Akustikgitarre</option><option value="eguitar">E-Gitarre · rau</option>';el.value=piano?'piano':'guitar';preloadStudioInstrument(el.value);}
+  if(gripAudioKind!==chordKind){gripAudioKind=chordKind;const el=byId('gripInstrument');el.innerHTML=instrumentOptions(chordKind);el.value=piano?'piano':'guitar';preloadStudioInstrument(el.value);}
   if(piano){renderPianoEditor(sound);return;}
   const s=gripEditor, capo=s.capo??0, a=identifyGrip(s.frets,capo,gripKey), b=s.barre;
   const scale=gripScale(gripKey), pitches=gripMidi(s.frets,capo);
@@ -7106,7 +7127,7 @@ function updateCpDisplay() {
   const preview=byId('cpPianoPreview');
   if(preview){
     const instrument=selectedStudioInstrument();
-    const guitar=studioIsGuitar(instrument),piano=['piano','epiano'].includes(instrument);
+    const guitar=studioIsGuitar(instrument),piano=studioIsPiano(instrument);
     preview.hidden=!cur||!(guitar||piano);
     preview.innerHTML=preview.hidden?'':guitar?guitarPlayerPreview(cur.chord,instrument):pianoPreview(studioVoicing(cur.chord,instrument));
   }
@@ -7632,7 +7653,7 @@ function bestOf(a, b) {
 }
 
 // --- History ---
-function updateJamPiano(){const el=byId('jamPianoPreview');if(!el)return;const instrument=selectedStudioInstrument(),name=jamHistoryList.at(-1);el.hidden=!name||!['piano','epiano'].includes(instrument);el.innerHTML=el.hidden?'':pianoPreview(studioVoicing(name,instrument));}
+function updateJamPiano(){const el=byId('jamPianoPreview');if(!el)return;const instrument=selectedStudioInstrument(),name=jamHistoryList.at(-1);el.hidden=!name||!studioIsPiano(instrument);el.innerHTML=el.hidden?'':pianoPreview(studioVoicing(name,instrument));}
 function renderJamHistory() {
   const el = document.getElementById('jamHistoryScroll');
   if(typeof updateJamPiano==='function')updateJamPiano();
