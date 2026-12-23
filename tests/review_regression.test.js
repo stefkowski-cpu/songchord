@@ -37,6 +37,7 @@ const nav={rv:null,duckSong:{title:'Test song'},window:{scrollTo(x,y){actions.pu
   reviewToText(){throw Error('wrong destination');},
   confirm(){throw Error('unnecessary confirmation');}};
 vm.createContext(nav);
+vm.runInContext(html.slice(html.indexOf('function pageScrollTarget()'),html.indexOf('const LAST_SONG_KEY')), nav);
 vm.runInContext(html.slice(html.indexOf('function navigateBack()'),html.indexOf('// Zentrale Stelle fuer Ansichtswechsel'))+
   html.slice(html.indexOf('function discardReview()'),html.indexOf('function saveReview()')),nav);
 nav.rv={fromDirectory:true,fromDuckBrowser:true,returnScroll:140};

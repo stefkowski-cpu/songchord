@@ -48,6 +48,7 @@ const ctx={
   searchSongs(){return [];},ic(){return '';},renderSongCard(s){return s.title;}
 };
 vm.createContext(ctx);
+vm.runInContext(html.slice(html.indexOf('function pageScrollTarget()'),html.indexOf('const LAST_SONG_KEY')), ctx);
 const start=html.indexOf('function showSongList() {');
 const end=html.indexOf('function showSong(id) {',start);
 vm.runInContext(html.slice(start,end),ctx);

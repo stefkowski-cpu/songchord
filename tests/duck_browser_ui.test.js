@@ -39,6 +39,7 @@ const ctx={URL,byId:id=>nodes[id],window:{SongChordNAS:api},SongChordNAS:api,toa
   normalizeImportedImage:async()=>'',setTimeout
 };
 vm.createContext(ctx);
+vm.runInContext(html.slice(html.indexOf('function pageScrollTarget()'),html.indexOf('const LAST_SONG_KEY')), ctx);
 const start=html.indexOf('async function chooseDirectoryHit(i, directlyImport) {'),end=html.indexOf('function browserSearchFromModal()',start);
 vm.runInContext('function directoryHitAt(){return {title:"Test song",artist:"Own artist"};}'+html.slice(start,end),ctx);
 (async()=>{

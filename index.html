@@ -13,6 +13,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="songchord">
 <meta name="theme-color" content="#151624">
+<script>
+window.songChordIOSStandalone = (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+if (window.songChordIOSStandalone) document.documentElement.classList.add('sc-ios-shell');
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -753,6 +757,34 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .rv-image-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
 .rv-image-actions .btn { font-size:13px; padding:6px 10px; min-height:34px; }
 
+
+/* iPhone standalone: header and tabs are real grid rows, not fixed overlays.
+   WebKit can leave both fixed bars outside the visual viewport after a keyboard transition. */
+@media screen {
+  html.sc-ios-shell, html.sc-ios-shell body { height:100%; overflow:hidden; }
+  html.sc-ios-shell body {
+    display:grid; grid-template-columns:minmax(0,1fr);
+    grid-template-rows:var(--head-h) minmax(0,1fr) var(--nav-h);
+    height:var(--sc-visible-height,100dvh); min-height:0; padding:0;
+  }
+  html.sc-ios-shell #header { position:relative; inset:auto; grid-row:1; grid-column:1; height:auto; min-height:0; }
+  html.sc-ios-shell #bottomNav { position:relative; inset:auto; grid-row:3; grid-column:1; height:auto; min-height:0; }
+  html.sc-ios-shell body > .view.active {
+    grid-row:2; grid-column:1; align-self:stretch; min-height:0; width:100%;
+    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  }
+  html.sc-ios-shell body[data-view=reviewView] { grid-template-rows:var(--head-h) minmax(0,1fr) 0px; }
+  html.sc-ios-shell body[data-view=reviewView] #bottomNav { display:none; }
+  html.sc-ios-shell #reviewView { padding-bottom:0; }
+  html.sc-ios-shell .rv-bar { position:sticky; bottom:0; margin-inline:calc(-1 * var(--gx)); }
+  html.sc-ios-shell body[data-view=viewPlay] { grid-template-rows:0px minmax(0,1fr) 0px; }
+  html.sc-ios-shell body[data-view=viewPlay] #header, html.sc-ios-shell body[data-view=viewPlay] #bottomNav { display:none; }
+  html.sc-ios-shell #viewPlay.active { position:relative; inset:auto; width:100%; max-width:none; overflow:hidden; }
+  html.sc-ios-shell #songTabBar { top:6px; }
+  html.sc-ios-shell .assign-section-bar { bottom:8px; }
+  html.sc-ios-shell body.chord-open { padding:0; }
+  html.sc-ios-shell body.chord-open #songView { padding-bottom:72dvh; }
+}
 </style>
 </head>
 <body data-view="listView">
@@ -1195,7 +1227,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <div id="pwaCacheControl" class="nas-pair" hidden>
       <small id="pwaCacheStatus" role="status"></small>
       <button class="btn quiet" type="button" id="pwaCacheToggle" onclick="togglePwaCache()">Offline-Cache testweise pausieren</button>
-      <small>Nur gültig für diese GitHub-PWA. Während des Tests ist Internet zum Öffnen nötig; gespeicherte Songs und die Gerätefreigabe bleiben erhalten.</small>
+      <small>Nur für diese GitHub-PWA. Auf iPhones bleibt der Cache standardmäßig aus, weil er die NAS-Verbindung stören kann. Internet zum Öffnen nötig; lokale Songs und Gerätefreigabe bleiben erhalten.</small>
     </div>
     <small>NAS-Abruf und -Speicherung nur im H15-WLAN. Songs bleiben lokal verfügbar.</small>
   </div>
@@ -1206,7 +1238,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v42 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v43 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
@@ -1423,7 +1455,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=42"></script>
+<script src="songchord-nas.js?v=43"></script>
 <script>
 // ===============================================
 // DATA
@@ -1796,6 +1828,14 @@ function getSong(id) { return songs.find(s => s.id === id); }
 // ===============================================
 // NAVIGATION
 // ===============================================
+// Only the installed iOS shell scrolls the active view. All other clients keep window scrolling.
+function pageScrollTarget() {
+  return window.songChordIOSStandalone ? (document.querySelector('.view.active') || window) : window;
+}
+function pageScrollY() { const target = pageScrollTarget(); return target === window ? window.scrollY : target.scrollTop; }
+function pageScrollTo(x,y) { pageScrollTarget().scrollTo(x,y); }
+function pageScrollBy(...args) { pageScrollTarget().scrollBy(...args); }
+
 const LAST_SONG_KEY = 'chordsheet_last_song';
 let listScrollY = 0;
 let jamReturnSong = null; // Jam Board wurde aus diesem Song geoeffnet
@@ -1824,11 +1864,11 @@ function showSongList() {
   setHeader('Songkatalog', false);
   setActiveNav('navList');
   renderSongList();
-  window.scrollTo(0, listScrollY);
+  pageScrollTo(0, listScrollY);
 }
 
 function showNewSongMenu(query = '') {
-  if (document.body.dataset.view === 'listView' && !byId('catalogPanel').hidden) listScrollY = window.scrollY;
+  if (document.body.dataset.view === 'listView' && !byId('catalogPanel').hidden) listScrollY = pageScrollY();
   setView('listView');
   byId('catalogPanel').hidden = true;
   byId('newSongPanel').hidden = false;
@@ -1837,7 +1877,7 @@ function showNewSongMenu(query = '') {
   setHeader('Neuer Song', true);
   setActiveNav('navList');
   if (typeof query === 'string' && query.trim()) { byId('newSongQuery').value = query.trim(); onNewSongQuery(); }
-  window.scrollTo(0, 0);
+  pageScrollTo(0, 0);
 }
 
 // Plus im Songkatalog: bei leerer Suche gleich lostippen, sonst zurueck zu den Treffern
@@ -1889,7 +1929,7 @@ function setView(id) {
   const prev = document.body.dataset.view;
   if (id !== 'listView' && byId('importModal')?.classList.contains('directory-source') &&
       byId('importModal').classList.contains('visible')) dismissImportDialog();
-  if (prev === 'listView' && id !== prev && !byId('catalogPanel').hidden) listScrollY = window.scrollY;
+  if (prev === 'listView' && id !== prev && !byId('catalogPanel').hidden) listScrollY = pageScrollY();
   if (prev === 'songView' && id !== prev) { flushText(); stopPlayback(); closeChordPopup(); }
   if (prev === 'viewJam' && id !== prev) { stopJamAudio(); closeJamSongOverlay(); }
   if (prev === 'jamRecorderView' && id !== prev && window.jr_stopIfRecording) jr_stopIfRecording();
@@ -1897,7 +1937,7 @@ function setView(id) {
   document.getElementById(id).classList.add('active');
   document.body.dataset.view = id;
   if (window.SongChordNAS) SongChordNAS.viewChanged();
-  if (id !== prev) window.scrollTo(0, 0);
+  if (id !== prev) pageScrollTo(0, 0);
 }
 
 function setActiveNav(id) {
@@ -2002,9 +2042,18 @@ if (window.visualViewport) {
   const syncKeyboard = () => {
     const kb = Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop);
     document.documentElement.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px');
+    if(window.songChordIOSStandalone && Math.abs(visualViewport.scale-1)<0.02 && visualViewport.height>0)
+      document.documentElement.style.setProperty('--sc-visible-height',Math.round(visualViewport.height)+'px');
   };
   visualViewport.addEventListener('resize', syncKeyboard);
   visualViewport.addEventListener('scroll', syncKeyboard);
+  if(window.songChordIOSStandalone){
+    syncKeyboard();
+    window.addEventListener('resize',syncKeyboard);
+    window.addEventListener('pageshow',syncKeyboard);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncKeyboard();});
+    document.addEventListener('focusout',()=>{setTimeout(syncKeyboard,50);setTimeout(syncKeyboard,300);setTimeout(syncKeyboard,650);});
+  }
 }
 
 // --- Instrument: eine Einstellung fuer alle Ansichten ---
@@ -2292,7 +2341,7 @@ function toggleArtist(btn) {
   renderSongList();
   // Die angetippte Ueberschrift bleibt unter dem Finger
   const again = [...document.querySelectorAll('.artist-head')].find(b => b.dataset.key === key);
-  if (again) { window.scrollBy(0, again.parentNode.getBoundingClientRect().top - top); again.focus({ preventScroll: true }); }
+  if (again) { pageScrollBy(0, again.parentNode.getBoundingClientRect().top - top); again.focus({ preventScroll: true }); }
 }
 function toggleAllArtists(close) {
   localStorage.setItem(GROUPS_KEY, JSON.stringify(close ? artistGroups().map(g => g.key) : []));
@@ -2599,10 +2648,10 @@ function flushText() {
 }
 
 function autoGrowTextarea(el) {
-  const y = window.scrollY;
+  const y = pageScrollY();
   el.style.height = 'auto';
   el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px';
-  if (window.scrollY !== y) window.scrollTo(0, y);
+  if (pageScrollY() !== y) pageScrollTo(0, y);
 }
 
 function syncMainTextToSong(rawText) {
@@ -2905,7 +2954,7 @@ function revealEditingCell() {
   const cell = markEditingCell();
   if (!cell) return;
   const top = document.getElementById('songTabBar').offsetHeight + document.getElementById('header').offsetHeight + 24;
-  window.scrollBy({ top: cell.getBoundingClientRect().top - top, behavior: 'smooth' });
+  pageScrollBy({ top: cell.getBoundingClientRect().top - top, behavior: 'smooth' });
 }
 
 // ===============================================
@@ -3716,7 +3765,7 @@ async function chooseDirectoryHit(i, directlyImport) {
   if (!hit || !hit.title || !window.SongChordNAS) { toast('NAS-Verbindung erforderlich'); return; }
   if (byId('importModal').classList.contains('visible') || byId('duckBrowserModal').classList.contains('visible')) return;
   byId('newSongQuery').blur();
-  directoryReturnScroll = window.scrollY || 0;
+  directoryReturnScroll = pageScrollY() || 0;
   if (!directlyImport) { await openDuckBrowser(hit); return; }
   showImportModal();
   const modal = byId('importModal');
@@ -3920,7 +3969,7 @@ function openReview(raw, meta, suggested) {
     }
   } catch (_) {}
   renderReview();
-  window.scrollTo(0, 0);
+  pageScrollTo(0, 0);
 }
 
 function renderReviewImage() {
@@ -4241,7 +4290,7 @@ function discardReview() {
   rv = null;
   if (fromDirectory) {
     showNewSongMenu();
-    window.scrollTo(0, returnScroll);
+    pageScrollTo(0, returnScroll);
     if (fromDuck && duckSong) {
       byId('duckBrowserModal').classList.add('visible');
       byId('duckStatus').textContent = 'Import verworfen. Wähle eine andere Webseite.';
@@ -6625,20 +6674,24 @@ if (window.SongChordNAS) { SongChordNAS.init(); installBestImportCompatibility()
 // This flag is independent of the song library and all NAS credentials.
 const PWA_CACHE_PAUSE = 'songchord_pwa_cache_paused_v1';
 const pwaCacheTestAvailable = location.hostname === 'stefkowski-cpu.github.io' && 'serviceWorker' in navigator;
-function pwaCachePaused() { return pwaCacheTestAvailable && localStorage.getItem(PWA_CACHE_PAUSE) === '1'; }
+function pwaCachePaused() {
+  if (!pwaCacheTestAvailable) return false;
+  const saved = localStorage.getItem(PWA_CACHE_PAUSE);
+  return saved === '1' || (saved === null && window.songChordIOSStandalone === true);
+}
 function refreshPwaCacheStatus() {
   const control = byId('pwaCacheControl');
   if (!control || !pwaCacheTestAvailable) return;
   control.hidden = false;
   const paused = pwaCachePaused(), controlled = !!navigator.serviceWorker.controller;
-  byId('pwaCacheStatus').textContent = paused ? (controlled ? 'Offline-Cache pausiert. Alte Worker-Instanz ist noch aktiv: App vollständig schließen und wieder öffnen.' : 'Offline-Cache pausiert – Test ohne Service Worker.') : (controlled ? 'Offline-Cache aktiv.' : 'Offline-Cache wird eingerichtet.');
+  byId('pwaCacheStatus').textContent = paused ? (controlled ? 'Offline-Cache pausiert. Alte Worker-Instanz ist noch aktiv: App vollständig schließen und wieder öffnen.' : 'Offline-Cache pausiert – NAS-Verbindung ohne Service Worker.') : (controlled ? 'Offline-Cache aktiv.' : 'Offline-Cache wird eingerichtet.');
   byId('pwaCacheToggle').textContent = paused ? 'Offline-Cache wieder aktivieren' : 'Offline-Cache testweise pausieren';
 }
 async function togglePwaCache() {
   if (!pwaCacheTestAvailable) return;
   const button = byId('pwaCacheToggle'); button.disabled = true;
   try {
-    if (pwaCachePaused()) { localStorage.removeItem(PWA_CACHE_PAUSE); location.reload(); return; }
+    if (pwaCachePaused()) { localStorage.setItem(PWA_CACHE_PAUSE,'0'); location.reload(); return; }
     const scope = new URL('./', location.href).href;
     const registration = await navigator.serviceWorker.getRegistration(scope);
     if (registration && registration.scope !== scope) throw new Error('Andere Service-Worker-Freigabe; Abbruch ohne Änderung.');
@@ -6655,6 +6708,19 @@ if ('serviceWorker' in navigator) {
   if (pwaCacheTestAvailable) {
     refreshPwaCacheStatus();
     navigator.serviceWorker.addEventListener('controllerchange',refreshPwaCacheStatus);
+    if (pwaCachePaused() && localStorage.getItem(PWA_CACHE_PAUSE) === null) {
+      const scope=new URL('./',location.href).href;
+      navigator.serviceWorker.getRegistration(scope).then(async registration=>{
+        if(!registration){localStorage.setItem(PWA_CACHE_PAUSE,'1');return;}
+        if(registration.scope!==scope || !navigator.onLine)return;
+        const check=await fetch(new URL('manifest.json?cachePauseCheck='+Date.now(),scope),{cache:'no-store',credentials:'omit',redirect:'error'});
+        if(!check.ok || !(await check.json()).name)return;
+        localStorage.setItem(PWA_CACHE_PAUSE,'1');
+        try { await registration.unregister(); }
+        catch(e) {localStorage.removeItem(PWA_CACHE_PAUSE);return;}
+        location.reload();
+      }).catch(()=>{});
+    }
   }
   if (!pwaCachePaused()) window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')

@@ -27,8 +27,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0].includes('v42'));
-  assert(stored.has(scope+'songchord-nas.js?v=42'));
+  assert(versions[0].includes('v43'));
+  assert(stored.has(scope+'songchord-nas.js?v=43'));
   function intercept(url, method='GET', mode='navigate') {
     let answer;
     listeners.fetch({request:{url,method,mode,headers:{get:()=>''}},respondWith:p=>{answer=p;}});
@@ -36,7 +36,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   }
   assert.equal((await intercept(scope+'index.html')).file,'index.html');
   assert.equal((await intercept(scope+'other-entry')).file,'index.html');
-  assert.equal((await intercept(scope+'songchord-nas.js?v=42','GET','cors')).file,'songchord-nas.js');
+  assert.equal((await intercept(scope+'songchord-nas.js?v=43','GET','cors')).file,'songchord-nas.js');
   assert.equal(intercept(scope+'api/library'),undefined);
   assert.equal(intercept('https://songchord-heim.synology.me:8794/songchord/api/library'),undefined);
   assert.equal(intercept(scope+'api/pair/redeem','POST','cors'),undefined);
@@ -69,8 +69,17 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   assert.equal(unregisters,1);assert.equal(reloads,1);
   assert.equal(values.get('songchord_pwa_cache_paused_v1'),'1');
   assert.equal(values.get('chordsheet_songs'),'keep songs');assert.equal(values.get('songchord_nas_config_v1'),'keep config');
-  await ui.togglePwaCache();assert.equal(reloads,2);assert(!values.has('songchord_pwa_cache_paused_v1'));
+  await ui.togglePwaCache();assert.equal(reloads,2);assert.equal(values.get('songchord_pwa_cache_paused_v1'),'0');
   registration={scope:'https://stefkowski-cpu.github.io/',unregister:async()=>{throw Error('must not unregister root');}};
-  await ui.togglePwaCache();assert.equal(reloads,2);assert(!values.has('songchord_pwa_cache_paused_v1'));assert.match(toasts.at(-1),/Andere Service-Worker/);
+  await ui.togglePwaCache();assert.equal(reloads,2);assert.equal(values.get('songchord_pwa_cache_paused_v1'),'0');assert.match(toasts.at(-1),/Andere Service-Worker/);
+  // New iOS installations default to pause; explicit opt-in remains possible.
+  ui.window.songChordIOSStandalone=true;values.delete('songchord_pwa_cache_paused_v1');assert.equal(ui.pwaCachePaused(),true);
+  values.set('songchord_pwa_cache_paused_v1','0');assert.equal(ui.pwaCachePaused(),false);
+  const scrollCalls=[];const active={scrollTop:75,scrollTo:(...a)=>scrollCalls.push(a),scrollBy:(...a)=>scrollCalls.push(a)};
+  const scrollContext={window:{songChordIOSStandalone:true,scrollY:20,scrollTo:(...a)=>scrollCalls.push(a)},document:{querySelector:()=>active}};
+  vm.createContext(scrollContext);vm.runInContext(html.slice(html.indexOf('function pageScrollTarget()'),html.indexOf('const LAST_SONG_KEY')),scrollContext);
+  assert.equal(scrollContext.pageScrollY(),75);scrollContext.pageScrollTo(0,83);scrollContext.pageScrollBy(0,10);
+  scrollContext.window.songChordIOSStandalone=false;assert.equal(scrollContext.pageScrollY(),20);
+  assert.deepEqual(scrollCalls,[[0,83],[0,10]]);
   console.log('PWA cache tests passed (offline navigation, versioned assets, no API or cross-origin caching).');
 })().catch(err=>{console.error(err);process.exit(1);});

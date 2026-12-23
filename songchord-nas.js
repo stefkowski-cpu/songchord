@@ -247,7 +247,7 @@
     pairBusy = true; refreshStatus();
     const output = el('nasDiagReport');
     if (!output) { pairBusy = false; refreshStatus(); return; }
-    output.hidden = false; output.value = 'SONGCHORD V42 – NAS-DIAGNOSE\n';
+    output.hidden = false; output.value = 'SONGCHORD V43 – NAS-DIAGNOSE\n';
     const add = line => { output.value += line + '\n'; };
     const copy = el('nasDiagCopy'); if (copy) {copy.hidden = false; copy.disabled = true;}
     try {
@@ -327,6 +327,7 @@
     if (ready() || busy || pairBusy || importBusy) return;
     const input = el('nasPairInput'), code = input.value.trim();
     if (!validCode(code)) { pairingMessage('Bitte den Familiencode eingeben (mindestens 6 Zeichen).'); return; }
+    input.blur?.();
     pairBusy = true; pairingMessage('Gerät wird verbunden …'); refreshStatus();
     let connected = false, url = '';
     try {
