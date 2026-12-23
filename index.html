@@ -783,6 +783,13 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .grip-library-item small {font-size:10px;color:var(--ink-2);}
 #gripMore {margin-top:8px;width:100%;}
 .grip-editor {margin-top:20px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px;}
+.grip-context {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0;}
+.grip-context label {display:grid;gap:5px;font-size:12px;color:var(--ink-2);font-weight:600;}
+.grip-context select {width:100%;min-width:0;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px;}
+.grip-cell.in-key:not(.pressed) span::after {content:"";width:6px;height:6px;border-radius:50%;background:#27ae60;opacity:.85;}
+.grip-cell.out-key.pressed span {outline:2px solid #e6a23c;outline-offset:1px;}
+.grip-state.capo-open {border-bottom:3px solid var(--accent);}
+#gripScaleLegend {margin:4px 0 10px;}
 .grip-analysis {display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px 0;}
 #gripRecognized {font-size:20px;padding:5px 9px;border-radius:8px;}
 .grip-range {display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0;font-weight:600}
@@ -1273,7 +1280,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v48 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v49 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1287,11 +1294,16 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div id="gripLibraryList" class="grip-library"></div><button id="gripMore" class="btn quiet" onclick="gripMore()" hidden>Weitere Griffe anzeigen</button>
   <section id="gripEditorPanel" class="grip-editor">
     <div class="grip-top"><h2 id="gripEditorTitle">Neuer Griff</h2><button class="btn quiet" onclick="gripNew()">Leeren</button></div>
-    <div class="grip-analysis"><strong id="gripRecognized" aria-live="polite"></strong><small id="gripNotes"></small><small id="gripAlternates"></small></div>
+    <div class="grip-context">
+      <label>Tonart<select id="gripKey" aria-label="Tonart" onchange="gripSetKey(this.value)"><option value="">Frei</option></select></label>
+      <label>Kapodaster<select id="gripCapo" aria-label="Kapodaster" onchange="gripSetCapo(this.value)"><option value="0">Ohne Kapo</option><option value="1">Bund 1</option><option value="2">Bund 2</option><option value="3">Bund 3</option><option value="4">Bund 4</option><option value="5">Bund 5</option><option value="6">Bund 6</option><option value="7">Bund 7</option><option value="8">Bund 8</option><option value="9">Bund 9</option><option value="10">Bund 10</option><option value="11">Bund 11</option><option value="12">Bund 12</option></select></label>
+    </div>
+    <label class="grip-auto"><input type="checkbox" id="gripKeyFilter" onchange="renderGripLibrary()" disabled> Bibliothek auf Tonart begrenzen</label>
+    <div class="grip-analysis"><strong id="gripRecognized" aria-live="polite"></strong><small id="gripNotes"></small><small id="gripAlternates"></small><small id="gripShapeName"></small><small id="gripKeyStatus"></small></div>
     <div class="grip-controls"><button id="gripFingerMode" aria-pressed="true" onclick="gripSetMode('finger')">Finger</button><button id="gripBarreMode" aria-pressed="false" onclick="gripSetMode('barre')">Barré</button><button id="gripClearBarre" onclick="gripClearBarre()" hidden>Barré lösen</button></div>
     <p id="gripHint" class="grip-muted"></p>
     <div class="grip-range"><button class="btn quiet" onclick="gripShift(-1)" aria-label="Tiefere Bünde">−</button><span id="gripFretRange"></span><button class="btn quiet" onclick="gripShift(1)" aria-label="Höhere Bünde">+</button></div>
-    <div id="gripBoard" class="grip-board" aria-label="Gitarrengriffbrett"></div>
+    <div id="gripBoard" class="grip-board" aria-label="Gitarrengriffbrett"></div><p id="gripScaleLegend" class="grip-muted" hidden>Grüne Punkte: leitereigene Töne (bei Moll: natürliches Moll).</p>
     <div class="grip-audio"><select id="gripInstrument" aria-label="Gitarrenklang" onchange="preloadStudioInstrument(this.value)"><option value="guitar">Akustikgitarre</option><option value="eguitar">E-Gitarre · rau</option></select><button class="btn primary" id="gripPlayBtn" onclick="gripPlay()">▶ Griff abspielen</button></div>
     <label class="grip-auto"><input type="checkbox" id="gripAuto" checked> Bei Änderungen automatisch abspielen</label>
     <div class="grip-save"><label for="gripName">Name des eigenen Griffs</label><input id="gripName" type="text" maxlength="48" placeholder="Automatischer Namensvorschlag"><small id="gripSuggestion"></small><label class="grip-color-label">Farbe <input type="color" id="gripColor" value="#ab527c" onchange="gripColorChanged()"></label><button class="btn primary" id="gripSaveBtn" onclick="gripSave()">Eigenen Griff speichern</button><button class="btn quiet" id="gripCopyBtn" onclick="gripSave(true)" hidden>Als neuen Griff speichern</button><button class="btn quiet" id="gripDeleteBtn" onclick="gripDelete()" hidden>Eigenen Griff löschen</button><small>Eigene Griffe werden auf diesem Gerät gespeichert. In einen Song eingefügte Griffe werden mit dem Song gespeichert.</small></div>
@@ -5259,7 +5271,7 @@ function renderChordDiagram(chordName) {
   }
 
   svg += '</svg>';
-  container.innerHTML = svg;
+  container.innerHTML = (data.capo?'<div class="grip-muted">Kapodaster: Bund '+data.capo+' · Griff relativ zum Kapo</div>':'')+svg;
 }
 
 // ===============================================
@@ -5493,7 +5505,7 @@ const studioIsGuitar = instrument => instrument === 'guitar' || instrument === '
 // requested chord. Piano voicings have a lower bass instead of clustered C4 notes.
 function studioVoicing(chord, instrument) {
   const custom=typeof customGripFor==='function'?customGripFor(chord):null;
-  if(custom)return gripMidi(custom.frets);
+  if(custom)return gripMidi(custom.frets,custom.capo??0);
   const parsed = parseChordRoot(chord);
   if (!parsed) return [];
   const root = noteToSemitone(parsed.root);
@@ -5723,7 +5735,8 @@ const GRIP_TUNING=[40,45,50,55,59,64], GRIP_STRINGS=['E','A','D','G','H','e'];
 const GRIP_NAME_RE=/^[\p{L}\p{N} #♭♯+()\[\]\/._·-]{1,48}$/u;
 function validGrip(g) {
   return !!g && typeof g.name==='string' && GRIP_NAME_RE.test(g.name) &&
-    Array.isArray(g.frets) && g.frets.length===6 && g.frets.every(f=>Number.isInteger(f)&&f>=-1&&f<=24) &&
+    Array.isArray(g.frets) && g.frets.length===6 && g.frets.every(f=>Number.isInteger(f)&&f>=-1&&f<=24-(g.capo??0)) &&
+    (g.capo==null||(Number.isInteger(g.capo)&&g.capo>=0&&g.capo<=12)) &&
     g.frets.some(f=>f>=0) && typeof g.color==='string' && /^#[a-f0-9]{6}$/i.test(g.color) &&
     (!g.barre || (Number.isInteger(g.barre.fret)&&g.barre.fret>=1&&g.barre.fret<=24&&Number.isInteger(g.barre.from)&&Number.isInteger(g.barre.to)&&g.barre.from>=0&&g.barre.to<=5&&g.barre.from<g.barre.to&&g.frets.slice(g.barre.from,g.barre.to+1).every(f=>f>=g.barre.fret)));
 }
@@ -5737,11 +5750,29 @@ function customGripFor(name, song) {
   if(own)return own;
   return readCustomGrips().find(g=>g.name===name)||null;
 }
-function gripMidi(frets) {return frets.flatMap((f,i)=>f>=0?[GRIP_TUNING[i]+f]:[]);}
-function gripNote(midi) {return CHROMATIC_SHARP[midi%12];}
+function gripMidi(frets,capo=0) {return frets.flatMap((f,i)=>f>=0?[GRIP_TUNING[i]+f+capo]:[]);}
+// The chosen key describes sounding pitches, not the shape behind the capo.
+function gripScale(key) {
+  if(!key)return new Map();
+  const minor=key.endsWith('m'), root=minor?key.slice(0,-1):key, pc=noteToSemitone(root);
+  if(pc===undefined)return new Map();
+  const letters=['C','D','E','F','G','A','B'], start=letters.indexOf(root[0]==='H'?'B':root[0]);
+  if(start<0)return new Map();
+  const intervals=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+  return new Map(intervals.map((iv,i)=>{
+    const target=(pc+iv)%12, letter=letters[(start+i)%7], diff=(target-noteToSemitone(letter)+12)%12;
+    return [target,letter+(diff===1?'#':diff===11?'b':diff===2?'##':diff===10?'bb':'')];
+  }));
+}
+function gripNote(midi,key='') {
+  const pc=midi%12, scale=gripScale(key);
+  return scale.get(pc)||((key.includes('b')||['F','Dm','Cm','Gm','Fm'].includes(key))?CHROMATIC_FLAT[pc]:CHROMATIC_SHARP[pc]);
+}
+function gripCapoFits(frets,capo) {return Number.isInteger(capo)&&capo>=0&&capo<=12&&frets.every(f=>f<0||f+capo<=24);}
+
 function gripDiagram(g) {
   const pos=g.frets.filter(f=>f>0);
-  return {frets:g.frets.slice(),baseFret:pos.length&&Math.max(...pos)>5?Math.min(...pos):1,barre:g.barre?.fret??null,barreFrom:g.barre?.from,barreTo:g.barre?.to};
+  return {frets:g.frets.slice(),baseFret:pos.length&&Math.max(...pos)>5?Math.min(...pos):1,barre:g.barre?.fret??null,barreFrom:g.barre?.from,barreTo:g.barre?.to,capo:g.capo??0};
 }
 function gripBarreFromDiagram(d) {
   if(!d.barre)return null;
@@ -5752,8 +5783,8 @@ function gripBarreFromDiagram(d) {
   return d.frets.slice(from,to+1).every(f=>f>=d.barre)?{fret:d.barre,from,to}:null;
 }
 const GRIP_QUALITIES=['','m','5','7','maj7','m7','sus2','sus4','dim','aug','dim7','m7b5','6','m6','add9','9','maj9','m9','7sus4','mmaj7','7b5','7#5','7b9','7#9','7#11','11','m11','13','6/9','aug7'];
-function identifyGrip(frets) {
-  const notes=gripMidi(frets).sort((a,b)=>a-b);
+function identifyGrip(frets,capo=0,key='') {
+  const notes=gripMidi(frets,capo).sort((a,b)=>a-b);
   if(!notes.length)return {name:'',matches:[],notes:[],known:false};
   const pcs=[...new Set(notes.map(n=>n%12))].sort((a,b)=>a-b), bass=notes[0]%12, matches=[];
   for(const root of pcs) for(const [rank,mod] of GRIP_QUALITIES.entries()) {
@@ -5762,14 +5793,14 @@ function identifyGrip(frets) {
     const fifth=(root+7)%12;
     const omittedFifth=expected.length>=4&&expected.length===pcs.length+1&&expected.includes(fifth)&&!pcs.includes(fifth)&&pcs.every(p=>expected.includes(p));
     if(exact||omittedFifth) {
-      const label=CHROMATIC_SHARP[root]+mod+(root===bass?'':'/'+CHROMATIC_SHARP[bass]);
+      const label=gripNote(root,key)+mod+(root===bass?'':'/'+gripNote(bass,key));
       matches.push({name:label,score:(exact?0:100)+(root===bass?0:50)+rank,omittedFifth});
     }
   }
   matches.sort((a,b)=>a.score-b.score);
   const names=[...new Set(matches.map(m=>m.name))];
-  const noteList=pcs.map(p=>CHROMATIC_SHARP[p]);
-  const name=names[0]||CHROMATIC_SHARP[bass]+' ['+noteList.join(' ')+']';
+  const noteList=pcs.map(p=>gripNote(p,key));
+  const name=names[0]||gripNote(bass,key)+' ['+noteList.join(' ')+']';
   return {name,matches:names,notes:noteList,known:!!names.length,omittedFifth:!!matches[0]?.omittedFifth};
 }
 function songHasCustomGrips(song) {
@@ -5780,14 +5811,21 @@ function gripAttachToSong(song,name) {
   song.customGrips=(Array.isArray(song.customGrips)?song.customGrips:[]).filter(x=>x?.name!==name);
   song.customGrips.push(JSON.parse(JSON.stringify(g)));
 }
-let gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null};
+let gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null,capo:0};
+let gripKey='';
+try{gripKey=localStorage.getItem('songchord_grip_key')||'';}catch(_){}
+function gripSetKey(key){gripKey=key;try{localStorage.setItem('songchord_grip_key',key);}catch(_){}renderGripEditor(false);renderGripLibrary();}
+function gripSetCapo(value){const capo=Number(value);if(!gripCapoFits(gripEditor.frets,capo)){toast('Dieser Griff reicht mit dem Kapo über den 24. Bund hinaus.');byId('gripCapo').value=String(gripEditor.capo);return;}gripEditor.capo=capo;gripEditor.base=Math.min(gripEditor.base,20-capo);gripEditor.anchor=null;renderGripEditor(true);renderGripLibrary();}
 let gripLibraryMode='all',gripLibraryLimit=48,gripLibraryEntries=[];
 function showChordLibrary() {
   setView('viewChords');setHeader('Akkorde',true);setActiveNav('navChords');
+  const keySelect=byId('gripKey');
+  keySelect.innerHTML='<option value="">Frei</option>'+ALL_KEYS.map(k=>'<option value="'+k+'">'+(k.endsWith('m')?k.slice(0,-1)+'-Moll':k+'-Dur')+'</option>').join('');
+  if(!ALL_KEYS.includes(gripKey))gripKey='';
   preloadStudioInstrument(byId('gripInstrument').value||'guitar');renderGripLibrary();renderGripEditor(false);
 }
 function gripNew() {
-  gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null};
+  gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null,capo:gripEditor.capo};
   byId('gripName').value='';renderGripEditor(false);stopStudioChannel('grip');
   byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});
 }
@@ -5795,8 +5833,10 @@ function gripLoad(name,custom) {
   const g=custom?gripCatalogueCustoms().find(x=>x.name===name):null;
   const d=g?gripDiagram(g):CHORD_DB[name];
   if(!d)return;
-  gripEditor={frets:d.frets.slice(),barre:gripBarreFromDiagram(d),base:Math.min(20,d.baseFret||1),source:name,savedName:g&&readCustomGrips().some(x=>x.name===g.name)?g.name:'',color:g?.color||GRIP_COLOR,mode:'finger',anchor:null};
-  byId('gripName').value=gripEditor.savedName||'';renderGripEditor(true);
+  const capo=g?(g.capo??0):gripEditor.capo;
+  if(!gripCapoFits(d.frets,capo)){toast('Dieser Griff liegt mit dem gewählten Kapo zu hoch.');return;}
+  gripEditor={frets:d.frets.slice(),barre:gripBarreFromDiagram(d),base:Math.min(20-capo,d.baseFret||1),capo,source:name,savedName:g&&readCustomGrips().some(x=>x.name===g.name)?g.name:'',color:g?.color||GRIP_COLOR,mode:'finger',anchor:null};
+  byId('gripName').value=gripEditor.savedName||'';renderGripEditor(true);renderGripLibrary();
   byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});
 }
 function gripCatalogueCustoms(){
@@ -5806,12 +5846,14 @@ function gripCatalogueCustoms(){
 }
 function renderGripLibrary() {
   const q=byId('gripSearch').value.trim().toLowerCase();
-  const custom=gripCatalogueCustoms().map(g=>({name:g.name,custom:true,color:g.color,frets:g.frets}));
-  const standard=Object.entries(CHORD_DB).map(([name,d])=>({name,custom:false,color:getChordColor(name),frets:d.frets}));
+  const scale=gripScale(gripKey), onlyKey=scale.size&&byId('gripKeyFilter').checked;
+  const custom=gripCatalogueCustoms().map(g=>({name:g.name,custom:true,color:g.color,frets:g.frets,capo:g.capo??0}));
+  const standard=Object.entries(CHORD_DB).map(([name,d])=>({name,custom:false,color:getChordColor(name),frets:d.frets,capo:gripEditor.capo})).filter(g=>gripCapoFits(g.frets,g.capo));
   gripLibraryEntries=(gripLibraryMode==='custom'?custom:gripLibraryMode==='standard'?standard:[...custom,...standard])
-    .filter(x=>!q||x.name.toLowerCase().includes(q)||identifyGrip(x.frets).name.toLowerCase().includes(q));
+    .filter(x=>!onlyKey||gripMidi(x.frets,x.capo).every(n=>scale.has(n%12)))
+    .filter(x=>!q||x.name.toLowerCase().includes(q)||identifyGrip(x.frets,x.capo,gripKey).name.toLowerCase().includes(q));
   byId('gripLibraryList').innerHTML=gripLibraryEntries.slice(0,gripLibraryLimit).map((g,i)=>
-    '<button type="button" class="grip-library-item" onclick="gripLoadEntry('+i+')"><span class="grip-library-badge" style="'+colorStyle(g.color)+'">'+esc(g.name)+'</span><small>'+g.frets.map(f=>f<0?'×':f).join(' · ')+'</small></button>').join('') || '<p class="grip-muted">Keine passenden Griffe.</p>';
+    '<button type="button" class="grip-library-item" onclick="gripLoadEntry('+i+')"><span class="grip-library-badge" style="'+colorStyle(g.color)+'">'+esc(g.name)+'</span><small>'+g.frets.map(f=>f<0?'×':f).join(' · ')+'</small>'+(g.capo?'<small>Kapo '+g.capo+' · '+esc(identifyGrip(g.frets,g.capo,gripKey).name)+'</small>':'')+'</button>').join('') || '<p class="grip-muted">Keine passenden Griffe.</p>';
   byId('gripMore').hidden=gripLibraryEntries.length<=gripLibraryLimit;
   byId('gripCount').textContent=gripLibraryEntries.length+' Griffe';
 }
@@ -5819,7 +5861,7 @@ function gripLoadEntry(i){const g=gripLibraryEntries[i];if(g)gripLoad(g.name,g.c
 function gripFilter(mode){gripLibraryMode=mode;gripLibraryLimit=48;document.querySelectorAll('[data-grip-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gripFilter===mode)));renderGripLibrary();}
 function gripSearch(){gripLibraryLimit=48;renderGripLibrary();}
 function gripMore(){gripLibraryLimit+=48;renderGripLibrary();}
-function gripShift(delta){gripEditor.base=Math.max(1,Math.min(20,gripEditor.base+delta));gripEditor.anchor=null;renderGripEditor(false);}
+function gripShift(delta){gripEditor.base=Math.max(1,Math.min(20-gripEditor.capo,gripEditor.base+delta));gripEditor.anchor=null;renderGripEditor(false);}
 function gripSetMode(mode){gripEditor.mode=mode;gripEditor.anchor=null;renderGripEditor(false);}
 function gripClearBarre(){gripEditor.barre=null;gripEditor.anchor=null;renderGripEditor(false);}
 function gripSetString(i,f) {
@@ -5843,11 +5885,17 @@ function gripApplyCell(state,i,f) {
 }
 function gripTap(i,f){renderGripEditor(gripApplyCell(gripEditor,i,f));}
 function gripPlay(){
-  const notes=gripMidi(gripEditor.frets);if(!notes.length){stopStudioChannel('grip');return;}
+  const notes=gripMidi(gripEditor.frets,gripEditor.capo);if(!notes.length){stopStudioChannel('grip');return;}
   return playStudioNotes(notes,byId('gripInstrument').value||'guitar',2.4,'grip');
 }
 function renderGripEditor(sound) {
-  const s=gripEditor, a=identifyGrip(s.frets), b=s.barre;
+  const s=gripEditor, capo=s.capo??0, a=identifyGrip(s.frets,capo,gripKey), b=s.barre;
+  const scale=gripScale(gripKey), pitches=gripMidi(s.frets,capo);
+  const out=[...new Set(pitches.filter(n=>!scale.has(n%12)).map(n=>gripNote(n,gripKey)))];
+  byId('gripKey').value=gripKey;byId('gripCapo').value=String(capo);byId('gripKeyFilter').disabled=!scale.size;
+  byId('gripShapeName').textContent=capo&&a.notes.length?'Griffform ohne Kapo: '+identifyGrip(s.frets).name+' · klingt '+a.name:'';
+  byId('gripScaleLegend').hidden=!scale.size;
+  byId('gripKeyStatus').textContent=scale.size&&pitches.length?(out.length?'Tonartfremde Töne: '+out.join(' · '):'Alle Töne liegen in '+gripKey):'';
   byId('gripEditorTitle').textContent=s.savedName||s.source||'Neuer Griff';
   byId('gripRecognized').textContent=a.known?a.name+(a.omittedFifth?' (ohne Quinte)':''):a.notes.length?'Kein Standardakkord erkannt':'Noch keine Töne';
   byId('gripRecognized').style.cssText=a.known?chordBg(a.name):'';
@@ -5866,21 +5914,22 @@ function renderGripEditor(sound) {
   byId('gripHint').textContent=s.mode==='barre'?(s.anchor?'Zweite Saite im selben Bund antippen.':'Erste und letzte Saite im selben Bund antippen.'):'Bund antippen = Finger setzen; erneut antippen = Saite stumm.';
   let html='<div class="grip-corner"></div>'+GRIP_STRINGS.map(t=>'<b>'+t+'</b>').join('');
   for(const [f,label] of [[-1,'×'],[0,'○']]){
-    html+='<span class="grip-fret-label">'+(f===-1?'Stumm':'Offen')+'</span>';
-    for(let i=0;i<6;i++)html+='<button type="button" class="grip-state'+(s.frets[i]===f?' selected':'')+'" aria-label="'+GRIP_STRINGS[i]+' '+(f===-1?'stumm':'offen')+'" aria-pressed="'+(s.frets[i]===f)+'" onclick="gripSetString('+i+','+f+')">'+label+'</button>';
+    html+='<span class="grip-fret-label">'+(f===-1?'Stumm':capo?'Kapo '+capo:'Offen')+'</span>';
+    for(let i=0;i<6;i++)html+='<button type="button" class="grip-state'+(s.frets[i]===f?' selected':'')+(f===0&&capo?' capo-open':'')+'" aria-label="'+GRIP_STRINGS[i]+' '+(f===-1?'stumm':'offen')+'" aria-pressed="'+(s.frets[i]===f)+'" onclick="gripSetString('+i+','+f+')">'+label+'</button>';
   }
   for(let f=s.base;f<s.base+5;f++){
-    html+='<span class="grip-fret-label">'+f+'</span>';
+    html+='<span class="grip-fret-label">'+(f+capo)+'</span>';
     for(let i=0;i<6;i++){
       const on=s.frets[i]===f,bar=b&&b.fret===f&&i>=b.from&&i<=b.to,anchor=s.anchor?.i===i&&s.anchor.fret===f;
-      const cls='grip-cell'+(on?' pressed':'')+(bar?' barre':'')+(bar&&i===b.from?' barre-start':'')+(bar&&i===b.to?' barre-end':'')+(anchor?' anchor':'');
-      html+='<button type="button" class="'+cls+'" aria-label="'+GRIP_STRINGS[i]+' Saite, Bund '+f+'" aria-pressed="'+on+'" onclick="gripTap('+i+','+f+')"><span>'+(on?gripNote(GRIP_TUNING[i]+f):'')+'</span></button>';
+      const inKey=scale.has((GRIP_TUNING[i]+f+capo)%12);
+      const cls='grip-cell'+(scale.size?(inKey?' in-key':' out-key'):'')+(on?' pressed':'')+(bar?' barre':'')+(bar&&i===b.from?' barre-start':'')+(bar&&i===b.to?' barre-end':'')+(anchor?' anchor':'');
+      html+='<button type="button" class="'+cls+'" aria-label="'+GRIP_STRINGS[i]+' Saite, Bund '+(f+capo)+'" aria-pressed="'+on+'" onclick="gripTap('+i+','+f+')"><span>'+(on?gripNote(GRIP_TUNING[i]+f+capo,gripKey):'')+'</span></button>';
     }
   }
-  html+='<span class="grip-fret-label">Ton</span>'+s.frets.map((f,i)=>'<strong class="grip-tone">'+(f<0?'×':gripNote(GRIP_TUNING[i]+f))+(f>0?'<small>'+f+'</small>':'')+'</strong>').join('');
+  html+='<span class="grip-fret-label">Ton</span>'+s.frets.map((f,i)=>'<strong class="grip-tone">'+(f<0?'×':gripNote(GRIP_TUNING[i]+f+capo,gripKey))+(f>=0&&f+capo>0?'<small>'+(f+capo)+'</small>':'')+'</strong>').join('');
   byId('gripBoard').innerHTML=html;
-  byId('gripFretRange').textContent='Bünde '+s.base+'–'+(s.base+4);
-  if(sound&&byId('gripAuto').checked)gripPlay();
+  byId('gripFretRange').textContent='Bünde '+(s.base+capo)+'–'+(s.base+capo+4);
+  if(sound){if(byId('gripAuto').checked)gripPlay();else stopStudioChannel('grip');}
 }
 function gripUniqueName(base,all) {
   let name=(base+' · Griff').slice(0,48),i=2;
@@ -5888,13 +5937,13 @@ function gripUniqueName(base,all) {
   return name;
 }
 function gripSave(copy=false) {
-  const a=identifyGrip(gripEditor.frets);if(!a.notes.length)return;
+  const a=identifyGrip(gripEditor.frets,gripEditor.capo,gripKey);if(!a.notes.length)return;
   let all=readCustomGrips(),name=byId('gripName').value.trim();
   const reserved=gripCatalogueCustoms();
   if(copy||!name)name=gripUniqueName(a.name,reserved);
   if(!GRIP_NAME_RE.test(name)||isValidChord(name)||Object.hasOwn(CHORD_DB,name)){toast('Bitte einen eigenen Namen wählen (z. B. '+a.name+' · Griff).');return;}
   if(reserved.some(g=>g.name.toLowerCase()===name.toLowerCase()&&(copy||g.name!==gripEditor.savedName))){toast('Dieser Name ist bereits vergeben.');return;}
-  const g={name,frets:gripEditor.frets.slice(),barre:gripEditor.barre?{...gripEditor.barre}:null,color:byId('gripColor').value,logicalName:a.name};
+  const g={name,frets:gripEditor.frets.slice(),barre:gripEditor.barre?{...gripEditor.barre}:null,color:byId('gripColor').value,logicalName:a.name,capo:gripEditor.capo};
   if(!validGrip(g))return;
   // A rename creates a new entry so existing song references aren't broken.
   if(!copy&&name===gripEditor.savedName)all=all.filter(x=>x.name!==name);

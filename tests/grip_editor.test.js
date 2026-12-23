@@ -4,14 +4,15 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const fields=new Map(),storage=new Map(),played=[],messages=[];
 const field=id=>{if(!fields.has(id))fields.set(id,{value:'',checked:true,style:{},setAttribute(){},scrollIntoView(){}});return fields.get(id);};
-field('gripInstrument').value='guitar';
+field('gripInstrument').value='guitar';field('gripKeyFilter').checked=false;
 const ctx={byId:field,document:{body:{dataset:{view:'viewChords'}},querySelectorAll:()=>[]},
   localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},songs:[],toast:s=>messages.push(s),
-  getChordColor:()=> '#112233',colorStyle:c=>'background:'+c,chordBg:()=>'',esc:s=>s,
+  ALL_KEYS:['C','D','Bb','Am','F#m'],setView(){},setHeader(){},setActiveNav(){},preloadStudioInstrument(){},getChordColor:()=> '#112233',colorStyle:c=>'background:'+c,chordBg:()=>'',esc:s=>s,
   isValidChord:s=>/^[A-G](m|7)?$/.test(s),stopStudioChannel(){},playStudioNotes:(n,i)=>played.push({n:Array.from(n),i}),confirm:()=>true};
 vm.createContext(ctx);
 vm.runInContext(slice('const CHROMATIC_SHARP =','function transposeSong(')+slice('function getChordIntervals(','function getChordFrequencies(')+slice('const CHORD_DB =','// Enharmonic chord lookup')+slice('// ===== Akkordbibliothek und Griffeditor =====','// Collect all chords'),ctx);
 const json=x=>JSON.parse(JSON.stringify(x));
+ctx.showChordLibrary();assert.match(field('gripKey').innerHTML,/value="D">D-Dur<\/option>/);
 assert.equal(ctx.identifyGrip([-1,3,2,0,1,0]).name,'C');
 assert.equal(ctx.identifyGrip([-1,0,2,2,1,0]).name,'Am');
 assert.equal(ctx.identifyGrip([0,3,2,0,1,0]).name,'C/E');
@@ -41,6 +42,32 @@ assert.equal(ctx.validGrip({name:'<script>',frets:[1,1,1,1,1,1],color:'#abcdef'}
 assert.equal(ctx.validGrip({name:'bad',frets:[1,1,0,1,1,1],color:'#abcdef',barre:{fret:1,from:0,to:5}}),false);
 assert.match(html,/id="navChords"[^>]+onclick="showChordLibrary/);
 assert.match(html,/data-nav-target="navChords"/);
-assert.match(html,/if\(custom\)return gripMidi\(custom.frets\)/);
+assert.match(html,/if\(custom\)return gripMidi\(custom.frets,custom.capo\?\?0\)/);
 assert.match(html,/gripAttachToSong\(song,val\)/);
+// Capo changes actual MIDI pitches, not the physical finger pattern.
+const c=[-1,3,2,0,1,0];
+assert.deepEqual(json(ctx.gripMidi(c,2)),[50,54,57,62,66]);
+assert.equal(ctx.identifyGrip(c,2,'D').name,'D');
+assert.equal(ctx.identifyGrip(c,1,'Db').name,'Db');
+assert.equal(ctx.gripNote(5,'F#'),'E#');
+assert.equal(ctx.gripNote(10,'F'),'Bb');
+assert.deepEqual(Array.from(ctx.gripScale('Am').keys()),[9,11,0,2,4,5,7]);
+ctx.gripSetKey('D');ctx.gripSetCapo(2);ctx.gripLoad('C',false);
+assert.match(field('gripShapeName').textContent,/C\/E · klingt D\/F#/);
+assert.match(field('gripKeyStatus').textContent,/Alle Töne liegen in D/);
+assert.match(field('gripFretRange').textContent,/Bünde 3–7/);
+assert.match(field('gripBoard').innerHTML,/Kapo 2/);
+assert.match(field('gripBoard').innerHTML,/in-key/);
+assert.deepEqual(played.at(-1).n,[42,50,54,57,62,66]);
+ctx.gripSetKey('C');assert.match(field('gripKeyStatus').textContent,/F#/);
+ctx.gripSetKey('D');field('gripKeyFilter').checked=true;ctx.renderGripLibrary();
+const count=Number(field('gripCount').textContent.split(' ')[0]);assert.ok(count>0);
+field('gripKeyFilter').checked=false;ctx.renderGripLibrary();assert.ok(Number(field('gripCount').textContent.split(' ')[0])>count);
+ctx.gripSave();let withCapo=ctx.readCustomGrips()[0];assert.equal(withCapo.capo,2);assert.equal(withCapo.logicalName,'D/F#');
+assert.equal(ctx.gripDiagram(withCapo).capo,2);
+assert.equal(ctx.validGrip({...withCapo,capo:13}),false);
+assert.equal(ctx.validGrip({...withCapo,frets:[24,0,0,0,0,0]}),false);
+ctx.gripLoad(withCapo.name,true);assert.equal(field('gripCapo').value,'2');
+ctx.gripSetCapo(0);assert.equal(field('gripCapo').value,'0');
+assert.equal(ctx.gripCapoFits([24,0,0,0,0,0],1),false);
 console.log('Grip editor: identification, inversion, exact strings, partial/full barre, saved name/color, copy, embedded song grip, safe storage, navigation.');
