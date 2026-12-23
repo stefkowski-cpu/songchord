@@ -766,6 +766,50 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .rv-image-actions .btn { font-size:13px; padding:6px 10px; min-height:34px; }
 
 
+/* ===== Akkordbibliothek ===== */
+#viewChords [hidden]{display:none!important;}
+#viewChords { max-width:760px; }
+.grip-top {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 12px}
+.grip-top h2 {font-size:19px;margin:0;}
+.grip-top .btn {width:auto;min-width:0;padding:9px 14px;min-height:42px}
+.grip-search,.grip-save input[type=text],.grip-audio select {width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;}
+.grip-filters,.grip-controls {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0;}
+.grip-filters button,.grip-controls button {background:var(--surface-2);border-radius:9px;padding:8px 12px;min-height:42px;font-weight:600;}
+.grip-filters button[aria-pressed=true],.grip-controls button[aria-pressed=true]{background:var(--accent-fill);color:white;}
+.grip-muted,.grip-analysis small,.grip-save small {color:var(--ink-2);font-size:12px;line-height:1.45}
+.grip-library {display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:7px;max-height:300px;overflow:auto;overscroll-behavior:contain;padding:2px;}
+.grip-library-item {background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 6px;display:grid;gap:6px;min-width:0;text-align:center;min-height:57px}
+.grip-library-badge {border-radius:7px;padding:4px 5px;font-weight:700;overflow-wrap:anywhere;}
+.grip-library-item small {font-size:10px;color:var(--ink-2);}
+#gripMore {margin-top:8px;width:100%;}
+.grip-editor {margin-top:20px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px;}
+.grip-analysis {display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px 0;}
+#gripRecognized {font-size:20px;padding:5px 9px;border-radius:8px;}
+.grip-range {display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0;font-weight:600}
+.grip-range button {width:44px;min-height:40px;padding:4px;}
+.grip-board {display:grid;grid-template-columns:42px repeat(6,minmax(0,1fr));align-items:center;text-align:center;max-width:440px;margin:auto;padding:2px 0 10px;}
+.grip-board b {font-size:13px;color:var(--ink-2);padding:4px 0;}
+.grip-fret-label {color:var(--ink-2);font-size:10px;text-align:right;padding-right:6px}
+.grip-state {height:35px;font-size:23px;border-radius:7px;color:var(--ink-2)}
+.grip-state.selected {background:var(--surface-2);color:var(--ink);font-weight:bold;}
+.grip-cell {height:43px;position:relative;display:grid;place-items:center;isolation:isolate;border-top:1px solid var(--line);background:linear-gradient(90deg,transparent 48%,var(--ink-2) 49%,var(--ink-2) 51%,transparent 52%);border-radius:0;padding:0;}
+.grip-cell span {position:relative;z-index:2;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;font-size:10px;font-weight:700;}
+.grip-cell.pressed span {background:var(--accent-fill);color:#fff;}
+.grip-cell.barre::after {content:'';position:absolute;left:0;right:0;top:calc(50% - 9px);height:18px;background:var(--accent-fill);z-index:1}
+.grip-cell.barre-start::after {left:calc(50% - 12px);border-radius:12px 0 0 12px;}
+.grip-cell.barre-end::after {right:calc(50% - 12px);border-radius:0 12px 12px 0;}
+.grip-cell.anchor span {outline:2px dashed var(--accent);outline-offset:3px;}
+.grip-tone {font-size:13px;border-top:1px solid var(--line);padding-top:7px;display:flex;flex-direction:column;min-height:38px;}
+.grip-tone small {color:var(--ink-2);font-weight:400;}
+.grip-audio {display:flex;gap:8px;align-items:center;margin-top:8px;}
+.grip-audio select {flex:1;min-width:0;}
+.grip-audio .btn {flex:1;min-width:0;white-space:normal;}
+.grip-auto {display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px;}
+.grip-save {border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px;}
+.grip-save label {font-size:13px;font-weight:600;}
+.grip-color-label {display:flex;align-items:center;gap:12px;}
+.grip-color-label input {width:52px;height:38px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;}
+@media(max-width:380px){.grip-editor{padding:10px}.grip-board{grid-template-columns:33px repeat(6,minmax(0,1fr))}.grip-filters button{padding:7px 8px}.grip-audio{flex-wrap:wrap}.grip-audio select,.grip-audio button{flex-basis:100%}}
 </style>
 </head>
 <body data-view="listView">
@@ -786,6 +830,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <symbol id="i-stop" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v10H7z"/></symbol>
   <symbol id="i-top" viewBox="0 0 24 24"><path d="M5 4h14M12 20V9M7 13.5L12 8.5l5 5"/></symbol>
   <symbol id="i-songs" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M15 3v18M4 9h16M4 15h16"/><circle cx="9" cy="12" r="2" fill="currentColor"/><circle cx="15" cy="18" r="2" fill="currentColor"/></symbol>
   <symbol id="i-jam" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></symbol>
@@ -813,6 +858,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <summary class="icon-btn" aria-label="Hauptmenü"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
     <div class="header-nav-links" role="navigation" aria-label="Hauptmenü">
       <button type="button" data-nav-target="navList" onclick="selectHeaderNav('navList')" aria-current="page"><svg class="i"><use href="#i-songs"/></svg>Songkatalog</button>
+      <button type="button" data-nav-target="navChords" onclick="selectHeaderNav('navChords')"><svg class="i"><use href="#i-grip"/></svg>Akkorde</button>
       <button type="button" data-nav-target="navJam" onclick="selectHeaderNav('navJam')"><svg class="i"><use href="#i-jam"/></svg>Jam Board</button>
       <button type="button" data-nav-target="navRec" onclick="selectHeaderNav('navRec')"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
       <button type="button" data-nav-target="navPrefs" onclick="selectHeaderNav('navPrefs')"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
@@ -1227,15 +1273,34 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v47 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v48 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
 </main>
 
+<main class="view" id="viewChords">
+  <div class="grip-top"><h2>Akkordbibliothek</h2><button class="btn primary" onclick="gripNew()">+ Neuer Griff</button></div>
+  <input type="search" class="grip-search" id="gripSearch" placeholder="Akkord suchen, z. B. Am7" aria-label="Akkord suchen" oninput="gripSearch()">
+  <div class="grip-filters"><button data-grip-filter="all" aria-pressed="true" onclick="gripFilter('all')">Alle</button><button data-grip-filter="standard" aria-pressed="false" onclick="gripFilter('standard')">Standard</button><button data-grip-filter="custom" aria-pressed="false" onclick="gripFilter('custom')">Eigene Griffe</button><span id="gripCount" class="grip-muted"></span></div>
+  <div id="gripLibraryList" class="grip-library"></div><button id="gripMore" class="btn quiet" onclick="gripMore()" hidden>Weitere Griffe anzeigen</button>
+  <section id="gripEditorPanel" class="grip-editor">
+    <div class="grip-top"><h2 id="gripEditorTitle">Neuer Griff</h2><button class="btn quiet" onclick="gripNew()">Leeren</button></div>
+    <div class="grip-analysis"><strong id="gripRecognized" aria-live="polite"></strong><small id="gripNotes"></small><small id="gripAlternates"></small></div>
+    <div class="grip-controls"><button id="gripFingerMode" aria-pressed="true" onclick="gripSetMode('finger')">Finger</button><button id="gripBarreMode" aria-pressed="false" onclick="gripSetMode('barre')">Barré</button><button id="gripClearBarre" onclick="gripClearBarre()" hidden>Barré lösen</button></div>
+    <p id="gripHint" class="grip-muted"></p>
+    <div class="grip-range"><button class="btn quiet" onclick="gripShift(-1)" aria-label="Tiefere Bünde">−</button><span id="gripFretRange"></span><button class="btn quiet" onclick="gripShift(1)" aria-label="Höhere Bünde">+</button></div>
+    <div id="gripBoard" class="grip-board" aria-label="Gitarrengriffbrett"></div>
+    <div class="grip-audio"><select id="gripInstrument" aria-label="Gitarrenklang" onchange="preloadStudioInstrument(this.value)"><option value="guitar">Akustikgitarre</option><option value="eguitar">E-Gitarre · rau</option></select><button class="btn primary" id="gripPlayBtn" onclick="gripPlay()">▶ Griff abspielen</button></div>
+    <label class="grip-auto"><input type="checkbox" id="gripAuto" checked> Bei Änderungen automatisch abspielen</label>
+    <div class="grip-save"><label for="gripName">Name des eigenen Griffs</label><input id="gripName" type="text" maxlength="48" placeholder="Automatischer Namensvorschlag"><small id="gripSuggestion"></small><label class="grip-color-label">Farbe <input type="color" id="gripColor" value="#ab527c" onchange="gripColorChanged()"></label><button class="btn primary" id="gripSaveBtn" onclick="gripSave()">Eigenen Griff speichern</button><button class="btn quiet" id="gripCopyBtn" onclick="gripSave(true)" hidden>Als neuen Griff speichern</button><button class="btn quiet" id="gripDeleteBtn" onclick="gripDelete()" hidden>Eigenen Griff löschen</button><small>Eigene Griffe werden auf diesem Gerät gespeichert. In einen Song eingefügte Griffe werden mit dem Song gespeichert.</small></div>
+  </section>
+</main>
+
 <nav id="bottomNav" aria-label="Hauptnavigation">
   <button id="navList" class="active" onclick="showSongList()" aria-current="page"><svg class="i"><use href="#i-songs"/></svg>Songkatalog</button>
+  <button id="navChords" onclick="showChordLibrary()"><svg class="i"><use href="#i-grip"/></svg>Akkorde</button>
   <button id="navJam" onclick="showJamBoard()"><svg class="i"><use href="#i-jam"/></svg>Jam Board</button>
   <button id="navRec" onclick="openRecorderTab()"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
   <button id="navPrefs" onclick="openPrefsSheet()"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
@@ -1620,6 +1685,8 @@ function saveChordColors() {
 }
 function getChordColor(chord) {
   if (!chord) return '#565a78';
+  const custom = typeof customGripFor==='function' ? customGripFor(chord) : null;
+  if(custom)return custom.color;
   const root = chord.charAt(0).toUpperCase();
   return chordColors[root] || '#565a78';
 }
@@ -1782,7 +1849,9 @@ function getKeyFilteredChords() {
 }
 
 function filterChords(q) {
-  const pool = getKeyFilteredChords();
+  const own=typeof readCustomGrips==='function'?[...readCustomGrips(),...(Array.isArray(getSong(currentSongId)?.customGrips)?getSong(currentSongId).customGrips.filter(validGrip):[])].map(g=>g.name):[];
+  const standard=getKeyFilteredChords();
+  const pool = [...new Set(q?[...own,...standard]:[...own.slice(0,6),...standard])];
   if (!q) return pool.slice(0, 20);
   const ql = q.toLowerCase();
   const exact = [], starts = [], contains = [];
@@ -1920,6 +1989,7 @@ function setView(id) {
       byId('importModal').classList.contains('visible')) dismissImportDialog();
   if (prev === 'listView' && id !== prev && !byId('catalogPanel').hidden) listScrollY = pageScrollY();
   if (prev === 'songView' && id !== prev) { flushText(); stopPlayback(); closeChordPopup(); }
+  if (prev === 'viewChords' && id !== prev) stopStudioChannel('grip');
   if (prev === 'viewJam' && id !== prev) { stopJamAudio(); closeJamSongOverlay(); }
   if (prev === 'jamRecorderView' && id !== prev && window.jr_stopIfRecording) jr_stopIfRecording();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1935,7 +2005,7 @@ function closeHeaderNav() {
 }
 function selectHeaderNav(id) {
   // Use the browser's real navigation functions, independently of the bottom bar.
-  const routes = {navList:showSongList, navJam:showJamBoard, navRec:openRecorderTab, navPrefs:openPrefsSheet};
+  const routes = {navList:showSongList, navChords:showChordLibrary, navJam:showJamBoard, navRec:openRecorderTab, navPrefs:openPrefsSheet};
   if (!Object.prototype.hasOwnProperty.call(routes,id)) return;
   closeHeaderNav();
   routes[id]();
@@ -2557,6 +2627,7 @@ function updateField(f, v) {
 function changeKey(newKey) {
   const song = getSong(currentSongId);
   if (!song) return;
+  if(typeof songHasCustomGrips==='function' && songHasCustomGrips(song) && newKey!==(song.key||'C')){toast('Dieser Song enthält eigene Griffe. Bitte diese vor dem Transponieren ersetzen.');renderSongMeta();return;}
   const oldKey = song.key || 'C';
   if (oldKey === newKey) { updateField('key', newKey); return; }
   // Calculate semitone difference
@@ -3126,6 +3197,7 @@ function saveChord() {
     }
   }
 
+  if(typeof gripAttachToSong==='function') gripAttachToSong(song,val);
   recordChordUsage(val);
   addHistory(song, 'Akkord', editingChord.chordId ? 'Ge\u00e4ndert: ' + val : 'Hinzugef\u00fcgt: ' + val);
   saveSongs();
@@ -5087,7 +5159,9 @@ const CHORD_DB = {
 const ENHARMONIC_MAP = {'C#':'Db','Db':'C#','D#':'Eb','Eb':'D#','F#':'Gb','Gb':'F#','G#':'Ab','Ab':'G#','A#':'Bb','Bb':'A#','H':'B','B':'H'};
 function lookupChordDiagram(name) {
   if (!name) return null;
-  if (CHORD_DB[name]) return CHORD_DB[name];
+  const custom=typeof customGripFor==='function'?customGripFor(name):null;
+  if(custom)return gripDiagram(custom);
+  if (Object.hasOwn(CHORD_DB,name)) return CHORD_DB[name];
   // Try enharmonic root swap
   const parsed = parseChordRoot(name);
   if (parsed && ENHARMONIC_MAP[parsed.root]) {
@@ -5116,7 +5190,7 @@ function renderChordDiagram(chordName) {
 
   const W = 160, H = 190;
   const padL = 30, padR = 15, padTop = 28, padBot = 10;
-  const numFrets = 5;
+  const numFrets = Math.max(5,maxFret-startFret+1);
   const strSpacing = (W - padL - padR) / 5;
   const fretSpacing = (H - padTop - padBot) / numFrets;
 
@@ -5153,9 +5227,9 @@ function renderChordDiagram(chordName) {
   if (barre !== null) {
     const barreFret = barre - startFret + 1;
     if (barreFret >= 1 && barreFret <= numFrets) {
-      let barreLeft = 5, barreRight = 0;
+      let barreLeft = data.barreFrom ?? 5, barreRight = data.barreTo ?? 0;
       for (let s = 0; s < 6; s++) {
-        if (frets[s] === barre) { barreLeft = Math.min(barreLeft, s); barreRight = Math.max(barreRight, s); }
+        if (data.barreFrom===undefined && frets[s] === barre) { barreLeft = Math.min(barreLeft, s); barreRight = Math.max(barreRight, s); }
       }
       const by = padTop + (barreFret - 0.5) * fretSpacing;
       const bx1 = padL + barreLeft * strSpacing;
@@ -5242,6 +5316,7 @@ function transposeChord(chord, steps, pref) {
 function transposeSong(steps) {
   const song = getSong(currentSongId);
   if (!song) return;
+  if(typeof songHasCustomGrips==='function' && songHasCustomGrips(song)){toast('Dieser Song enthält eigene Griffe. Bitte diese vor dem Transponieren ersetzen.');return;}
   // Compute new key first to derive accidental preference
   let newKey = song.key || 'C';
   const keyParsed = parseChordRoot(newKey);
@@ -5417,6 +5492,8 @@ const studioIsGuitar = instrument => instrument === 'guitar' || instrument === '
 // Use the guitar's existing six-string diagrams when they actually cover the
 // requested chord. Piano voicings have a lower bass instead of clustered C4 notes.
 function studioVoicing(chord, instrument) {
+  const custom=typeof customGripFor==='function'?customGripFor(chord):null;
+  if(custom)return gripMidi(custom.frets);
   const parsed = parseChordRoot(chord);
   if (!parsed) return [];
   const root = noteToSemitone(parsed.root);
@@ -5606,10 +5683,12 @@ function stopStudioChannel(name) {
   studioPending.delete(name);syncStudioLoading();
 }
 async function playStudioChord(chord, instrument, duration, name) {
+  return playStudioNotes(studioVoicing(chord,instrument),instrument,duration,name);
+}
+async function playStudioNotes(notes, instrument, duration, name) {
   stopStudioChannel(name);
   if(!INSTRUMENTS[instrument])instrument='piano';
   const channel=studioChannel(name), epoch=channel.epoch;
-  const notes=studioVoicing(chord,instrument);
   if(!notes.length)return false;
   const active=()=>channel.epoch===epoch;
   try {
@@ -5637,6 +5716,199 @@ function playPreviewChord() {
   if(!chord)return;
   return playStudioChord(chord,selectedStudioInstrument(),2,'preview');
 }
+
+// ===== Akkordbibliothek und Griffeditor =====
+const GRIP_STORAGE='songchord_custom_grips_v1', GRIP_COLOR='#ab527c';
+const GRIP_TUNING=[40,45,50,55,59,64], GRIP_STRINGS=['E','A','D','G','H','e'];
+const GRIP_NAME_RE=/^[\p{L}\p{N} #♭♯+()\[\]\/._·-]{1,48}$/u;
+function validGrip(g) {
+  return !!g && typeof g.name==='string' && GRIP_NAME_RE.test(g.name) &&
+    Array.isArray(g.frets) && g.frets.length===6 && g.frets.every(f=>Number.isInteger(f)&&f>=-1&&f<=24) &&
+    g.frets.some(f=>f>=0) && typeof g.color==='string' && /^#[a-f0-9]{6}$/i.test(g.color) &&
+    (!g.barre || (Number.isInteger(g.barre.fret)&&g.barre.fret>=1&&g.barre.fret<=24&&Number.isInteger(g.barre.from)&&Number.isInteger(g.barre.to)&&g.barre.from>=0&&g.barre.to<=5&&g.barre.from<g.barre.to&&g.frets.slice(g.barre.from,g.barre.to+1).every(f=>f>=g.barre.fret)));
+}
+function readCustomGrips() {
+  try {const arr=JSON.parse(localStorage.getItem(GRIP_STORAGE)||'[]');return Array.isArray(arr)?arr.filter(validGrip):[];} catch(_){return [];}
+}
+function customGripFor(name, song) {
+  if(typeof name!=='string')return null;
+  if(song===undefined && typeof getSong==='function' && typeof currentSongId!=='undefined' && document.body.dataset.view!=='viewChords')song=getSong(currentSongId);
+  const own=Array.isArray(song?.customGrips)?song.customGrips.find(g=>validGrip(g)&&g.name===name):null;
+  if(own)return own;
+  return readCustomGrips().find(g=>g.name===name)||null;
+}
+function gripMidi(frets) {return frets.flatMap((f,i)=>f>=0?[GRIP_TUNING[i]+f]:[]);}
+function gripNote(midi) {return CHROMATIC_SHARP[midi%12];}
+function gripDiagram(g) {
+  const pos=g.frets.filter(f=>f>0);
+  return {frets:g.frets.slice(),baseFret:pos.length&&Math.max(...pos)>5?Math.min(...pos):1,barre:g.barre?.fret??null,barreFrom:g.barre?.from,barreTo:g.barre?.to};
+}
+function gripBarreFromDiagram(d) {
+  if(!d.barre)return null;
+  if(Number.isInteger(d.barreFrom)&&Number.isInteger(d.barreTo))return {fret:d.barre,from:d.barreFrom,to:d.barreTo};
+  const anchors=d.frets.map((f,i)=>f===d.barre?i:-1).filter(i=>i>=0);
+  if(anchors.length<2)return null;
+  const from=anchors[0],to=anchors.at(-1);
+  return d.frets.slice(from,to+1).every(f=>f>=d.barre)?{fret:d.barre,from,to}:null;
+}
+const GRIP_QUALITIES=['','m','5','7','maj7','m7','sus2','sus4','dim','aug','dim7','m7b5','6','m6','add9','9','maj9','m9','7sus4','mmaj7','7b5','7#5','7b9','7#9','7#11','11','m11','13','6/9','aug7'];
+function identifyGrip(frets) {
+  const notes=gripMidi(frets).sort((a,b)=>a-b);
+  if(!notes.length)return {name:'',matches:[],notes:[],known:false};
+  const pcs=[...new Set(notes.map(n=>n%12))].sort((a,b)=>a-b), bass=notes[0]%12, matches=[];
+  for(const root of pcs) for(const [rank,mod] of GRIP_QUALITIES.entries()) {
+    const expected=[...new Set(getChordIntervals(mod).map(i=>(root+i)%12))].sort((a,b)=>a-b);
+    const exact=expected.length===pcs.length&&expected.every((p,i)=>p===pcs[i]);
+    const fifth=(root+7)%12;
+    const omittedFifth=expected.length>=4&&expected.length===pcs.length+1&&expected.includes(fifth)&&!pcs.includes(fifth)&&pcs.every(p=>expected.includes(p));
+    if(exact||omittedFifth) {
+      const label=CHROMATIC_SHARP[root]+mod+(root===bass?'':'/'+CHROMATIC_SHARP[bass]);
+      matches.push({name:label,score:(exact?0:100)+(root===bass?0:50)+rank,omittedFifth});
+    }
+  }
+  matches.sort((a,b)=>a.score-b.score);
+  const names=[...new Set(matches.map(m=>m.name))];
+  const noteList=pcs.map(p=>CHROMATIC_SHARP[p]);
+  const name=names[0]||CHROMATIC_SHARP[bass]+' ['+noteList.join(' ')+']';
+  return {name,matches:names,notes:noteList,known:!!names.length,omittedFifth:!!matches[0]?.omittedFifth};
+}
+function songHasCustomGrips(song) {
+  return (song?.sections||[]).some(sec=>[...(sec.lines||[]).flatMap(l=>l.chords||[]),...Object.values(sec._spacerChords||{}).flat()].some(c=>!!customGripFor(c.chord,song)));
+}
+function gripAttachToSong(song,name) {
+  const g=customGripFor(name,song);if(!g)return;
+  song.customGrips=(Array.isArray(song.customGrips)?song.customGrips:[]).filter(x=>x?.name!==name);
+  song.customGrips.push(JSON.parse(JSON.stringify(g)));
+}
+let gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null};
+let gripLibraryMode='all',gripLibraryLimit=48,gripLibraryEntries=[];
+function showChordLibrary() {
+  setView('viewChords');setHeader('Akkorde',true);setActiveNav('navChords');
+  preloadStudioInstrument(byId('gripInstrument').value||'guitar');renderGripLibrary();renderGripEditor(false);
+}
+function gripNew() {
+  gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null};
+  byId('gripName').value='';renderGripEditor(false);stopStudioChannel('grip');
+  byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function gripLoad(name,custom) {
+  const g=custom?gripCatalogueCustoms().find(x=>x.name===name):null;
+  const d=g?gripDiagram(g):CHORD_DB[name];
+  if(!d)return;
+  gripEditor={frets:d.frets.slice(),barre:gripBarreFromDiagram(d),base:Math.min(20,d.baseFret||1),source:name,savedName:g&&readCustomGrips().some(x=>x.name===g.name)?g.name:'',color:g?.color||GRIP_COLOR,mode:'finger',anchor:null};
+  byId('gripName').value=gripEditor.savedName||'';renderGripEditor(true);
+  byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function gripCatalogueCustoms(){
+  const byName=new Map(readCustomGrips().map(g=>[g.name,g]));
+  if(typeof songs!=='undefined')for(const song of songs)if(Array.isArray(song.customGrips))for(const g of song.customGrips)if(validGrip(g)&&!byName.has(g.name))byName.set(g.name,g);
+  return [...byName.values()];
+}
+function renderGripLibrary() {
+  const q=byId('gripSearch').value.trim().toLowerCase();
+  const custom=gripCatalogueCustoms().map(g=>({name:g.name,custom:true,color:g.color,frets:g.frets}));
+  const standard=Object.entries(CHORD_DB).map(([name,d])=>({name,custom:false,color:getChordColor(name),frets:d.frets}));
+  gripLibraryEntries=(gripLibraryMode==='custom'?custom:gripLibraryMode==='standard'?standard:[...custom,...standard])
+    .filter(x=>!q||x.name.toLowerCase().includes(q)||identifyGrip(x.frets).name.toLowerCase().includes(q));
+  byId('gripLibraryList').innerHTML=gripLibraryEntries.slice(0,gripLibraryLimit).map((g,i)=>
+    '<button type="button" class="grip-library-item" onclick="gripLoadEntry('+i+')"><span class="grip-library-badge" style="'+colorStyle(g.color)+'">'+esc(g.name)+'</span><small>'+g.frets.map(f=>f<0?'×':f).join(' · ')+'</small></button>').join('') || '<p class="grip-muted">Keine passenden Griffe.</p>';
+  byId('gripMore').hidden=gripLibraryEntries.length<=gripLibraryLimit;
+  byId('gripCount').textContent=gripLibraryEntries.length+' Griffe';
+}
+function gripLoadEntry(i){const g=gripLibraryEntries[i];if(g)gripLoad(g.name,g.custom);}
+function gripFilter(mode){gripLibraryMode=mode;gripLibraryLimit=48;document.querySelectorAll('[data-grip-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gripFilter===mode)));renderGripLibrary();}
+function gripSearch(){gripLibraryLimit=48;renderGripLibrary();}
+function gripMore(){gripLibraryLimit+=48;renderGripLibrary();}
+function gripShift(delta){gripEditor.base=Math.max(1,Math.min(20,gripEditor.base+delta));gripEditor.anchor=null;renderGripEditor(false);}
+function gripSetMode(mode){gripEditor.mode=mode;gripEditor.anchor=null;renderGripEditor(false);}
+function gripClearBarre(){gripEditor.barre=null;gripEditor.anchor=null;renderGripEditor(false);}
+function gripSetString(i,f) {
+  const b=gripEditor.barre;
+  if(b&&i>=b.from&&i<=b.to&&f<b.fret)gripEditor.barre=null;
+  gripEditor.frets[i]=f;gripEditor.anchor=null;renderGripEditor(true);
+}
+function gripApplyCell(state,i,f) {
+  if(state.mode==='barre'){
+    if(!state.anchor||state.anchor.fret!==f){state.anchor={i,fret:f};return false;}
+    const from=Math.min(i,state.anchor.i),to=Math.max(i,state.anchor.i);
+    if(from===to){state.anchor=null;return false;}
+    state.barre={fret:f,from,to};state.anchor=null;
+    for(let s=from;s<=to;s++)state.frets[s]=Math.max(f,state.frets[s]);
+    return true;
+  }
+  const b=state.barre;
+  const next=state.frets[i]===f?-1:f;
+  if(b&&i>=b.from&&i<=b.to&&next<b.fret)state.barre=null;
+  state.frets[i]=next;return true;
+}
+function gripTap(i,f){renderGripEditor(gripApplyCell(gripEditor,i,f));}
+function gripPlay(){
+  const notes=gripMidi(gripEditor.frets);if(!notes.length){stopStudioChannel('grip');return;}
+  return playStudioNotes(notes,byId('gripInstrument').value||'guitar',2.4,'grip');
+}
+function renderGripEditor(sound) {
+  const s=gripEditor, a=identifyGrip(s.frets), b=s.barre;
+  byId('gripEditorTitle').textContent=s.savedName||s.source||'Neuer Griff';
+  byId('gripRecognized').textContent=a.known?a.name+(a.omittedFifth?' (ohne Quinte)':''):a.notes.length?'Kein Standardakkord erkannt':'Noch keine Töne';
+  byId('gripRecognized').style.cssText=a.known?chordBg(a.name):'';
+  byId('gripNotes').textContent=a.notes.length?'Töne: '+a.notes.join(' · '):'Wähle die Saiten und Bünde.';
+  byId('gripAlternates').textContent=a.matches.length>1?'Auch möglich: '+a.matches.slice(1,4).join(' · '):'';
+  byId('gripSuggestion').textContent=a.name?'Namensvorschlag: '+a.name:'';
+  byId('gripColor').value=s.color;
+  byId('gripPlayBtn').disabled=!a.notes.length;
+  byId('gripSaveBtn').disabled=!a.notes.length;
+  byId('gripSaveBtn').textContent=s.savedName?'Änderungen speichern':'Eigenen Griff speichern';
+  byId('gripCopyBtn').hidden=!s.savedName;
+  byId('gripDeleteBtn').hidden=!s.savedName;
+  byId('gripClearBarre').hidden=!b;
+  byId('gripFingerMode').setAttribute('aria-pressed',String(s.mode==='finger'));
+  byId('gripBarreMode').setAttribute('aria-pressed',String(s.mode==='barre'));
+  byId('gripHint').textContent=s.mode==='barre'?(s.anchor?'Zweite Saite im selben Bund antippen.':'Erste und letzte Saite im selben Bund antippen.'):'Bund antippen = Finger setzen; erneut antippen = Saite stumm.';
+  let html='<div class="grip-corner"></div>'+GRIP_STRINGS.map(t=>'<b>'+t+'</b>').join('');
+  for(const [f,label] of [[-1,'×'],[0,'○']]){
+    html+='<span class="grip-fret-label">'+(f===-1?'Stumm':'Offen')+'</span>';
+    for(let i=0;i<6;i++)html+='<button type="button" class="grip-state'+(s.frets[i]===f?' selected':'')+'" aria-label="'+GRIP_STRINGS[i]+' '+(f===-1?'stumm':'offen')+'" aria-pressed="'+(s.frets[i]===f)+'" onclick="gripSetString('+i+','+f+')">'+label+'</button>';
+  }
+  for(let f=s.base;f<s.base+5;f++){
+    html+='<span class="grip-fret-label">'+f+'</span>';
+    for(let i=0;i<6;i++){
+      const on=s.frets[i]===f,bar=b&&b.fret===f&&i>=b.from&&i<=b.to,anchor=s.anchor?.i===i&&s.anchor.fret===f;
+      const cls='grip-cell'+(on?' pressed':'')+(bar?' barre':'')+(bar&&i===b.from?' barre-start':'')+(bar&&i===b.to?' barre-end':'')+(anchor?' anchor':'');
+      html+='<button type="button" class="'+cls+'" aria-label="'+GRIP_STRINGS[i]+' Saite, Bund '+f+'" aria-pressed="'+on+'" onclick="gripTap('+i+','+f+')"><span>'+(on?gripNote(GRIP_TUNING[i]+f):'')+'</span></button>';
+    }
+  }
+  html+='<span class="grip-fret-label">Ton</span>'+s.frets.map((f,i)=>'<strong class="grip-tone">'+(f<0?'×':gripNote(GRIP_TUNING[i]+f))+(f>0?'<small>'+f+'</small>':'')+'</strong>').join('');
+  byId('gripBoard').innerHTML=html;
+  byId('gripFretRange').textContent='Bünde '+s.base+'–'+(s.base+4);
+  if(sound&&byId('gripAuto').checked)gripPlay();
+}
+function gripUniqueName(base,all) {
+  let name=(base+' · Griff').slice(0,48),i=2;
+  while(all.some(g=>g.name.toLowerCase()===name.toLowerCase()))name=(base.slice(0,35)+' · Griff '+i++);
+  return name;
+}
+function gripSave(copy=false) {
+  const a=identifyGrip(gripEditor.frets);if(!a.notes.length)return;
+  let all=readCustomGrips(),name=byId('gripName').value.trim();
+  const reserved=gripCatalogueCustoms();
+  if(copy||!name)name=gripUniqueName(a.name,reserved);
+  if(!GRIP_NAME_RE.test(name)||isValidChord(name)||Object.hasOwn(CHORD_DB,name)){toast('Bitte einen eigenen Namen wählen (z. B. '+a.name+' · Griff).');return;}
+  if(reserved.some(g=>g.name.toLowerCase()===name.toLowerCase()&&(copy||g.name!==gripEditor.savedName))){toast('Dieser Name ist bereits vergeben.');return;}
+  const g={name,frets:gripEditor.frets.slice(),barre:gripEditor.barre?{...gripEditor.barre}:null,color:byId('gripColor').value,logicalName:a.name};
+  if(!validGrip(g))return;
+  // A rename creates a new entry so existing song references aren't broken.
+  if(!copy&&name===gripEditor.savedName)all=all.filter(x=>x.name!==name);
+  all.unshift(g);
+  try{localStorage.setItem(GRIP_STORAGE,JSON.stringify(all));}catch(_){toast('Griff konnte nicht gespeichert werden.');return;}
+  gripEditor.savedName=name;gripEditor.color=g.color;byId('gripName').value=name;
+  renderGripLibrary();renderGripEditor(false);toast('Eigener Griff gespeichert');
+}
+function gripDelete(){
+  const name=gripEditor.savedName;if(!name||!confirm('Eigenen Griff „'+name+'“ löschen? Gespeicherte Song-Griffe bleiben erhalten.'))return;
+  try{localStorage.setItem(GRIP_STORAGE,JSON.stringify(readCustomGrips().filter(g=>g.name!==name)));}catch(_){toast('Griff konnte nicht gelöscht werden.');return;}
+  gripNew();renderGripLibrary();
+}
+function gripColorChanged(){gripEditor.color=byId('gripColor').value;}
 
 // Collect all chords in order for playback
 function collectPlaybackChords() {

@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const fields=new Map(),storage=new Map(),played=[],messages=[];
+const field=id=>{if(!fields.has(id))fields.set(id,{value:'',checked:true,style:{},setAttribute(){},scrollIntoView(){}});return fields.get(id);};
+field('gripInstrument').value='guitar';
+const ctx={byId:field,document:{body:{dataset:{view:'viewChords'}},querySelectorAll:()=>[]},
+  localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},songs:[],toast:s=>messages.push(s),
+  getChordColor:()=> '#112233',colorStyle:c=>'background:'+c,chordBg:()=>'',esc:s=>s,
+  isValidChord:s=>/^[A-G](m|7)?$/.test(s),stopStudioChannel(){},playStudioNotes:(n,i)=>played.push({n:Array.from(n),i}),confirm:()=>true};
+vm.createContext(ctx);
+vm.runInContext(slice('const CHROMATIC_SHARP =','function transposeSong(')+slice('function getChordIntervals(','function getChordFrequencies(')+slice('const CHORD_DB =','// Enharmonic chord lookup')+slice('// ===== Akkordbibliothek und Griffeditor =====','// Collect all chords'),ctx);
+const json=x=>JSON.parse(JSON.stringify(x));
+assert.equal(ctx.identifyGrip([-1,3,2,0,1,0]).name,'C');
+assert.equal(ctx.identifyGrip([-1,0,2,2,1,0]).name,'Am');
+assert.equal(ctx.identifyGrip([0,3,2,0,1,0]).name,'C/E');
+assert.equal(ctx.identifyGrip([-1,-1,-1,-1,-1,-1]).name,'');
+assert.equal(ctx.identifyGrip([0,0,-1,-1,-1,-1]).known,true,'two notes are a power chord inversion');
+assert.equal(ctx.identifyGrip([0,1,-1,-1,-1,-1]).known,false);
+assert.deepEqual(json(ctx.gripMidi([-1,3,2,0,1,0])),[48,52,55,60,64]);
+let s={frets:[-1,-1,3,3,-1,-1],mode:'barre',anchor:null,barre:null};
+assert.equal(ctx.gripApplyCell(s,0,1),false);
+assert.equal(ctx.gripApplyCell(s,5,1),true);
+assert.deepEqual(s.frets,[1,1,3,3,1,1]);
+assert.deepEqual(json(s.barre),{fret:1,from:0,to:5});
+s.mode='finger';ctx.gripApplyCell(s,2,4);assert.equal(s.barre.fret,1);
+ctx.gripApplyCell(s,2,4);assert.equal(s.barre,null);assert.equal(s.frets[2],-1);
+ctx.gripLoad('Am',false);assert.equal(field('gripRecognized').textContent,'Am');
+assert.ok(played.length);assert.deepEqual(played.at(-1).n,[45,52,57,60,64]);
+ctx.gripSave();
+let all=ctx.readCustomGrips();assert.equal(all.length,1);assert.equal(all[0].name,'Am · Griff');assert.equal(all[0].color,'#ab527c');
+field('gripColor').value='#339944';ctx.gripColorChanged();ctx.gripSave();assert.equal(ctx.readCustomGrips()[0].color,'#339944');
+const song={sections:[{lines:[{chords:[{chord:'Am · Griff'}]}]}]};
+ctx.gripAttachToSong(song,'Am · Griff');assert.equal(song.customGrips[0].name,'Am · Griff');assert.equal(ctx.songHasCustomGrips(song),true);
+ctx.songs.push(song);
+ctx.gripSave(true);assert.equal(ctx.readCustomGrips().length,2);
+storage.delete('songchord_custom_grips_v1');assert.equal(ctx.customGripFor('Am · Griff',song).color,'#339944');
+assert.ok(ctx.gripCatalogueCustoms().some(g=>g.name==='Am · Griff'));
+assert.equal(ctx.validGrip({name:'<script>',frets:[1,1,1,1,1,1],color:'#abcdef'}),false);
+assert.equal(ctx.validGrip({name:'bad',frets:[1,1,0,1,1,1],color:'#abcdef',barre:{fret:1,from:0,to:5}}),false);
+assert.match(html,/id="navChords"[^>]+onclick="showChordLibrary/);
+assert.match(html,/data-nav-target="navChords"/);
+assert.match(html,/if\(custom\)return gripMidi\(custom.frets\)/);
+assert.match(html,/gripAttachToSong\(song,val\)/);
+console.log('Grip editor: identification, inversion, exact strings, partial/full barre, saved name/color, copy, embedded song grip, safe storage, navigation.');

@@ -143,3 +143,9 @@ vollständig offline ist das Laden neuer Samples nicht garantiert. Keine
 Änderungen an NAS-Server, Songs, Authentisierung, Import oder PWA-Navigation.
 Audio-Quellen: `audio/ATTRIBUTION.md`. Ein akustischer Vergleich auf einem echten
 iPhone bleibt erforderlich.
+
+### v48 – Akkordbibliothek und Gitarrengriff-Editor
+
+Eigener Einstieg **Akkorde** in Fußnavigation und Kopfmenü. Die Standardbibliothek kann durchsucht und als Vorlage geladen werden; eigene Griffe werden nach Namen gefiltert, mit sechs Saiten in Standardstimmung E–A–D–G–H–e, Bünden 1–24, offenen und stummen Saiten sowie einem Barré über zwei bis sechs Saiten bearbeitet. Der Ton wird direkt aus den tatsächlich gewählten Saiten und Bünden mit der gemeinsamen Audio-Engine gespielt, wahlweise als Akustikgitarre oder raue E-Gitarre. Automatische Wiedergabe ist abschaltbar. Harmonische Namen werden über exakte Tonklassenmengen (einschließlich Umkehrungen) vorgeschlagen; mehrdeutige Namen werden als Alternativen gezeigt. Nicht erkannte Kombinationen erhalten einen Vorschlag aus Basston und Tonmenge. Standardgriffe werden nie überschrieben. Eigene Griffe haben die gemeinsame Standardfarbe #ab527c und können individuell umgefärbt werden.
+
+Die eigene Bibliothek ist lokal gespeichert. Beim Einfügen eines eigenen Griffs über den Song-Akkordpicker wird dessen Definition als Snapshot im Song gespeichert und mit dem bestehenden Song-Datensatz synchronisiert; keine Änderung an NAS-Backend oder Synchronisations-JavaScript. Synchronisierte Song-Griffe stehen auch als Vorlagen in der Bibliothek zur Verfügung. Bearbeitungen von Bibliotheksgriffen ändern keine bereits gespeicherten Song-Snapshots rückwirkend. Das Transponieren eines Songs mit eigenen Griffen wird bewusst verhindert, bis diese ersetzt sind, damit keine falschen Griffnamen oder Töne entstehen. Benutzerdefinierte Namen müssen sich von Standardakkordnamen unterscheiden. Kein physischer iPhone-Test.

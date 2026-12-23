@@ -27,7 +27,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0].includes('v47'));
+  assert(versions[0].includes('v48'));
   assert(stored.has(scope+'songchord-nas.js?v=45'));
   function intercept(url, method='GET', mode='navigate') {
     let answer;
@@ -93,15 +93,15 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   assert.deepEqual(scrollCalls,[[0,83],[0,10]]);
   // Both entry points call exactly the browser's existing actions.
   const clicked=[], details={open:true}, buttons={headerNav:details};
-  for(const id of ['navList','navJam','navRec','navPrefs']) {
+  for(const id of ['navList','navChords','navJam','navRec','navPrefs']) {
     assert.match(html,new RegExp('data-nav-target="'+id+'" onclick="selectHeaderNav'));
   }
   const routeContext={document:{getElementById:id=>buttons[id]},
-    showSongList:()=>clicked.push('navList'),showJamBoard:()=>clicked.push('navJam'),
+    showSongList:()=>clicked.push('navList'),showChordLibrary:()=>clicked.push('navChords'),showJamBoard:()=>clicked.push('navJam'),
     openRecorderTab:()=>clicked.push('navRec'),openPrefsSheet:()=>clicked.push('navPrefs')};
   vm.createContext(routeContext);vm.runInContext(html.slice(html.indexOf('function closeHeaderNav()'),html.indexOf('function setActiveNav(')),routeContext);
-  for(const id of ['navList','navJam','navRec','navPrefs']){details.open=true;routeContext.selectHeaderNav(id);assert.equal(details.open,false);}
-  routeContext.selectHeaderNav('unknown');assert.deepEqual(clicked,['navList','navJam','navRec','navPrefs']);
+  for(const id of ['navList','navChords','navJam','navRec','navPrefs']){details.open=true;routeContext.selectHeaderNav(id);assert.equal(details.open,false);}
+  routeContext.selectHeaderNav('unknown');assert.deepEqual(clicked,['navList','navChords','navJam','navRec','navPrefs']);
   assert.match(html,/setHeader\('Einstellungen', true\)/);
   assert.match(html,/#bottomNav \{\s*position: fixed; bottom: 0;/);
   console.log('PWA cache tests passed (offline navigation, versioned assets, no API or cross-origin caching).');
