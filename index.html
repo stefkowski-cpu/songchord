@@ -319,7 +319,10 @@ select.pick.artist-pick { width: 100%; }
 .chord-inline-editor {padding:10px 0;display:grid;gap:8px;}
 .chord-inline-editor label {font-weight:600;font-size:13px;color:var(--ink-2);}
 .chord-inline-editor textarea {width:100%;resize:none;min-height:72px;padding:10px;border:1px solid var(--accent);border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;}
-.chord-inline-actions {display:flex;gap:8px;}
+.chord-inline-actions {display:flex;gap:8px;flex-wrap:wrap;}
+.lyric-delete-row {display:flex;justify-content:flex-end;margin-top:8px;}
+.lyric-delete-btn {color:var(--accent);min-height:44px;}
+.chord-inline-editor .lyric-delete-btn {width:100%;}
 .chord-inline-actions .btn {flex:1;min-height:44px;}
 .chord-add-text {display:block;width:100%;margin-top:8px;min-height:40px;color:var(--accent);font-weight:600;text-align:left;}
 .chord-empty-edit {min-height:30px;text-align:left;color:var(--ink-3);cursor:text;width:100%;}
@@ -1038,6 +1041,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   <div class="song-edit-history" aria-label="Bearbeitungsverlauf"><button class="btn quiet" id="songUndoBtn" onclick="undoSongEdit()" disabled aria-label="Rückgängig"><svg class="i"><use href="#i-undo"/></svg><span id="songUndoCount">Rückgängig</span></button><button class="btn quiet" id="songRedoBtn" onclick="redoSongEdit()" disabled aria-label="Wiederholen"><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo"/></svg><span id="songRedoCount">Wiederholen</span></button><button class="btn quiet history-open" id="songUndoTimelineBtn" onclick="openSongEditTimeline()" disabled>Verlauf</button></div></div>
   <div id="textEditTab">
     <textarea id="mainTextarea" class="section-textarea" placeholder="Liedtext eingeben oder einf&uuml;gen &hellip;" aria-label="Liedtext" oninput="onMainTextInput()" onblur="onMainTextBlur()"></textarea>
+    <div class="lyric-delete-row"><button type="button" class="btn quiet lyric-delete-btn" onclick="deleteMainTextLines()" title="Aktuelle oder markierte Zeilen einschließlich Akkorden löschen"><svg class="i"><use href="#i-trash"/></svg>Zeile(n) löschen</button></div>
   </div>
   <div id="sectionEditTab" hidden>
     <p class="step-hint">Zeilen antippen und als Strophe, Refrain usw. markieren.</p>
@@ -1338,7 +1342,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v56 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v57 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2837,57 +2841,101 @@ function autoGrowTextarea(el) {
   if (pageScrollY() !== y) pageScrollTo(0, y);
 }
 
+// A post-spacer belongs to the line immediately before it. Re-index only
+// surviving anchors; do not copy the deleted line's chord or its spacer.
+function lyricSectionWithLines(sec,entries){
+  const next={...sec,lines:entries.map(e=>e.line)};
+  if(sec._spacerChords){
+    const spacers={};
+    if(Object.hasOwn(sec._spacerChords,'__pre0'))spacers.__pre0=sec._spacerChords.__pre0;
+    entries.forEach((e,i)=>{if(e.oldIndex!==null&&Object.hasOwn(sec._spacerChords,'__post'+e.oldIndex))spacers['__post'+i]=sec._spacerChords['__post'+e.oldIndex];});
+    next._spacerChords=spacers;
+  }
+  return next;
+}
+function deleteSongLyricLines(song,ids){
+  let count=0;
+  song.sections=song.sections.flatMap(sec=>{
+    if(!sec.lines.length)return [sec]; // independent chord-only section
+    const entries=sec.lines.map((line,oldIndex)=>({line,oldIndex})).filter(e=>!ids.has(e.line.id));
+    count+=sec.lines.length-entries.length;
+    return entries.length===sec.lines.length?[sec]:entries.length?[lyricSectionWithLines(sec,entries)]:[];
+  });
+  return count;
+}
+function selectedLyricLineRange(value,start,end){
+  const first=value.slice(0,start).split('\n').length-1;
+  // A selection ending at the start of the next line does not include that line.
+  const last=value.slice(0,end>start&&value[end-1]==='\n'?end-1:end).split('\n').length-1;
+  return [first,Math.max(first,last)];
+}
+function deleteMainTextLines(){
+  const input=byId('mainTextarea'),song=getSong(currentSongId);if(!input||!song)return;
+  const [first,last]=selectedLyricLineRange(input.value,input.selectionStart??0,input.selectionEnd??0);
+  if(flushText()===false)return;
+  const ids=new Set(getFlatLines(song).slice(first,last+1).map(l=>l.id));if(!ids.size)return;
+  const before=captureSongEdit(song),count=deleteSongLyricLines(song,ids);
+  if(!count)return;
+  addHistory(song,'Text',count+' Zeile(n) mit Akkorden gelöscht');
+  if(!finishSongEdit(song,before,count===1?'Zeile gelöscht':count+' Zeilen gelöscht'))return;
+  selectedLineIds.clear();renderTextTab();toast(count===1?'Zeile gelöscht':'Zeilen gelöscht');
+}
+// Align unchanged lines in order, even when several separated lines were removed.
+// Retain exact anchors first, then pair only the changed gaps.
+function lyricLineMatches(oldLines,newLines){
+  const n=oldLines.length,m=newLines.length,result=Array(m).fill(null);
+  let pre=0,post=0;
+  while(pre<Math.min(n,m)&&oldLines[pre]===newLines[pre]){result[pre]=pre;pre++;}
+  while(post<Math.min(n,m)-pre&&oldLines[n-1-post]===newLines[m-1-post]){result[m-1-post]=n-1-post;post++;}
+  const a=oldLines.slice(pre,n-post),b=newLines.slice(pre,m-post),anchors=[[pre-1,pre-1]];
+  if(a.length&&b.length&&a.length*b.length<=1000000){
+    const dp=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+    for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+    let i=0,j=0;
+    while(i<a.length&&j<b.length){if(a[i]===b[j]){anchors.push([pre+i,pre+j]);i++;j++;}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++;}
+  }else if(a.length&&b.length){
+    // Bounded-memory fallback for exceptionally long pasted texts.
+    const positions=new Map();a.forEach((v,i)=>{if(!positions.has(v))positions.set(v,[]);positions.get(v).push(i);});
+    let next=0;
+    for(let j=0;j<b.length;j++){const list=positions.get(b[j]);if(!list)continue;let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>1;if(list[mid]<next)lo=mid+1;else hi=mid;}if(lo<list.length){anchors.push([pre+list[lo],pre+j]);next=list[lo]+1;}}
+  }
+  anchors.push([n-post,m-post]);
+  for(let k=1;k<anchors.length;k++){
+    const [oi,ni]=anchors[k-1],[oj,nj]=anchors[k];
+    for(let z=1;z<Math.min(oj-oi,nj-ni);z++)result[ni+z]=oi+z;
+    if(nj<m-post)result[nj]=oj;
+  }
+  return result;
+}
+function applyMainLyricText(song,rawText){
+  const old=[];
+  song.sections.forEach((sec,si)=>sec.lines.forEach((line,oldIndex)=>old.push({line,si,oldIndex})));
+  const texts=rawText===''?[]:rawText.replace(/\r\n?/g,'\n').split('\n');
+  if(!texts.length){deleteSongLyricLines(song,new Set(old.map(e=>e.line.id)));return;}
+  if(!old.length){
+    const sec={id:uid(),type:'Verse',label:'Verse',lines:texts.map(text=>({id:uid(),text,chords:[]}))};
+    song.sections=[...song.sections,sec];return;
+  }
+  const matches=lyricLineMatches(old.map(e=>e.line.text||''),texts),groups=new Map();
+  let active=matches.find(i=>i!==null);active=active==null?old[0].si:old[active].si;
+  texts.forEach((text,i)=>{
+    const entry=matches[i]===null?null:old[matches[i]];
+    if(entry)active=entry.si;
+    let line;
+    if(entry&&text===(entry.line.text||''))line=entry.line;
+    else if(entry){
+      const origin=entry.line.text||'',map=origin.trim()?chordEditPositionMap(origin,text):p=>p;
+      let last=-1;
+      const chords=[...(entry.line.chords||[])].sort((a,b)=>a.charIndex-b.charIndex).map(c=>{last=Math.max(last+1,map(c.charIndex));return {...c,charIndex:last};});
+      line={...entry.line,text,chords};
+    }else line={id:uid(),text,chords:[]};
+    if(!groups.has(active))groups.set(active,[]);
+    groups.get(active).push({line,oldIndex:entry?entry.oldIndex:null});
+  });
+  song.sections=song.sections.flatMap((sec,si)=>groups.has(si)?[lyricSectionWithLines(sec,groups.get(si))]:!sec.lines.length?[sec]:[]);
+}
 function syncMainTextToSong(rawText) {
-  const song = getSong(currentSongId);
-  if (!song) return;
-
-  const newTextLines = rawText.split('\n');
-  const oldFlat = getFlatLines(song);
-
-  // Unveraenderte Zeilen am Anfang und Ende behalten ihre Akkorde, auch wenn in der
-  // Mitte Zeilen eingefuegt oder geloescht wurden. Nur der Rest wird der Reihe nach zugeordnet.
-  const oldN = oldFlat.length, newN = newTextLines.length, minN = Math.min(oldN, newN);
-  let pre = 0, post = 0;
-  while (pre < minN && oldFlat[pre].text === newTextLines[pre]) pre++;
-  while (post < minN - pre && oldFlat[oldN - 1 - post].text === newTextLines[newN - 1 - post]) post++;
-  const mergedLines = newTextLines.map((text, i) => {
-    const old = i >= newN - post ? oldFlat[oldN - (newN - i)] : i < oldN - post ? oldFlat[i] : null;
-    return old ? { id: old.id, text, chords: old.chords.filter(ch => ch.charIndex <= text.length) }
-      : { id: uid(), text, chords: [] };
-  });
-
-  // Rebuild sections: keep section assignments for lines that still exist
-  // Build a map: lineId -> sectionInfo
-  const lineToSection = {};
-  song.sections.forEach(sec => {
-    sec.lines.forEach(ln => {
-      lineToSection[ln.id] = { type: sec.type, label: sec.label, _spacerChords: sec._spacerChords };
-    });
-  });
-
-  // Group merged lines into sections: consecutive lines with same section stay together
-  const newSections = [];
-  let currentSec = null;
-
-  for (const ln of mergedLines) {
-    const info = lineToSection[ln.id];
-    // Neue Zeilen gehoeren zum Abschnitt, in dem sie getippt wurden
-    const type = info ? info.type : currentSec ? currentSec.type : 'Verse';
-    const label = info ? info.label : currentSec ? currentSec.label : 'Verse';
-
-    if (!currentSec || currentSec.type !== type || currentSec.label !== label) {
-      currentSec = { id: uid(), type, label, lines: [], _spacerChords: info ? info._spacerChords : {} };
-      newSections.push(currentSec);
-    }
-    currentSec.lines.push(ln);
-  }
-
-  if (!newSections.length) {
-    newSections.push({ id: uid(), type: 'Verse', label: 'Verse', lines: [{ id: uid(), text: '', chords: [] }] });
-  }
-
-  song.sections = newSections;
-
+  const song=getSong(currentSongId);if(song)applyMainLyricText(song,rawText);
 }
 
 function renderLineList() {
@@ -3045,7 +3093,7 @@ function updateChordTextModeUI(){
   b.setAttribute('aria-pressed',String(chordTextMode));
   b.innerHTML=ic('pencil')+(chordTextMode?'Textbearbeitung beenden':'Text bearbeiten');
   c.classList.toggle('lyric-mode',chordTextMode);
-  byId('chordTextHint').textContent=chordTextMode?'Tippe auf eine Textzeile, um sie zu ändern. Akkorde bleiben erhalten.':'Tippe auf ein Wort oder einen Punkt. Akkorde zum Verschieben kurz festhalten und ziehen.';
+  byId('chordTextHint').textContent=chordTextMode?'Tippe auf eine Textzeile zum Bearbeiten oder Löschen. Beim Löschen entfallen auch ihre Akkorde.':'Tippe auf ein Wort oder einen Punkt. Akkorde zum Verschieben kurz festhalten und ziehen.';
 }
 function toggleChordTextMode(){
   if(chordTextDraft&&!commitChordTextEdit(false))return;
@@ -3066,7 +3114,7 @@ function beginChordTextEdit(secId,lineId){
     secId?Array.from(c.querySelectorAll('.chord-section-block[data-section]')).find(el=>el.dataset.section===secId)?.querySelector('.chord-section-body'):c;
   if(!target)return;
   chordTextDraft={songId:song.id,secId,lineId,original:ln?.text||''};
-  target.insertAdjacentHTML('beforeend','<div id="chordInlineEditor" class="chord-inline-editor"><label for="chordInlineText">Text bearbeiten</label><textarea id="chordInlineText" rows="2" aria-label="Textzeile bearbeiten" oninput="autoGrowTextarea(this)" onkeydown="if(event.key===\'Escape\'){event.preventDefault();cancelChordTextEdit()}else if(event.key===\'Enter\'&&(event.ctrlKey||event.metaKey)){event.preventDefault();commitChordTextEdit(true)}"></textarea><div class="chord-inline-actions"><button class="btn quiet" onclick="cancelChordTextEdit()">Abbrechen</button><button class="btn primary" onclick="commitChordTextEdit(true)">Übernehmen</button></div></div>');
+  target.insertAdjacentHTML('beforeend','<div id="chordInlineEditor" class="chord-inline-editor"><label for="chordInlineText">Text bearbeiten</label><textarea id="chordInlineText" rows="2" aria-label="Textzeile bearbeiten" oninput="autoGrowTextarea(this)" onkeydown="if(event.key===\'Escape\'){event.preventDefault();cancelChordTextEdit()}else if(event.key===\'Enter\'&&(event.ctrlKey||event.metaKey)){event.preventDefault();commitChordTextEdit(true)}"></textarea><div class="chord-inline-actions"><button class="btn quiet" onclick="cancelChordTextEdit()">Abbrechen</button><button class="btn primary" onclick="commitChordTextEdit(true)">Übernehmen</button></div>'+(lineId?'<button type="button" class="btn quiet lyric-delete-btn" onclick="deleteInlineLyricLine()">'+ic('trash')+'Zeile inkl. Akkorden löschen</button>':'')+'</div>');
   c.classList.add('lyric-draft');updateSongEditControls();
   const input=byId('chordInlineText');input.value=chordTextDraft.original;
   autoGrowTextarea(input);input.focus();input.setSelectionRange(input.value.length,input.value.length);input.scrollIntoView({block:'nearest'});
@@ -3074,11 +3122,22 @@ function beginChordTextEdit(secId,lineId){
 function cancelChordTextEdit(){
   chordTextDraft=null;byId('chordSectionsContainer').classList.remove('lyric-draft');renderChordTab();
 }
+function deleteInlineLyricLine(render=true){
+  const draft=chordTextDraft,song=draft&&getSong(draft.songId);
+  if(!song||!draft.lineId)return false;
+  const before=captureSongEdit(song),count=deleteSongLyricLines(song,new Set([draft.lineId]));
+  if(!count){toast('Die Zeile existiert nicht mehr.');return false;}
+  addHistory(song,'Text','Zeile mit Akkorden gelöscht');
+  if(!finishSongEdit(song,before,'Zeile gelöscht'))return false;
+  chordTextDraft=null;byId('chordSectionsContainer').classList.remove('lyric-draft');
+  updateSongEditControls();if(render)renderChordTab();return true;
+}
 function commitChordTextEdit(render=true){
   if(!chordTextDraft)return true;
   const draft=chordTextDraft,song=getSong(draft.songId),input=byId('chordInlineText');
   if(!song||!input){chordTextDraft=null;return true;}
   const value=input.value.replace(/\r\n?/g,'\n');
+  if(draft.lineId&&value===''&&value!==draft.original)return deleteInlineLyricLine(render);
   if(value!==draft.original){
     const before=captureSongEdit(song);
     let sec=song.sections.find(s=>s.id===draft.secId);

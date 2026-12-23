@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const json=x=>JSON.parse(JSON.stringify(x));
+const c=id=>({id,chord:'Am',charIndex:0}), line=(id,text)=>({id,text,chords:[c('c-'+id)]});
+const original=[{id:'intro',type:'Intro',label:'Intro',lines:[],_spacerChords:{__pre0:[c('intro')]}},
+{id:'s',type:'Verse',label:'Verse',lines:[line('a','Alpha'),line('b','Beta'),line('c','Gamma'),line('d','Delta')],_spacerChords:{__pre0:[c('pre')],__post0:[c('pa')],__post1:[c('pb')],__post2:[c('pc')],__post3:[c('pd')]}},
+{id:'s2',type:'Verse',label:'Verse',lines:[line('e','Echo'),line('f','Foxtrot')],_spacerChords:{__post0:[c('pe')],__post1:[c('pf')]}}];
+const song={id:'song',sections:json(original),history:[]};
+let count=100,fail=false;
+const fields=new Map(),field=k=>{if(!fields.has(k))fields.set(k,{value:'',classList:{add(){},remove(){},toggle(){}},setAttribute(){}});return fields.get(k);};
+const ctx={uid:()=>String(++count),getSong:()=>song,currentSongId:'song',byId:field,document:{getElementById:field},selectedLineIds:new Set(),
+ addHistory(s,c,d){s.history.push({c,d});},saveSongs(){if(fail)throw Error('quota');},toast(){},renderChordTab(){},renderTextTab(){},flushText(){return true;}};
+vm.createContext(ctx);
+vm.runInContext(slice('// ===== Song edit undo/redo =====','// ===== End song edit undo/redo =====')+slice('function getFlatLines','let textDirty')+slice('function lyricSectionWithLines','function renderLineList')+slice('// ===== Direct lyric editing in chord view =====','// ===============================================\n// CHORD TAB: Spacer lines + Dots'),ctx);
+const ids=()=>json(song.sections.flatMap(s=>s.lines.map(l=>l.id)));
+const sp=(i,k)=>song.sections[i]._spacerChords[k]?json(song.sections[i]._spacerChords[k].map(c=>c.id)):undefined;
+let b=ctx.captureSongEdit(song);
+assert.equal(ctx.deleteSongLyricLines(song,new Set(['b','d'])),2);
+assert.deepEqual(ids(),['a','c','e','f']);assert.deepEqual(sp(1,'__post0'),['pa']);assert.deepEqual(sp(1,'__post1'),['pc']);assert.equal(sp(1,'__post2'),undefined);
+assert.deepEqual(sp(0,'__pre0'),['intro']);assert.deepEqual(sp(1,'__pre0'),['pre']);assert.equal(song.sections[1].id,'s');
+ctx.finishSongEdit(song,b,'2 Zeilen gelöscht');assert.equal(ctx.restoreSongEdit(song,0),true);assert.deepEqual(json(song.sections),original);
+ctx.applyMainLyricText(song,'Alpha\nGamma\nEcho');assert.deepEqual(ids(),['a','c','e']);assert.equal(song.sections[2].id,'s2');assert.deepEqual(sp(1,'__post1'),['pc']);assert.deepEqual(sp(2,'__post0'),['pe']);assert.equal(sp(2,'__post1'),undefined);
+song.sections=json(original);
+ctx.applyMainLyricText(song,'Alpha\nGamma\nNew line\nDelta\nEcho\nFoxtrot');
+assert.equal(song.sections[1].lines[1].id,'c');assert.equal(song.sections[1].lines[2].text,'New line');assert.equal(song.sections[1].lines[2].chords.length,0);assert.deepEqual(sp(1,'__post3'),['pd']);
+song.sections=json(original);ctx.applyMainLyricText(song,'');assert.equal(song.sections.length,1);assert.equal(song.sections[0].id,'intro');
+song.sections=json(original);vm.runInContext("chordTextDraft={songId:'song',secId:'s',lineId:'a',original:'Alpha'}",ctx);
+field('chordInlineText').value='';assert.equal(ctx.commitChordTextEdit(false),true);assert.deepEqual(ids(),['b','c','d','e','f']);assert.deepEqual(sp(1,'__post0'),['pb']);assert.equal(ctx.restoreSongEdit(song,0),true);assert.deepEqual(json(song.sections),original);
+vm.runInContext("chordTextDraft={songId:'song',secId:'s',lineId:'b',original:'Beta'}",ctx);
+fail=true;assert.equal(ctx.deleteInlineLyricLine(),false);assert.deepEqual(json(song.sections),original);fail=false;
+assert.equal(ctx.deleteInlineLyricLine(),true);assert.deepEqual(ids(),['a','c','d','e','f']);
+assert.deepEqual(json(ctx.selectedLyricLineRange('A\nB\nC',0,2)),[0,0]);assert.deepEqual(json(ctx.selectedLyricLineRange('A\nB\nC',2,5)),[1,2]);assert.deepEqual(json(ctx.selectedLyricLineRange('A\nB\nC',2,2)),[1,1]);
+song.sections=[{id:'dup',lines:[line('first','Same'),line('second','Same'),line('third','Last')]}];
+field('mainTextarea').value='Same\nSame\nLast';field('mainTextarea').selectionStart=0;field('mainTextarea').selectionEnd=0;
+ctx.deleteMainTextLines();assert.deepEqual(ids(),['second','third']);assert.equal(song.sections[0].lines[0].chords[0].id,'c-second');
+song.sections=[{id:'jam',lines:[line('empty','')]}];vm.runInContext("chordTextDraft={songId:'song',secId:'jam',lineId:'empty',original:''}",ctx);assert.equal(ctx.deleteInlineLyricLine(),true);assert.equal(song.sections.length,0);
+assert.match(html,/onclick="deleteMainTextLines\(\)"/);assert.match(html,/onclick="deleteInlineLyricLine\(\)"/);
+console.log('Whole lyric lines: associated chords/spacers removed, remaining IDs and chord-only intro preserved, disjoint deletion, new line, undo, failed save, empty Jam row, duplicate selection.');

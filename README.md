@@ -181,3 +181,7 @@ Unter **Einstellungen → Akkord-Farben** schaltet „Akkorde in Grautönen“ g
 ### v56 – Kontrast der Instrumentenwahl
 
 Der inaktive Gitarre-/Klavier-Schalter nutzt Hintergrund, Rahmen und Textfarbe des aktuellen Light-/Dark-Themes. Dies gilt für Akkordbibliothek und Song-Popup. Der aktive Schalter bleibt rot mit weißer Schrift.
+
+### v57 – Ganze Textzeilen mit Akkorden löschen
+
+In der Akkordansicht unter **Text bearbeiten** gibt es für bestehende Zeilen „Zeile inkl. Akkorden löschen“. Wird der Inhalt einer zuvor nicht leeren Zeile vollständig entfernt und übernommen, wird sie ebenfalls ganz gelöscht. Das entfernt die Zeile, ihre Akkorde und den direkt zugehörigen Post-Spacer. Nachfolgende Zwischenzeilen behalten ihre Zuordnung; leere Abschnitte, deren letzte Textzeile gelöscht wurde, entfallen. Eigenständige Abschnitte ohne Textzeilen (z. B. ein instrumentales Intro) werden nicht mitgelöscht. Im Text-Tab entfernt „Zeile(n) löschen“ die aktuelle bzw. markierten Zeilen; beim normalen Bearbeiten des Gesamtexts werden unveränderte Zeilen auch nach mehreren Löschungen anhand ihrer Inhalte wieder zugeordnet, ohne die restlichen Akkorde zu verlieren. Bei identischen Wiederholungszeilen ist der explizite Löschbutton am präzisesten. Teilweise Textänderungen behalten die Akkorde und ordnen sie an die neue Textposition. Alle Löschungen laufen über das bestehende Undo/Redo-System. NAS-Backend und Audio unverändert.
