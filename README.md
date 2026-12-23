@@ -193,3 +193,7 @@ Im Tab **Abschnitte** lassen sich beliebige Zeilen gemeinsam markieren und inklu
 ### v59 – Direkter Copy-&-Paste-Import von Text und Akkorden
 
 Unter **Neuer Song** ist **Text & Akkorde einfügen** wieder direkt erreichbar. Eingefügte Akkordblätter lassen sich lokal und ohne KI-Aufruf prüfen und speichern. Der Import unterstützt klassische Akkordzeilen, ChordPro, Markdown-fett markierte Akkorde und entsprechend markierte Akkorde in HTML-Zwischenablageinhalten. Bei zu einer Zeile zusammengefallenen, deutlich markierten Akkord-/Textfolgen werden die Zeilen rekonstruiert; Instrumentalgruppen bleiben erhalten. Nicht eindeutig markierte Akkorde in vollständig zusammengefallenem Klartext können nicht immer sicher rekonstruiert werden. Der Import zeigt weiterhin eine bearbeitbare Vorschau vor dem Speichern. NAS-Backend und Synchronisation bleiben unverändert.
+
+### v60 – Gitarrengriffe im Chord Player
+
+Der Chord Player zeigt bei Akustik- und E-Gitarre den aktuellen Griff als kompaktes Griffdiagramm mit Barré, offenen und gedämpften Saiten und Bundpositionen. Eigene Gitarrengriffe inklusive Kapodaster werden ebenfalls dargestellt. Die Anzeige folgt dem aktuellen Akkord, auch beim Zurückspringen oder Instrumentwechsel. Wenn kein Griff zur tatsächlich verwendeten Audio-Voicing hinterlegt ist, erscheint ein entsprechender Hinweis statt eines falschen Griffs. Die Klavierdarstellung bleibt erhalten; Audio, NAS-Anbindung und Synchronisation sind unverändert.

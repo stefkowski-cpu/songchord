@@ -880,6 +880,13 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
 #gripGuitarControls[hidden],#gripPianoControls[hidden],#gripCapoLabel[hidden],.piano-preview[hidden]{display:none!important}
 #chordDiagram:has(.piano-keyboard){width:100%;display:block}
 .piano-preview{margin:8px 0}.piano-preview.compact .piano-keyboard{height:64px}.stage-focus #cpPianoPreview{display:none}
+#cpPianoPreview{margin-inline:auto}
+.cp-guitar-preview{display:flex;align-items:center;justify-content:center;gap:12px;min-height:110px}
+.cp-guitar-preview svg{width:102px;height:121px;flex:none}
+.cp-guitar-preview .cp-guitar-detail{min-width:0;max-width:230px;font-size:13px;color:var(--ink-2)}
+.cp-guitar-preview .cp-guitar-detail strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px;overflow-wrap:anywhere}
+.cp-guitar-unavailable{font-size:13px;text-align:center;color:var(--ink-2);padding:6px 0}
+@media(max-height:500px){.cp-guitar-preview{min-height:80px}.cp-guitar-preview svg{width:72px;height:85px}}
 </style>
 </head>
 <body data-view="listView">
@@ -1359,7 +1366,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v59 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v60 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -5908,8 +5915,11 @@ function renderChordDiagram(chordName) {
   const custom=customGripFor(chordName);
   if(getChordKind()==='piano'||custom?.kind==='piano'){const notes=(custom||isValidChord(chordName))?studioVoicing(chordName,'piano'):[];container.innerHTML=notes.length?pianoPreview(notes):'';return;}
   const data = lookupChordDiagram(chordName);
-  if (!data) { container.innerHTML = ''; return; }
+  container.innerHTML = data ? guitarDiagramMarkup(data,chordName) : '';
+}
 
+// Shared by the chord popup and the live player: same six-string diagram.
+function guitarDiagramMarkup(data,chordName='') {
   const frets = data.frets;
   const barre = data.barre;
   const baseFret = data.baseFret || 1;
@@ -5926,7 +5936,7 @@ function renderChordDiagram(chordName) {
   const strSpacing = (W - padL - padR) / 5;
   const fretSpacing = (H - padTop - padBot) / numFrets;
 
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc('Gitarrengriff '+chordName)+'" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
   svg += '<rect width="'+W+'" height="'+H+'" fill="none"/>';
 
   const strColor = '#999';
@@ -5991,7 +6001,23 @@ function renderChordDiagram(chordName) {
   }
 
   svg += '</svg>';
-  container.innerHTML = (data.capo?'<div class="grip-muted">Kapodaster: Bund '+data.capo+' · Griff relativ zum Kapo</div>':'')+svg;
+  return (data.capo?'<div class="grip-muted">Kapodaster: Bund '+data.capo+' · Griff relativ zum Kapo</div>':'')+svg;
+}
+
+// Do not show a different fingering from the sound engine's real voicing.
+// If a stored shape is incomplete, studioVoicing uses its existing note fallback.
+function guitarPlayerPreview(chord,instrument){
+  const shape=lookupChordDiagram(chord), sounding=studioVoicing(chord,instrument);
+  const frets=shape?.frets;
+  const notes=Array.isArray(frets)&&frets.length===6?gripMidi(frets,shape.capo??0):[];
+  if(!notes.length||notes.length!==sounding.length||notes.some((n,i)=>n!==sounding[i])){
+    return '<div class="cp-guitar-unavailable">Kein passender Gitarrengriff hinterlegt.</div>';
+  }
+  const cleanShape={...shape,capo:0};
+  return '<div class="cp-guitar-preview">'+guitarDiagramMarkup(cleanShape,chord)+
+    '<div class="cp-guitar-detail"><strong>'+esc(chord)+'</strong><div aria-label="Bundpositionen von tiefer E-Saite bis hoher e-Saite">'+frets.map(f=>f<0?'×':f).join(' · ')+'</div>'+
+    (shape.capo?'<div>Kapo '+shape.capo+' · Bünde relativ zum Kapo</div>':'')+
+    '<div>'+notes.map(n=>esc(pianoLabel(n))).join(' · ')+'</div></div></div>';
 }
 
 // ===============================================
@@ -7077,7 +7103,13 @@ function updateCpDisplay() {
   const curEl = byId('cpCurrentChord');
   const nextEl = byId('cpNextChord');
   const cur = cpIsPlaying && cpIndex > 0 ? cpChords[cpIndex - 1] : null;
-  const pianoEl=byId('cpPianoPreview');if(pianoEl){const instrument=selectedStudioInstrument();pianoEl.hidden=!cur||!['piano','epiano'].includes(instrument);pianoEl.innerHTML=pianoEl.hidden?'':pianoPreview(studioVoicing(cur.chord,instrument));}
+  const preview=byId('cpPianoPreview');
+  if(preview){
+    const instrument=selectedStudioInstrument();
+    const guitar=studioIsGuitar(instrument),piano=['piano','epiano'].includes(instrument);
+    preview.hidden=!cur||!(guitar||piano);
+    preview.innerHTML=preview.hidden?'':guitar?guitarPlayerPreview(cur.chord,instrument):pianoPreview(studioVoicing(cur.chord,instrument));
+  }
   curEl.textContent = cur ? cur.chord : '\u2013';
   curEl.style.cssText = cur ? chordBg(cur.chord) : '';
   nextEl.textContent = cpIndex < cpChords.length ? cpChords[cpIndex].chord : (cpChords.length ? 'Ende' : 'Keine Akkorde');
