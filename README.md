@@ -177,3 +177,7 @@ Unter den Song-Tabs stehen nun dauerhaft **Rückgängig**, **Wiederholen** und *
 ### v55 – Akkord-Badges in Grautönen
 
 Unter **Einstellungen → Akkord-Farben** schaltet „Akkorde in Grautönen“ global zwischen den individuell gespeicherten Farben (Standard) und kontrastreichen, luminanzbasierten Grautönen um. Songansicht, Akkordauswahl, Wiedergabe, Jam Board, Bibliothek, eigene Griffe und Zieh-Vorschau verwenden dieselbe Darstellung. Tonart-Kacheln mit Akkordfarben folgen dem Schalter. Funktionsfarben wie die Ampel der Jam-Übergänge und die Positionsmarker bleiben unverändert. Farbwahl und Farbvorschauen in den Einstellungen zeigen weiterhin die tatsächlichen Farben. Die Einstellung wird lokal gespeichert; bestehende Akkordfarben, Songs, NAS und Audio bleiben unverändert.
+
+### v56 – Kontrast der Instrumentenwahl
+
+Der inaktive Gitarre-/Klavier-Schalter nutzt Hintergrund, Rahmen und Textfarbe des aktuellen Light-/Dark-Themes. Dies gilt für Akkordbibliothek und Song-Popup. Der aktive Schalter bleibt rot mit weißer Schrift.
