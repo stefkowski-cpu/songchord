@@ -101,3 +101,16 @@ ctx.changeReviewKey('D');
 assert.deepEqual(names(),['Dmaj7','G']);
 assert.deepEqual(words(),['Edited text']);
 console.log('Review transposition tests passed (immediate preview, persisted chords and key, root and slash bass, correctable estimate, minor mode, lyrics and repeats, round-trip positions).');
+
+// Inline markers must become real chord tags before transposition and saving.
+draft('C          G\n(C) Der Himmel (G) wird hell (Am) heute','C');
+assert.deepEqual(names(),['C','G','Am']);
+assert.deepEqual(words(),['Der Himmel wird hell heute']);
+ctx.changeReviewKey('D');
+assert.deepEqual(names(),['D','A','Bm']);
+assert.deepEqual(words(),['Der Himmel wird hell heute']);
+ctx.saveReview();
+const imported=ctx.persisted[0];
+assert.equal(imported.key,'D');
+assert.equal(imported.sections[0].lines[0].text,'Der Himmel wird hell heute');
+assert.deepEqual(imported.sections[0].lines[0].chords.map(c=>c.chord),['D','A','Bm']);

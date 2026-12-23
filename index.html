@@ -1228,7 +1228,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v45 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v46 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
@@ -4342,7 +4342,7 @@ const SECTION_HEADER_RE = /^\[([^\]]+)\]:?$/;
 const BARE_HEADER_RE = /^((?:intro|verse|vers|strophe|pre[- ]?chorus|post[- ]?chorus|chorus|refrain|hook|bridge|solo|interlude|instrumental|outro)(?:\s*\d+)?)\s*:?$/i;
 function matchSectionHeader(line) {
   const m = line.match(SECTION_HEADER_RE);
-  return m && !isValidChord(m[1]) ? m : line.match(BARE_HEADER_RE);
+  return m && !isValidChord(m[1].trim()) ? m : line.match(BARE_HEADER_RE);
 }
 function detectSectionType(label) {
   const l = label.toLowerCase();
@@ -4356,17 +4356,93 @@ function titleFromHeading(line) {
   return m ? { title: m[1].trim(), artist: m[2].trim() } : null;
 }
 
-// [Am]Text -> Akkordzeile ueber Textzeile
-function splitInlineChords(line) {
-  let text = '', chords = '';
-  line.split(/(\[[^\]]+\])/).forEach(part => {
-    const m = part.match(/^\[([^\]]+)\]$/);
-    if (m && isValidChord(m[1].trim())) {
-      const at = Math.max(text.length, chords ? chords.length + 1 : 0);
-      chords = chords.padEnd(at, ' ') + m[1].trim();
-    } else text += part;
+// Recognize explicitly bracketed chord names, never ordinary parenthetical lyrics.
+function extractInlineChords(line) {
+  let text = '', i = 0;
+  const chords = [];
+  while (i < line.length) {
+    const open = line[i];
+    if (open !== '[' && open !== '(') { text += line[i++]; continue; }
+    const close = open === '[' ? ']' : ')';
+    let end = i + 1, depth = 1;
+    // Chords may contain alterations such as (G7(b9)) or [G7(b9)].
+    while (end < line.length && depth) {
+      if (line[end] === open) depth++;
+      else if (line[end] === close) depth--;
+      end++;
+    }
+    if (depth) { text += line.slice(i); break; }
+    const token = line.slice(i + 1, end - 1).trim().replace(/♯/g,'#').replace(/♭/g,'b');
+    if (!isValidChord(token)) { text += line.slice(i, end); i = end; continue; }
+
+    // Remove only whitespace made redundant by removing the marker.
+    // Preserve unmarked words, punctuation and mid-word chord positions.
+    if (!text.trim()) text = '';
+    let next = end;
+    while (next < line.length && /[ \t]/.test(line[next])) next++;
+    if (next > end && text && !/\s$/.test(text) && next < line.length) text += line.slice(end, next);
+    chords.push({ chord:normChord(token), index:text.length, rawStart:i, rawEnd:next });
+    i = next;
+  }
+  if (chords.length) { text = text.trimEnd(); chords.forEach(c => { c.index = Math.min(c.index,text.length); }); }
+  return {text,chords};
+}
+
+// Format the merged row in the same chord-over-lyrics representation used by
+// review editing, live transposition and saving. Preserve repeat/filler tokens.
+function mergeInlineChordRow(row, inline) {
+  const tokens = row ? chordTokens(row).map(t => ({...t, used:false})) : [];
+  const existing = tokens.filter(t => isValidChord(t.chord));
+  const equivalent = (a,b) => normChord(a) === normChord(b);
+  // A full duplicate chord sequence is redundant even if the source's row was
+  // compact rather than aligned. Otherwise match individual occurrences by position.
+  const fullDuplicate = existing.length === inline.length &&
+    existing.every((t,i) => equivalent(t.chord,inline[i].chord));
+  const compactRow = existing.every((t,i) => i === 0 ? t.index <= 2 :
+    t.index - existing[i-1].index - existing[i-1].raw.length <= 2);
+  const added = [];
+  for (let i=0; i<inline.length; i++) {
+    const c = inline[i];
+    const distance = t => Math.min(Math.abs(t.index-c.index),
+      Math.abs(t.index-c.rawStart), Math.abs(t.index-c.rawEnd));
+    const matches = existing.filter(t => !t.used && equivalent(t.chord,c.chord))
+      .sort((a,b) => distance(a)-distance(b));
+    const match = fullDuplicate ? existing[i] : matches.find(t => distance(t) <= 2) || (compactRow ? matches[0] : undefined);
+    if (match) {
+      match.used = true;
+      // The explicit marker identifies the lyric position after its removal.
+      match.index = c.index; match.raw = normChord(match.chord);
+    } else added.push({raw:c.chord,index:c.index});
+  }
+  let result = '';
+  [...tokens,...added].sort((a,b)=>a.index-b.index).forEach(t => {
+    const lead = (t.raw.match(/^[(|]*/) || [''])[0].length;
+    const at = Math.max(0, t.index - lead);
+    result = result.padEnd(Math.max(at,result.length + (result ? 1 : 0)),' ') + t.raw;
   });
-  return text.trim() ? [chords, text] : [chords];
+  return result;
+}
+
+// Process inline markers before the review is constructed, so the preview,
+// transposition and persisted song all contain the identical clean lyric.
+function normalizeInlineChordLines(lines) {
+  const out = [];
+  for (const line of lines) {
+    if (!line.trim() || line[0] === AD_MARK || matchSectionHeader(line.trim()) || isChordLine(line)) {
+      out.push(line); continue;
+    }
+    const {text,chords} = extractInlineChords(line);
+    if (!chords.length) { out.push(line); continue; }
+    if (!text.trim()) { out.push(mergeInlineChordRow('',chords)); continue; }
+    // Preserve intervening advert markers. No merge across real blank lines,
+    // a new section or previous lyric lines.
+    let prev = out.length-1;
+    while (prev >= 0 && out[prev][0] === AD_MARK) prev--;
+    if (prev >= 0 && isChordLine(out[prev])) out[prev] = mergeInlineChordRow(out[prev],chords);
+    else out.push(mergeInlineChordRow('',chords));
+    out.push(text);
+  }
+  return out;
 }
 
 // Zeilen, die nur aus einem typischen Werbe-Text oder einer Webadresse bestehen
@@ -4430,9 +4506,10 @@ function cleanChordSource(raw, aiSelected = false) {
     const capo = t.match(/^(?:capo|kapo)\b\s*:?\s*(.*)$/i);
     if (capo && t.length < 40) { out.capo = out.capo || parseInt((capo[1].match(/\d+/) || [0])[0]); return []; }
     if (/^(?:[A-Ga-g][#b]?\s*)?[|:][-\d|hpbrsx\/\\~()<>^.*\s]{8,}$/.test(t) && /--/.test(t)) { out.tabLines++; return []; }
-    if (/\[[^\]]+\]/.test(t) && !matchSectionHeader(t) && [...t.matchAll(/\[([^\]]+)\]/g)].some(m => isValidChord(m[1].trim()))) return splitInlineChords(l);
     return [l];
   });
+
+  lines = normalizeInlineChordLines(lines);
 
   if (isPage) { // ganze Webseite kopiert: Drumherum abschneiden
     let from = lines.findIndex(l => SECTION_HEADER_RE.test(l.trim()));
@@ -4469,7 +4546,8 @@ function cleanChordSource(raw, aiSelected = false) {
 
 // Zerlegt bereinigten Text in Eintraege: Abschnitt, Zeile (Akkorde + Text darunter) oder Werbung
 function itemizeSong(text, adsAt) {
-  const lines = text.split('\n');
+  // Clean imports already have aligned rows; normalize inline markers in manual review edits too.
+  const lines = adsAt ? text.split('\n') : normalizeInlineChordLines(text.split('\n'));
   const items = [];
   const ads = i => ((adsAt && adsAt[i]) || []).forEach(ad => items.push({ id: uid(), ad }));
   for (let i = 0; i < lines.length; i++) {
