@@ -243,7 +243,15 @@ select.pick.artist-pick { width: 100%; }
 .song-cta { display: flex; gap: 8px; margin: 12px 0 18px; }
 .song-cta .btn { min-height: 54px; }
 .song-cta .play-cta-btn { flex: 1; font-size: 18px; font-weight: 700; }
-#songTabBar { position: sticky; top: calc(var(--head-h) + 6px); z-index: 40; box-shadow: 0 0 0 7px var(--bg); }
+#songEditNav { position:sticky;top:calc(var(--head-h) + 6px);z-index:40;background:var(--bg);box-shadow:0 0 0 7px var(--bg); }
+.song-edit-history {display:flex;align-items:center;gap:6px;padding:6px 0;flex-wrap:wrap;}
+.song-edit-history .btn {min-height:40px;padding:6px 10px;display:inline-flex;align-items:center;gap:5px;font-size:13px;}
+.song-edit-history .btn:disabled{opacity:.42;}
+.song-edit-history .history-open {margin-left:auto;}
+.song-edit-steps {max-height:52vh;overflow:auto;display:grid;gap:6px;}
+.song-edit-step {display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:10px;border-radius:8px;background:var(--surface-2);gap:8px;}
+.song-edit-step[aria-current=true] {outline:2px solid var(--accent);outline-offset:-2px;}
+.song-edit-step small {color:var(--ink-2);white-space:nowrap;}
 .step-hint { font-size: 14px; color: var(--ink-2); margin: 12px 2px; line-height: 1.45; }
 .section-textarea { width: 100%; min-height: 45vh; background: var(--surface); border: 1px solid transparent; border-radius: var(--r); padding: 14px; font-size: 17px; line-height: 1.6; resize: none; display: block; margin-top: 12px; }
 .section-textarea:focus { outline: none; border-color: var(--accent); }
@@ -297,8 +305,6 @@ select.pick.artist-pick { width: 100%; }
 .chord-drag-ghost {position:fixed;z-index:1000;pointer-events:none;padding:5px 10px;border-radius:8px;font-size:17px;font-weight:700;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 6px 18px #0006;}
 .chord-drag-marker {position:fixed;z-index:995;pointer-events:none;width:3px;border-radius:2px;background:#35b977;box-shadow:0 0 0 1px #ffffff80;}
 .chord-drag-marker.blocked {background:#ed5263;}
-#chordDragUndo {margin-right:auto;white-space:nowrap;}
-#chordDragUndo[hidden] {display:none!important;}
 .chord-text-toolbar {gap:6px;flex-wrap:wrap;}
 .placed-chord.end { left: auto; right: 0; }
 .placed-chord::after { content: ''; position: absolute; inset: -8px -2px -2px; }
@@ -1019,11 +1025,12 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="btn play-cta-btn" id="playCtaBtn" onclick="showPlayScreen()"><svg class="i"><use href="#i-play"/></svg>Abspielen</button>
     <button class="btn quiet" id="jamCtaBtn" onclick="openJamWithSong(currentSongId)"><svg class="i"><use href="#i-jam"/></svg>Jam</button>
   </div>
-  <div class="seg" id="songTabBar">
+  <div id="songEditNav"><div class="seg" id="songTabBar">
     <button data-tab="text" onclick="switchTab('text')">Text</button>
     <button data-tab="sections" onclick="switchTab('sections')">Abschnitte</button>
     <button data-tab="chords" onclick="switchTab('chords')">Akkorde</button>
   </div>
+  <div class="song-edit-history" aria-label="Bearbeitungsverlauf"><button class="btn quiet" id="songUndoBtn" onclick="undoSongEdit()" disabled aria-label="Rückgängig"><svg class="i"><use href="#i-undo"/></svg><span id="songUndoCount">Rückgängig</span></button><button class="btn quiet" id="songRedoBtn" onclick="redoSongEdit()" disabled aria-label="Wiederholen"><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo"/></svg><span id="songRedoCount">Wiederholen</span></button><button class="btn quiet history-open" id="songUndoTimelineBtn" onclick="openSongEditTimeline()" disabled>Verlauf</button></div></div>
   <div id="textEditTab">
     <textarea id="mainTextarea" class="section-textarea" placeholder="Liedtext eingeben oder einf&uuml;gen &hellip;" aria-label="Liedtext" oninput="onMainTextInput()" onblur="onMainTextBlur()"></textarea>
   </div>
@@ -1046,7 +1053,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
       <select class="pick instrument-select" id="instrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>
     </div>
     <label class="switch" style="margin-top:8px"><input type="checkbox" id="spacerToggle" onchange="setShowSpacers(this.checked)">Zwischenzeilen f&uuml;r Akkorde ohne Text</label>
-    <div class="chord-text-toolbar"><button class="btn quiet" id="chordDragUndo" onclick="undoChordDrag()" hidden><svg class="i"><use href="#i-undo"/></svg>Rückgängig</button><button class="btn quiet" id="chordTextModeBtn" aria-pressed="false" onclick="toggleChordTextMode()"><svg class="i"><use href="#i-pencil"/></svg>Text bearbeiten</button></div>
+    <div class="chord-text-toolbar"><button class="btn quiet" id="chordTextModeBtn" aria-pressed="false" onclick="toggleChordTextMode()"><svg class="i"><use href="#i-pencil"/></svg>Text bearbeiten</button></div>
     <p class="step-hint" id="chordTextHint" style="margin-top:4px">Tippe auf ein Wort oder einen Punkt, um einen Akkord zu setzen.</p>
     <div id="chordSectionsContainer"></div>
   </div>
@@ -1325,7 +1332,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v53 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v54 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1540,6 +1547,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
 </div>
 
+<div class="modal-overlay" id="songUndoModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="songUndoTitle"><h3 id="songUndoTitle">Bearbeitungsverlauf</h3><div id="songUndoSteps" class="song-edit-steps"></div><div class="modal-actions"><button class="btn-cancel" onclick="closeSongEditTimeline()">Schließen</button></div></div></div>
 <div class="modal-overlay" id="historyModal">
   <div class="modal-box">
     <h3>&Auml;nderungshistorie</h3>
@@ -2043,6 +2051,7 @@ function navigateBack() {
 // Zentrale Stelle fuer Ansichtswechsel: raeumt die verlassene Ansicht auf
 function setView(id) {
   if(typeof cancelChordDrag==='function')cancelChordDrag();
+  if(typeof closeSongEditTimeline==='function')closeSongEditTimeline();
   closeHeaderNav();
   const prev = document.body.dataset.view;
   if (id !== 'listView' && byId('importModal')?.classList.contains('directory-source') &&
@@ -2089,6 +2098,7 @@ function switchTab(tab) {
   if(flushText()===false)return;
   if (tab !== 'chords') stopPlayback();
   currentTab = tab;
+  if(typeof updateSongEditControls==='function')updateSongEditControls();
   document.querySelectorAll('#songTabBar button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.getElementById('textEditTab').hidden = tab !== 'text';
   document.getElementById('sectionEditTab').hidden = tab !== 'sections';
@@ -2673,6 +2683,7 @@ function updateField(f, v) {
   const song = getSong(currentSongId);
   if (!song) return;
   const labels = { title: 'Titel', artist: 'Interpret', key: 'Tonart', bpm: 'BPM', notes: 'Notizen' };
+  const before=f==='key'?captureSongEdit(song):null;
   song[f] = v;
   if (f === 'key') renderSongTileBtn();
   if (f === 'title') {
@@ -2680,7 +2691,7 @@ function updateField(f, v) {
     renderSongList();
   }
   addHistory(song, labels[f] || f, String(v || ''));
-  saveSongs();
+  if(before){if(!finishSongEdit(song,before,'Tonart: '+v)){renderSongMeta();return;}}else saveSongs();
   if (f === 'bpm') { delete song.chordSec; updateTempoUi(); }
 }
 
@@ -2700,6 +2711,7 @@ function changeKey(newKey) {
   const steps = ((newSemi - oldSemi) % 12 + 12) % 12;
   // Use shortest path: if > 6 semitones up, go down instead
   const actualSteps = steps > 6 ? steps - 12 : steps;
+  const before=captureSongEdit(song);
   // Set key first, then transpose chords with new preference
   song.key = newKey;
   const pref = getAccidentalPreference(newKey);
@@ -2714,7 +2726,7 @@ function changeKey(newKey) {
     }
   });
   addHistory(song, 'Tonart', oldKey + ' \u2192 ' + newKey);
-  saveSongs();
+  if(!finishSongEdit(song,before,'Tonart: '+oldKey+' → '+newKey)){renderSongMeta();return;}
   renderSongTileBtn();
   if (currentTab === 'chords') renderChordTab();
 }
@@ -2769,9 +2781,12 @@ function flushText() {
   textDirty = false;
   const song = getSong(currentSongId);
   if (!song) return;
-  syncMainTextToSong(document.getElementById('mainTextarea').value);
+  const value=document.getElementById('mainTextarea').value;
+  if(value===getFlatLines(song).map(l=>l.text).join('\n'))return true;
+  const before=captureSongEdit(song);
+  syncMainTextToSong(value);
   addHistory(song, 'Text', 'Bearbeitet');
-  saveSongs();
+  if(!finishSongEdit(song,before,'Liedtext bearbeitet')){textDirty=true;return false;}
 }
 
 function autoGrowTextarea(el) {
@@ -2831,7 +2846,7 @@ function syncMainTextToSong(rawText) {
   }
 
   song.sections = newSections;
-  saveSongs();
+
 }
 
 function renderLineList() {
@@ -2893,6 +2908,7 @@ function assignSectionType(type) {
   const song = getSong(currentSongId);
   if (!song || !selectedLineIds.size) return;
 
+  const before=captureSongEdit(song);
   // For each selected line, find it and mark it with the new section type
   // Strategy: rebuild sections so selected lines form their own section(s)
   const flat = [];
@@ -2921,7 +2937,7 @@ function assignSectionType(type) {
   song.sections = newSections;
   addHistory(song, 'Sektion', selectedLineIds.size + ' Zeile(n) \u2192 ' + type);
   selectedLineIds.clear();
-  saveSongs();
+  if(!finishSongEdit(song,before,'Abschnitt geändert: '+type)){renderLineList();updateAssignBar();return;}
   renderLineList();
   updateAssignBar();
 }
@@ -3010,7 +3026,7 @@ function beginChordTextEdit(secId,lineId){
   if(!target)return;
   chordTextDraft={songId:song.id,secId,lineId,original:ln?.text||''};
   target.insertAdjacentHTML('beforeend','<div id="chordInlineEditor" class="chord-inline-editor"><label for="chordInlineText">Text bearbeiten</label><textarea id="chordInlineText" rows="2" aria-label="Textzeile bearbeiten" oninput="autoGrowTextarea(this)" onkeydown="if(event.key===\'Escape\'){event.preventDefault();cancelChordTextEdit()}else if(event.key===\'Enter\'&&(event.ctrlKey||event.metaKey)){event.preventDefault();commitChordTextEdit(true)}"></textarea><div class="chord-inline-actions"><button class="btn quiet" onclick="cancelChordTextEdit()">Abbrechen</button><button class="btn primary" onclick="commitChordTextEdit(true)">Übernehmen</button></div></div>');
-  c.classList.add('lyric-draft');
+  c.classList.add('lyric-draft');updateSongEditControls();
   const input=byId('chordInlineText');input.value=chordTextDraft.original;
   autoGrowTextarea(input);input.focus();input.setSelectionRange(input.value.length,input.value.length);input.scrollIntoView({block:'nearest'});
 }
@@ -3023,7 +3039,7 @@ function commitChordTextEdit(render=true){
   if(!song||!input){chordTextDraft=null;return true;}
   const value=input.value.replace(/\r\n?/g,'\n');
   if(value!==draft.original){
-    const oldSections=JSON.stringify(song.sections),oldHistory=JSON.stringify(song.history||[]);
+    const before=captureSongEdit(song);
     let sec=song.sections.find(s=>s.id===draft.secId);
     if(!sec){sec={id:uid(),type:'Verse',label:'Verse',lines:[]};song.sections.push(sec);}
     if(draft.lineId){
@@ -3034,9 +3050,10 @@ function commitChordTextEdit(render=true){
       for(const text of value.split('\n'))sec.lines.push({id:uid(),text,chords:[]});
     }
     addHistory(song,'Text','In Akkordansicht bearbeitet');
-    try{saveSongs();}catch(_){song.sections=JSON.parse(oldSections);song.history=JSON.parse(oldHistory);toast('Text konnte nicht gespeichert werden. Bitte erneut versuchen.');return false;}
+    if(!finishSongEdit(song,before,'Text bearbeitet'))return false;
   }
   chordTextDraft=null;byId('chordSectionsContainer').classList.remove('lyric-draft');
+  updateSongEditControls();
   if(render)renderChordTab();
   return true;
 }
@@ -3072,7 +3089,7 @@ function setShowSpacers(on) { showSpacers = on; localStorage.setItem(SPACER_KEY,
 
 function renderChordTab() {
   if(typeof cancelChordDrag==='function')cancelChordDrag();
-  if(typeof updateChordDragUndo==='function')updateChordDragUndo();
+  if(typeof updateSongEditControls==='function')updateSongEditControls();
   if(chordTextDraft&&byId('chordInlineEditor'))return; // preserve the active keyboard and draft on resize
   updateChordTextModeUI();
   const song = getSong(currentSongId);
@@ -3119,8 +3136,7 @@ function renderSpacerLine(secId, spacerId, force) {
   const song = getSong(currentSongId);
   const sec = song.sections.find(s => s.id === secId);
   // Spacer chords stored in a special _spacerChords map on the section
-  if (!sec._spacerChords) sec._spacerChords = {};
-  const spacerChords = sec._spacerChords[spacerId] || [];
+  const spacerChords = sec._spacerChords?.[spacerId] || [];
 
   if (!spacerChords.length && !force) return '';
 
@@ -3172,9 +3188,116 @@ function renderDotRow(secId, ln, from, to) {
 
 function escAttr(s) { return esc(s); }
 
+// ===== Song edit undo/redo =====
+const SONG_EDIT_LIMIT=50, SONG_EDIT_STORAGE='songchord_edit_timeline_v1', SONG_EDIT_STORAGE_LIMIT=1500000;
+let editTimelines=new Map();
+try{
+  const arr=JSON.parse(sessionStorage.getItem(SONG_EDIT_STORAGE)||'[]');
+  if(Array.isArray(arr))for(const item of arr)if(Array.isArray(item)&&typeof item[0]==='string'&&Array.isArray(item[1]?.entries)&&item[1].entries.length<=SONG_EDIT_LIMIT&&Number.isInteger(item[1].cursor)&&item[1].cursor>=0&&item[1].cursor<=item[1].entries.length&&item[1].entries.every(e=>typeof e.before==='string'&&typeof e.after==='string'&&typeof e.label==='string'))editTimelines.set(item[0],item[1]);
+}catch(_){}
+function songEditState(song){return JSON.stringify({sections:song.sections,key:song.key,customGrips:song.customGrips});}
+function applySongEditState(song,state){
+  const next=JSON.parse(state);
+  if(!Array.isArray(next.sections))throw Error('Ungültiger Bearbeitungsstand');
+  song.sections=next.sections;
+  for(const field of ['key','customGrips']){if(Object.prototype.hasOwnProperty.call(next,field))song[field]=next[field];else delete song[field];}
+}
+function captureSongEdit(song){return {state:songEditState(song),history:song.history===undefined?undefined:JSON.stringify(song.history)};}
+function rollbackSongEdit(song,before){applySongEditState(song,before.state);if(before.history===undefined)delete song.history;else song.history=JSON.parse(before.history);}
+function persistSongEdits(){
+  // Session storage is optional and separate from the library. Keep newest song timelines within a safe quota.
+  try{
+    const entries=[...editTimelines.entries()].reverse(), kept=[];let size=2;
+    for(const entry of entries){const n=JSON.stringify(entry).length+1;if(size+n>SONG_EDIT_STORAGE_LIMIT)continue;kept.unshift(entry);size+=n;}
+    sessionStorage.setItem(SONG_EDIT_STORAGE,JSON.stringify(kept));
+  }catch(_){}
+}
+function expectedSongEdit(t){return t.cursor?t.entries[t.cursor-1]?.after:t.entries[0]?.before;}
+function getSongEditTimeline(song,check=true){
+  if(!song)return null;const t=editTimelines.get(song.id);
+  if(t&&check&&t.entries.length&&expectedSongEdit(t)!==songEditState(song)){editTimelines.delete(song.id);persistSongEdits();return null;}
+  return t||null;
+}
+function recordSongEdit(song,before,label){
+  const after=songEditState(song);if(before.state===after)return;
+  let t=getSongEditTimeline(song,false);
+  if(!t||expectedSongEdit(t)!==before.state)t={entries:[],cursor:0};
+  t.entries=t.entries.slice(0,t.cursor);
+  t.entries.push({before:before.state,after,label});
+  if(t.entries.length>SONG_EDIT_LIMIT)t.entries.shift();
+  t.cursor=t.entries.length;editTimelines.delete(song.id);editTimelines.set(song.id,t);
+  // Limit memory across songs too (per-song limit remains 50).
+  while(editTimelines.size>20)editTimelines.delete(editTimelines.keys().next().value);
+  persistSongEdits();
+}
+function finishSongEdit(song,before,label){
+  try{saveSongs();}catch(_){rollbackSongEdit(song,before);toast('Änderung konnte nicht gespeichert werden.');return false;}
+  recordSongEdit(song,before,label);updateSongEditControls();return true;
+}
+function updateSongEditControls(){
+  const undo=byId('songUndoBtn'),redo=byId('songRedoBtn'),timeline=byId('songUndoTimelineBtn');if(!undo||!redo||!timeline)return;
+  const t=getSongEditTimeline(getSong(currentSongId)),n=t?.cursor||0,m=(t?.entries.length||0)-n,locked=typeof chordTextDraft!=='undefined'&&!!chordTextDraft;
+  undo.disabled=!n||locked;redo.disabled=!m||locked;timeline.disabled=!(n+m)||locked;
+  byId('songUndoCount').textContent='Rückgängig'+(n?' · '+n:'');
+  byId('songRedoCount').textContent='Wiederholen'+(m?' · '+m:'');
+  undo.title=n?t.entries[n-1].label:'Keine Änderung zum Rückgängigmachen';
+  redo.title=m?t.entries[n].label:'Keine Änderung zum Wiederholen';
+}
+function restoreSongEdit(song,target){
+  const t=getSongEditTimeline(song);
+  if(!t||!Number.isInteger(target)||target<0||target>t.entries.length||target===t.cursor)return false;
+  const before=captureSongEdit(song), label=target<t.cursor?'Rückgängig':'Wiederholen',steps=Math.abs(target-t.cursor);
+  try{applySongEditState(song,target===0?t.entries[0].before:t.entries[target-1].after);addHistory(song,label,steps+' Schritt'+(steps===1?'':'e'));saveSongs();}
+  catch(_){rollbackSongEdit(song,before);toast('Bearbeitungsstand konnte nicht gespeichert werden.');return false;}
+  t.cursor=target;persistSongEdits();return true;
+}
+function prepareSongEditNavigation(){
+  if(chordTextDraft){toast('Bitte zuerst die Textbearbeitung übernehmen oder abbrechen.');return false;}
+  return flushText()!==false;
+}
+function jumpSongEdit(target,prepared=false){
+  if(!prepared&&!prepareSongEditNavigation())return;
+  const song=getSong(currentSongId);if(!song)return;
+  const key=song.key;
+  if(!restoreSongEdit(song,target)){updateSongEditControls();return;}
+  if(typeof cancelChordDrag==='function')cancelChordDrag();
+  stopPlayback();closeChordPopup();selectedLineIds.clear();
+  if(key!==song.key)renderSongMeta();
+  if(currentTab==='text')renderTextTab();else if(currentTab==='sections'){renderLineList();updateAssignBar();}else renderChordTab();
+  updateSongEditControls();
+  if(byId('songUndoModal')?.classList.contains('visible'))renderSongEditTimeline();
+}
+function undoSongEdit(){
+  if(!prepareSongEditNavigation())return;
+  const t=getSongEditTimeline(getSong(currentSongId));if(t?.cursor)jumpSongEdit(t.cursor-1,true);else updateSongEditControls();
+}
+function redoSongEdit(){
+  if(!prepareSongEditNavigation())return;
+  const t=getSongEditTimeline(getSong(currentSongId));if(t&&t.cursor<t.entries.length)jumpSongEdit(t.cursor+1,true);else updateSongEditControls();
+}
+function renderSongEditTimeline(){
+  const t=getSongEditTimeline(getSong(currentSongId)),list=byId('songUndoSteps');if(!list)return;
+  if(!t?.entries.length){list.textContent='Kein Bearbeitungsverlauf verfügbar.';return;}
+  const rows=[{label:'Ausgangsstand'},...t.entries].map((e,i)=>'<button type="button" class="song-edit-step" aria-current="'+(i===t.cursor)+'" onclick="jumpSongEdit('+i+')"><span>'+esc(e.label)+'</span><small>'+(i===t.cursor?'Aktuell':i<t.cursor?'Zurück':'Vor')+'</small></button>');
+  list.innerHTML=rows.reverse().join('');
+}
+function openSongEditTimeline(){if(!prepareSongEditNavigation())return;renderSongEditTimeline();byId('songUndoModal').classList.add('visible');}
+function closeSongEditTimeline(){byId('songUndoModal')?.classList.remove('visible');}
+function installSongEditShortcuts(){
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&byId('songUndoModal')?.classList.contains('visible')){closeSongEditTimeline();return;}
+    if(document.body.dataset.view!=='songView'||e.altKey||!(e.ctrlKey||e.metaKey)||e.target?.closest?.('input,textarea,select,[contenteditable=true]')||chordTextDraft)return;
+    if(document.querySelector('.modal-overlay.visible:not(#songUndoModal)'))return;
+    const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;
+    const t=getSongEditTimeline(getSong(currentSongId)),redo=k==='y'||e.shiftKey;
+    if(!t||(redo?t.cursor===t.entries.length:!t.cursor))return;
+    e.preventDefault();if(redo)redoSongEdit();else undoSongEdit();
+  });
+}
+// ===== End song edit undo/redo =====
+
 // ===== Direct chord drag and drop =====
 // Data mutation is independent of gesture handling; no changes before a valid drop.
-let chordDragUndoState=null;
 function dragLocation(row,pos){
   return {secId:row.dataset.dragSection,lineId:row.dataset.dragLine||null,spacerId:row.dataset.dragSpacer||null,pos};
 }
@@ -3195,37 +3318,17 @@ function dragSetItems(slot,items){
   if(slot.line)slot.line.chords=items;
   else{if(!slot.sec._spacerChords)slot.sec._spacerChords={};slot.sec._spacerChords[slot.spacer]=items;}
 }
-function moveDraggedChord(song,chordId,from,to,undo=false){
+function moveDraggedChord(song,chordId,from,to){
   const a=dragSlot(song,from),b=dragSlot(song,to),ch=a?.items.find(c=>c.id===chordId&&c.charIndex===from.pos);
-  if(!ch||!b||(!undo&&to.pos>b.max))return 'invalid';
+  if(!ch||!b||to.pos>b.max)return 'invalid';
   const same=dragSameLine(from,to);
   if(same&&from.pos===to.pos)return 'same';
   if(b.items.some(c=>c.id!==chordId&&c.charIndex===to.pos))return 'occupied';
-  // Snapshot both containers, including the presence of a virtual spacer.
-  const snapshot=slot=>({slot,items:slot.items,map:slot.sec._spacerChords,existed:slot.line?true:Object.prototype.hasOwnProperty.call(slot.sec._spacerChords||{},slot.spacer)});
-  const snapshots=same?[snapshot(a)]:[snapshot(a),snapshot(b)],history=song.history?.slice(),oldHistory=song.history;
-  const moved={...ch,charIndex:to.pos};
+  const before=captureSongEdit(song),moved={...ch,charIndex:to.pos};
   if(same)dragSetItems(a,a.items.map(c=>c.id===chordId?moved:c));
   else{dragSetItems(a,a.items.filter(c=>c.id!==chordId));dragSetItems(b,[...b.items,moved]);}
-  try{addHistory(song,'Akkord',undo?'Verschieben rückgängig':'Position per Drag & Drop geändert');saveSongs();}
-  catch(_){
-    for(const snap of snapshots){const slot=snap.slot;if(slot.line)slot.line.chords=snap.items;else if(!snap.map)delete slot.sec._spacerChords;else if(snap.existed)snap.map[slot.spacer]=snap.items;else delete snap.map[slot.spacer];}
-    if(oldHistory===undefined)delete song.history;else song.history=history;return 'save-error';
-  }
-  if(!undo)chordDragUndoState={songId:song.id,chordId,from:{...from},to:{...to},fromText:a.text,toText:b.text};
-  return 'moved';
-}
-function updateChordDragUndo(){
-  const btn=byId('chordDragUndo');if(!btn)return;
-  const u=chordDragUndoState,song=getSong(currentSongId);
-  btn.hidden=!u||u.songId!==song?.id||!!chordTextMode;
-}
-function undoChordDrag(){
-  const u=chordDragUndoState,song=getSong(currentSongId);if(!u||song?.id!==u.songId||chordTextDraft)return;
-  if(dragSlot(song,u.from)?.text!==u.fromText||dragSlot(song,u.to)?.text!==u.toText){toast('Die Textzeile wurde geändert. Rückgängig nicht mehr möglich.');chordDragUndoState=null;updateChordDragUndo();return;}
-  const result=moveDraggedChord(song,u.chordId,u.to,u.from,true);
-  if(result==='moved'){chordDragUndoState=null;renderChordTab();toast('Akkord zurückverschoben');}
-  else toast(result==='occupied'?'Ursprüngliche Position ist belegt.':result==='save-error'?'Speichern nicht möglich.':'Akkord wurde inzwischen geändert.');
+  addHistory(song,'Akkord','Position per Drag & Drop geändert');
+  return finishSongEdit(song,before,ch.chord+' verschoben')?'moved':'save-error';
 }
 let chordDrag=null,dragClickGuard=0,lastChordTouch=0;
 function dragEnabled(){
@@ -3251,7 +3354,7 @@ function activateChordDrag(d){
 }
 function dragAutoScroll(d){
   if(chordDrag!==d||!d.active)return;
-  const top=(byId('songTabBar')?.getBoundingClientRect().bottom||80)+18,bottom=window.innerHeight-64;
+  const top=(byId('songEditNav')?.getBoundingClientRect().bottom||80)+18,bottom=window.innerHeight-64;
   if(d.moved&&d.y<top+32&&d.y>=top-24){pageScrollBy(0,-Math.min(14,(top+32-d.y)*.3));paintChordDrag(d);}
   else if(d.moved&&d.y>bottom-32&&d.y<=window.innerHeight){pageScrollBy(0,Math.min(14,(d.y-bottom+32)*.3));paintChordDrag(d);}
   d.frame=requestAnimationFrame(()=>dragAutoScroll(d));
@@ -3346,7 +3449,7 @@ function markEditingCell() {
 function revealEditingCell() {
   const cell = markEditingCell();
   if (!cell) return;
-  const top = document.getElementById('songTabBar').offsetHeight + document.getElementById('header').offsetHeight + 24;
+  const top = document.getElementById('songEditNav').offsetHeight + document.getElementById('header').offsetHeight + 24;
   pageScrollBy({ top: cell.getBoundingClientRect().top - top, behavior: 'smooth' });
 }
 
@@ -3383,8 +3486,7 @@ function editSpacerChord(event, secId, spacerId, chordId) {
   event.stopPropagation();
   const song = getSong(currentSongId);
   const sec = song.sections.find(s => s.id === secId);
-  if (!sec._spacerChords) sec._spacerChords = {};
-  const chords = sec._spacerChords[spacerId] || [];
+  const chords = sec._spacerChords?.[spacerId] || [];
   const ch = chords.find(c => c.id === chordId);
   editingChord = { secId, spacerId, chordId, charIndex: ch ? ch.charIndex : 0, isSpacer: true };
   openChordPopup(ch ? ch.chord : '', event.clientX, event.clientY, true);
@@ -3504,6 +3606,7 @@ function saveChord() {
   if (!val) { closeChordPopup(); return; }
 
   const song = getSong(currentSongId);
+  const before=captureSongEdit(song);
   const sec = song.sections.find(s => s.id === editingChord.secId);
 
   if (editingChord.isSpacer) {
@@ -3529,9 +3632,9 @@ function saveChord() {
   }
 
   if(typeof gripAttachToSong==='function') gripAttachToSong(song,val);
-  recordChordUsage(val);
   addHistory(song, 'Akkord', editingChord.chordId ? 'Ge\u00e4ndert: ' + val : 'Hinzugef\u00fcgt: ' + val);
-  saveSongs();
+  if(!finishSongEdit(song,before,(editingChord.chordId?'Akkord geändert: ':'Akkord hinzugefügt: ')+val))return;
+  try{recordChordUsage(val);}catch(_){}
   closeChordPopup();
   renderChordTab();
 }
@@ -3539,6 +3642,7 @@ function saveChord() {
 function deleteChord() {
   if (!editingChord) return;
   const song = getSong(currentSongId);
+  const before=captureSongEdit(song),name=findEditingChordInData()?.chord||'Akkord';
   const sec = song.sections.find(s => s.id === editingChord.secId);
 
   if (editingChord.isSpacer) {
@@ -3550,7 +3654,7 @@ function deleteChord() {
     ln.chords = ln.chords.filter(c => c.id !== editingChord.chordId);
   }
   addHistory(song, 'Akkord', 'Entfernt');
-  saveSongs();
+  if(!finishSongEdit(song,before,name+' gelöscht'))return;
   closeChordPopup();
   renderChordTab();
 }
@@ -3650,12 +3754,12 @@ function applyEditingChordPosition(newPos) {
   const sec=getSong(currentSongId)?.sections.find(s=>s.id===editingChord.secId);
   const list=editingChord.isSpacer?sec?._spacerChords?.[editingChord.spacerId]:sec?.lines.find(l=>l.id===editingChord.lineId)?.chords;
   if(list?.some(c=>c.id!==editingChord.chordId&&c.charIndex===newPos)){toast('An dieser Position liegt bereits ein Akkord.');return;}
+  const song=getSong(currentSongId),before=captureSongEdit(song),oldPos=editingChord.charIndex;
   editingChord.charIndex = newPos;
   const ch = findEditingChordInData();
   if (ch) ch.charIndex = newPos;
-  const song = getSong(currentSongId);
   if (song) addHistory(song, 'Akkord', 'Position geändert');
-  saveSongs();
+  if(!finishSongEdit(song,before,(ch?.chord||'Akkord')+' verschoben')){editingChord.charIndex=oldPos;renderChordTab();updatePositionEditorUI();return;}
   renderChordTab();
   revealEditingCell();
   updatePositionEditorUI();
@@ -5072,7 +5176,7 @@ function resolveConflict(action) {
 // EVENT LISTENERS
 // ===============================================
 document.addEventListener('DOMContentLoaded', () => {
-  installChordDrag();
+  installChordDrag();installSongEditShortcuts();
   const input = document.getElementById('chordInput');
   // Only unlock keyboard when user directly taps the input field
   function unlockInput() { input.removeAttribute('readonly'); input.setAttribute('inputmode', 'text'); }
@@ -5657,6 +5761,7 @@ function transposeSong(steps) {
   const song = getSong(currentSongId);
   if (!song) return;
   if(typeof songHasCustomGrips==='function' && songHasCustomGrips(song)){toast('Dieser Song enthält eigene Griffe. Bitte diese vor dem Transponieren ersetzen.');return;}
+  const before=captureSongEdit(song);
   // Compute new key first to derive accidental preference
   let newKey = song.key || 'C';
   const keyParsed = parseChordRoot(newKey);
@@ -5693,7 +5798,7 @@ function transposeSong(steps) {
   // Update key
   song.key = newKey;
   addHistory(song, 'Transponiert', steps > 0 ? '+' + steps + ' Halbton(e)' : steps + ' Halbton(e)');
-  saveSongs();
+  if(!finishSongEdit(song,before,'Transponiert: '+newKey)){renderSongMeta();return;}
   // Re-render meta (updates dropdown) and chord tab
   renderSongMeta();
   if (currentTab === 'chords') renderChordTab();
@@ -6396,7 +6501,7 @@ function collectPlaybackChords() {
   song.sections.forEach(sec => {
     // Pre-spacer
     if (sec._spacerChords && sec._spacerChords['__pre0']) {
-      sec._spacerChords['__pre0'].sort((a,b) => a.charIndex - b.charIndex)
+      [...sec._spacerChords['__pre0']].sort((a,b) => a.charIndex - b.charIndex)
         .forEach(ch => chords.push({ chord: ch.chord, secId: sec.id, lineId: 'spacer_' + sec.id + '__pre0', chordId: ch.id }));
     }
     sec.lines.forEach((ln, i) => {
@@ -6406,7 +6511,7 @@ function collectPlaybackChords() {
       // Post-spacer
       const spId = '__post' + i;
       if (sec._spacerChords && sec._spacerChords[spId]) {
-        sec._spacerChords[spId].sort((a,b) => a.charIndex - b.charIndex)
+        [...sec._spacerChords[spId]].sort((a,b) => a.charIndex - b.charIndex)
           .forEach(ch => chords.push({ chord: ch.chord, secId: sec.id, lineId: 'spacer_' + sec.id + spId, chordId: ch.id }));
       }
     });

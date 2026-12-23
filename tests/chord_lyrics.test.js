@@ -11,7 +11,7 @@ const ctx={uid:()=>String(++id),byId:field,getSong:id=>id==='song'?song:null,cur
   rememberSong(){},setView(){},setHeader(){},setActiveNav(){},renderSongMeta(){},esc:s=>s,ic:()=>'',switchTab:t=>calls.push(t),flushText(){},
   stopPlayback(){},renderChordTab(){},addHistory(s,k,d){s.history.push({k,d});},saveSongs(){calls.push('save');},toast(){},closeChordPopup(){}};
 vm.createContext(ctx);
-vm.runInContext(slice('// ===== Direct lyric editing in chord view =====','// ===============================================\n// CHORD TAB: Spacer lines + Dots')+slice('function showSong(id) {','function navigateBack()'),ctx);
+vm.runInContext(slice('// ===== Song edit undo/redo =====','// ===== End song edit undo/redo =====')+slice('// ===== Direct lyric editing in chord view =====','// ===============================================\n// CHORD TAB: Spacer lines + Dots')+slice('function showSong(id) {','function navigateBack()'),ctx);
 ctx.showSong('song');assert.equal(calls.at(-1),'chords');
 const chord=(id,charIndex)=>({id,chord:'Am',charIndex});
 const line={id:'l',text:'Hello world',chords:[chord('c1',0),chord('c2',6)]};
