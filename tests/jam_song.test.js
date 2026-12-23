@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+let id=0,opened=null,fail=false;
+const fields=new Map(),calls=[];
+const field=n=>{if(!fields.has(n))fields.set(n,{innerHTML:'',textContent:'',disabled:false,focus(){},select(){}});return fields.get(n);};
+const ctx={uid:()=>String(++id),byId:field,document:{getElementById:field},songs:[],ALL_KEYS:['C','G','Am'],jamHistoryList:[],jamHistoryKeys:[],jamActiveKeys:['C','G'],jamCurrentChord:null,
+  getKeyChords:k=>[{name:k}],chordBg:()=>'',esc:s=>s,stopJamAudio(){},applyJamTransitions(){},playJamAudio(){},flashOverlayBadge(){},
+  addHistory(s,c,d){s.history.push({c,d});},saveSongs(){if(fail)throw Error('quota');calls.push('save');},showSong:id=>opened=id,toast:s=>calls.push(s)};
+vm.createContext(ctx);
+vm.runInContext(slice('function renderJamHistory() {','function findDegreeIdx(')+slice('function playJamChordByName(','function playJamAudio('),ctx);
+ctx.renderJamHistory();assert.equal(field('jamCreateSongBtn').disabled,true);
+const sequence=['G','Em','F','F','Am','Dm','G','Em','C','Dm','F','C','G','Am','G'];
+for(const name of sequence)ctx.playJamChordByName(name,'G',0);
+assert.deepEqual(ctx.jamHistoryList,sequence);
+assert.equal(field('jamSequenceCount').textContent,'15 Akkorde');
+assert.equal(field('jamCreateSongBtn').disabled,false);
+ctx.jamUndo();assert.deepEqual(ctx.jamHistoryList,sequence.slice(0,-1));
+ctx.playJamChordByName('G','G',0);
+ctx.createSongFromJam();
+const song=ctx.songs[0],lines=song.sections[0].lines;
+assert.equal(song.key,'G');assert.equal(opened,song.id);
+assert.deepEqual(JSON.parse(JSON.stringify(lines.flatMap(l=>l.chords.map(c=>c.chord)))),sequence);
+assert.equal(lines.length,4);assert.ok(lines.every(l=>l.text===''));
+assert.equal(new Set(lines.flatMap(l=>l.chords.map(c=>c.id))).size,15);
+assert.deepEqual(ctx.jamHistoryList,sequence,'saving preserves current jam');
+fail=true;ctx.createSongFromJam();assert.equal(ctx.songs.length,1);assert.deepEqual(ctx.jamHistoryList,sequence);
+ctx.jamReset();assert.equal(ctx.jamHistoryList.length,0);assert.equal(ctx.jamHistoryKeys.length,0);assert.equal(field('jamCreateSongBtn').disabled,true);
+assert.match(html,/id="jamCreateSongBtn"[^>]+onclick="createSongFromJam\(\)"/);
+assert.doesNotMatch(html,/jamHistoryList.length > 12/);
+console.log('Jam song: complete sequence, repeats, undo, reset, grouping, ordinary song storage, save failure.');

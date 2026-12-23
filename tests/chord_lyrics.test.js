@@ -51,4 +51,7 @@ assert.deepEqual(json(song.sections[0].lines.map(l=>l.text)),['first','second'])
 assert.match(html,/id="chordTextModeBtn"[^>]+onclick="toggleChordTextMode\(\)"/);
 assert.match(html,/if\(chordTextMode\)\{event.stopPropagation\(\);beginChordTextEdit/);
 assert.match(html,/commitChordTextEdit\(false\)\)return false/);
+section={id:'j',lines:[{id:'jam',text:'',chords:[chord('j1',0),chord('j2',7),chord('j3',14)]}]};
+ctx.replaceChordLyricLine(section,0,'A first line of original text');
+assert.deepEqual(json(section.lines[0].chords.map(c=>c.charIndex)),[0,7,14]);
 console.log('Chord lyrics: default tab, position mapping, multiline split, spacer stability, save/cancel, empty song.');

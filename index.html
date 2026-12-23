@@ -512,6 +512,10 @@ body.chord-open { padding-bottom: 72dvh; }
 .jam-history-badge { padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 700; flex: none; opacity: .75; }
 .jam-history-badge:last-child { opacity: 1; }
 .jam-history-empty { font-size: 14px; color: var(--ink-2); }
+.jam-create-song-row {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;}
+.jam-create-song-row .btn {min-height:40px;padding:8px 14px;}
+.jam-create-song-row small {color:var(--ink-2);font-size:12px;}
+.jam-create-song-row button:disabled {opacity:.45;}
 .jam-key-block { margin-bottom: 16px; }
 .jam-key-block-label { font-size: 14px; color: var(--ink-2); font-weight: 600; margin-bottom: 6px; }
 .jam-chord-grid, .jam-borrow-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
@@ -1086,6 +1090,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="icon-btn" onclick="jamReset()" aria-label="Verlauf leeren"><svg class="i"><use href="#i-trash"/></svg></button>
     <div class="jam-history-scroll" id="jamHistoryScroll"></div>
   </div>
+  <div class="jam-create-song-row"><small id="jamSequenceCount" aria-live="polite">0 Akkorde</small><button class="btn primary" id="jamCreateSongBtn" onclick="createSongFromJam()" disabled><svg class="i"><use href="#i-songs"/></svg>Song erstellen</button></div>
   <div id="jamChordBlocks"></div>
   <div class="jam-legend" id="jamLegend">
     <span><i class="jam-legend-dot" style="background:#22c55e"></i>starker &Uuml;bergang</span>
@@ -1294,7 +1299,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v50 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v51 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2927,7 +2932,7 @@ function chordEditPositionMap(oldText,newText) {
 }
 function replaceChordLyricLine(sec,index,raw,makeId=uid) {
   const old=sec.lines[index],text=String(raw).replace(/\r\n?/g,'\n');
-  const chunks=text.split('\n'),map=chordEditPositionMap(old.text||'',text);
+  const chunks=text.split('\n'),map=(old.text||'').trim()?chordEditPositionMap(old.text||'',text):p=>p;
   const updated=chunks.map((part,i)=>({ ...(i===0?old:{id:makeId()}),text:part,chords:[] }));
   const starts=[];let offset=0;
   for(const part of chunks){starts.push(offset);offset+=part.length+1;}
@@ -3115,7 +3120,7 @@ function renderChordLineWithDots(secId, ln) {
     return chordTextMode?'<div class="chord-line-block" data-line="'+ln.id+'"><button class="chord-empty-edit" onclick="beginChordTextEdit(\''+secId+'\',\''+ln.id+'\')">Leere Zeile bearbeiten</button></div>':'<div class="chord-line-spacer"></div>';
   }
   const lastChord = Math.max(-1, ...ln.chords.map(c => c.charIndex));
-  const len = Math.max(text.length, ...ln.chords.map(c => c.charIndex + c.chord.length + 4), 1);
+  const len = Math.max(text.length, ...ln.chords.map(c => c.charIndex + c.chord.length + 4), !text.trim()&&ln.chords.length?SPACER_COLS:1);
   const rows = chordRows(text, len).filter(([a]) => !a || a < text.length || a <= lastChord);
   return '<div class="chord-line-block" data-line="'+ln.id+'">' + rows.map(([a, b]) => renderDotRow(secId, ln, a, b) +
     '<div class="text-display-row" onclick="tapChordText(event,\''+secId+'\',\''+ln.id+'\','+a+','+b+')">' + (esc(text.slice(a, b)) || '&nbsp;') + '</div>').join('') + '</div>';
@@ -3396,7 +3401,9 @@ function getEditingLineText() {
 function getEditingMaxPos() {
   if (!editingChord) return 0;
   if (editingChord.isSpacer) return SPACER_COLS - 1;
-  return Math.max(0, getEditingLineText().length);
+  const line=getSong(currentSongId)?.sections.find(s=>s.id===editingChord.secId)?.lines.find(l=>l.id===editingChord.lineId);
+  const text=getEditingLineText(),last=Math.max(-1,...(line?.chords||[]).map(c=>c.charIndex));
+  return Math.max(text.length,last,!text.trim()?SPACER_COLS-1:0);
 }
 
 function findEditingChordInData() {
@@ -3462,6 +3469,9 @@ function jumpChordTo(where) {
 }
 
 function applyEditingChordPosition(newPos) {
+  const sec=getSong(currentSongId)?.sections.find(s=>s.id===editingChord.secId);
+  const list=editingChord.isSpacer?sec?._spacerChords?.[editingChord.spacerId]:sec?.lines.find(l=>l.id===editingChord.lineId)?.chords;
+  if(list?.some(c=>c.id!==editingChord.chordId&&c.charIndex===newPos)){toast('An dieser Position liegt bereits ein Akkord.');return;}
   editingChord.charIndex = newPos;
   const ch = findEditingChordInData();
   if (ch) ch.charIndex = newPos;
@@ -6698,7 +6708,8 @@ const TRANSITIONS = {
 let jamActiveKeys = ['C']; // up to 4
 let jamDurMode = localStorage.getItem(JAM_DUR_MODE_KEY) || 'sustain';
 let jamDurValue = parseFloat(localStorage.getItem(JAM_DUR_KEY)) || 1;
-let jamHistoryList = []; // last 12 played chords
+let jamHistoryList = []; // complete current sequence, including repeats
+let jamHistoryKeys = [];
 let jamCurrentChord = null; // { name, keyIdx, key } of last played chord
 let jamSongId = null;
 let jamSongLines = [];
@@ -6912,6 +6923,8 @@ function bestOf(a, b) {
 // --- History ---
 function renderJamHistory() {
   const el = document.getElementById('jamHistoryScroll');
+  byId('jamCreateSongBtn').disabled=!jamHistoryList.length;
+  byId('jamSequenceCount').textContent=jamHistoryList.length+(jamHistoryList.length===1?' Akkord':' Akkorde');
   if (!jamHistoryList.length) {
     el.innerHTML = '<span class="jam-history-empty">Spiele einen Akkord</span>';
     return;
@@ -6922,13 +6935,42 @@ function renderJamHistory() {
   el.scrollTop = el.scrollHeight;
 }
 
+function buildJamSongSections(sequence, makeId=uid) {
+  const lines=[];
+  for(let i=0;i<sequence.length;i+=4){
+    let pos=0;
+    const chords=sequence.slice(i,i+4).map(name=>{
+      const chord={id:makeId(),chord:name,charIndex:pos};
+      pos+=Math.max(7,name.length+2);return chord;
+    });
+    lines.push({id:makeId(),text:'',chords});
+  }
+  return [{id:makeId(),type:'Verse',label:'Jam',lines}];
+}
+function createSongFromJam() {
+  if(!jamHistoryList.length)return;
+  const sequence=jamHistoryList.slice(),key=jamHistoryKeys[0]||jamActiveKeys[0]||'C';
+  const date=new Date();
+  const song={id:uid(),title:'Jam · '+date.toLocaleDateString('de-DE'),key:ALL_KEYS.includes(key)?key:'C',bpm:null,
+    createdAt:date.toISOString(),notes:'',history:[],sections:buildJamSongSections(sequence)};
+  // Preserve custom definitions if the progression includes a saved grip.
+  for(const name of new Set(sequence))if(typeof gripAttachToSong==='function')gripAttachToSong(song,name);
+  addHistory(song,'Erstellt','Aus Jam Board · '+sequence.length+' Akkorde');
+  songs.unshift(song);
+  try{saveSongs();}catch(_){songs.shift();toast('Song konnte nicht gespeichert werden. Die Akkordfolge bleibt erhalten.');return;}
+  showSong(song.id);
+  toast('Song erstellt · '+sequence.length+' Akkorde');
+  const title=byId('songTitleInput');title.focus();title.select();
+}
+
 function jamUndo() {
   if (!jamHistoryList.length) return;
-  jamHistoryList.pop();
+  jamHistoryList.pop();jamHistoryKeys.pop();
   stopJamAudio();
   if (jamHistoryList.length) {
     const prev = jamHistoryList[jamHistoryList.length - 1];
-    jamCurrentChord = { name: prev, key: jamActiveKeys[0], degreeIdx: findDegreeIdx(prev) };
+    const key=jamHistoryKeys.at(-1)||jamActiveKeys[0];
+    jamCurrentChord = { name: prev, key, degreeIdx: getKeyChords(key).findIndex(c=>c.name===prev) };
     playJamAudio(prev);
   } else {
     jamCurrentChord = null;
@@ -6938,7 +6980,7 @@ function jamUndo() {
 }
 
 function jamReset() {
-  jamHistoryList = [];
+  jamHistoryList = [];jamHistoryKeys=[];
   jamCurrentChord = null;
   stopJamAudio();
   renderJamHistory();
@@ -6984,8 +7026,7 @@ function setJamDurValue(val) {
 function playJamChordByName(name, key, degreeIdx) {
   stopJamAudio();
   jamCurrentChord = { name, key, degreeIdx };
-  jamHistoryList.push(name);
-  if (jamHistoryList.length > 12) jamHistoryList.shift();
+  jamHistoryList.push(name);jamHistoryKeys.push(key);
   renderJamHistory();
   applyJamTransitions();
   playJamAudio(name);
