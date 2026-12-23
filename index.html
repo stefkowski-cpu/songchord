@@ -576,6 +576,11 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .color-row:first-child { padding-top: 0; }
 .color-preview { display: flex; gap: 6px; margin-bottom: 8px; }
 .color-preview-badge { padding: 3px 9px; border-radius: 7px; font-size: 14px; font-weight: 700; }
+/* Only chord color surfaces, never functional status or transition indicators. */
+body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-mono-bg)!important;color:var(--chord-mono-ink)!important; }
+.chord-mono-settings {padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line);}
+.chord-mono-settings small {display:block;color:var(--ink-2);font-size:13px;margin:0 0 4px 0;}
+
 .color-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .color-swatch { height: 44px; display: flex; align-items: center; justify-content: center; }
 .color-swatch i { width: 32px; height: 32px; border-radius: 50%; background: var(--c); display: block; }
@@ -1327,12 +1332,13 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">Akkord-Farben</h2>
   <div class="prefs-card">
+    <div class="chord-mono-settings"><label class="switch"><input type="checkbox" role="switch" id="chordGrayscaleToggle" onchange="setChordGrayscale(this.checked)">Akkorde in Grautönen</label><small>Die eingestellten Farben bleiben erhalten.</small></div>
     <div id="colorRowsContainer"></div>
     <button class="btn quiet prefs-reset-btn" onclick="resetChordColors()">Standardfarben wiederherstellen</button>
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v54 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v55 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1762,7 +1768,41 @@ function chordInk(hex) {
     .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 3.6 ? '#fff' : '#12131f';
 }
-function colorStyle(hex) { return 'background:' + hex + ';color:' + chordInk(hex); }
+// Preserve perceived luminance while removing hue; choose a high-contrast ink.
+function chordGrayColor(hex) {
+  const valid=/^#[0-9a-f]{6}$/i.test(hex)?hex:'#565a78';
+  const [r,g,b]=[1,3,5].map(i=>parseInt(valid.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4));
+  const l=0.2126*r+0.7152*g+0.0722*b;
+  const v=Math.round(255*(l<=0.0031308?12.92*l:1.055*Math.pow(l,1/2.4)-0.055));
+  const channel=v.toString(16).padStart(2,'0');
+  // Use the rounded sRGB gray for the contrast decision.
+  const srgb=v/255, grayL=srgb<=0.04045?srgb/12.92:Math.pow((srgb+0.055)/1.055,2.4);
+  return {bg:'#'+channel.repeat(3),ink:grayL>=Math.sqrt(0.0525)-0.05?'#000':'#fff'};
+}
+function colorStyle(hex,preview=false) {
+  const valid=/^#[0-9a-f]{6}$/i.test(hex)?hex:'#565a78';
+  const base='background:'+valid+';color:'+chordInk(valid);
+  if(preview)return base; // settings previews show the actual saved colors
+  const gray=chordGrayColor(valid);
+  return base+';--chord-mono-bg:'+gray.bg+';--chord-mono-ink:'+gray.ink;
+}
+const CHORD_GRAYSCALE_KEY='songchord_chord_grayscale_v1';
+let chordGrayscale=false;
+function applyChordGrayscale(){
+  document.body.classList.toggle('chord-grayscale',chordGrayscale);
+  const toggle=document.getElementById('chordGrayscaleToggle');
+  if(toggle)toggle.checked=chordGrayscale;
+}
+function setChordGrayscale(on){
+  chordGrayscale=!!on;
+  try{localStorage.setItem(CHORD_GRAYSCALE_KEY,chordGrayscale?'1':'0');}catch(_){}
+  applyChordGrayscale();
+}
+function initChordGrayscale(){
+  try{chordGrayscale=localStorage.getItem(CHORD_GRAYSCALE_KEY)==='1';}catch(_){}
+  applyChordGrayscale();
+}
+
 function chordBg(chord) { return colorStyle(getChordColor(chord)); }
 function darkenColor(hex, amount) {
   let r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
@@ -1772,6 +1812,7 @@ function darkenColor(hex, amount) {
 
 // ===== PREFERENCES =====
 function openPrefsSheet() {
+  applyChordGrayscale();
   renderColorRows();
   setView('prefsSheet');
   setHeader('Einstellungen', true);
@@ -1791,9 +1832,9 @@ function renderColorRows() {
     const mColor = darkenColor(base, 30);
     const sColor = darkenColor(base, 15);
     return '<div class="color-row"><div class="color-preview">' +
-      '<span class="color-preview-badge" style="'+colorStyle(base)+'">'+root+'</span>' +
-      '<span class="color-preview-badge" style="'+colorStyle(mColor)+'">'+root+'m</span>' +
-      '<span class="color-preview-badge" style="'+colorStyle(sColor)+'">'+root+'7</span>' +
+      '<span class="color-preview-badge" style="'+colorStyle(base,true)+'">'+root+'</span>' +
+      '<span class="color-preview-badge" style="'+colorStyle(mColor,true)+'">'+root+'m</span>' +
+      '<span class="color-preview-badge" style="'+colorStyle(sColor,true)+'">'+root+'7</span>' +
       '</div><div class="color-swatches">'+swatches+'</div></div>';
   }).join('');
 }
@@ -7545,6 +7586,7 @@ loadSongs();
 loadFolders();
 loadChordHistory();
 initDarkMode();
+initChordGrayscale();
 if (getSong(localStorage.getItem(LAST_SONG_KEY))) currentSongId = localStorage.getItem(LAST_SONG_KEY);
 syncInstrumentSelects();
 renderJamSongCta('Song einblenden');
