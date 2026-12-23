@@ -1,0 +1,157 @@
+{
+  "source": "https://github.com/nbrosowsky/tonejs-instruments",
+  "commit": "622c2f1c32c8cfce4158ddc3eb26e518ddef37e5",
+  "license": "CC BY 3.0",
+  "files": [
+    {
+      "path": "audio/piano/C2.mp3",
+      "gitBlob": "4cfa54ff423dd4f5735445544b58e536ffe94e97",
+      "bytes": 429468
+    },
+    {
+      "path": "audio/piano/Fs2.mp3",
+      "gitBlob": "7407e2ac87db924a0f50deafb4d502b4a25ae220",
+      "bytes": 309902
+    },
+    {
+      "path": "audio/piano/C3.mp3",
+      "gitBlob": "72ba9db7adf6c01eb40ecefd233db3637ca47c44",
+      "bytes": 262326
+    },
+    {
+      "path": "audio/piano/Fs3.mp3",
+      "gitBlob": "6b1cdbc4922d9c0a666982c0abfcaebda61b53ca",
+      "bytes": 233530
+    },
+    {
+      "path": "audio/piano/C4.mp3",
+      "gitBlob": "9bb45377ea63ceb4409ec52ebd7d46f8342aafc0",
+      "bytes": 239164
+    },
+    {
+      "path": "audio/piano/Fs4.mp3",
+      "gitBlob": "f9e80e6f1d5a8fc18ce0e860700edbeef5bfcac1",
+      "bytes": 161540
+    },
+    {
+      "path": "audio/piano/C5.mp3",
+      "gitBlob": "254362b99a78ec90364b1ac275bea11ebefdb4f8",
+      "bytes": 177190
+    },
+    {
+      "path": "audio/piano/Fs5.mp3",
+      "gitBlob": "8563296f89cec5a6971ef42b21a797b69189661a",
+      "bytes": 169052
+    },
+    {
+      "path": "audio/piano/C6.mp3",
+      "gitBlob": "376f30f65f66c8b9960cf5e5644f08e8887aaac8",
+      "bytes": 100192
+    },
+    {
+      "path": "audio/guitar-acoustic/E2.mp3",
+      "gitBlob": "1c127045e63a896f3457dfe6618331fce56d9c87",
+      "bytes": 260448
+    },
+    {
+      "path": "audio/guitar-acoustic/A2.mp3",
+      "gitBlob": "301acd84ae89613c931a0f28c21729f180a244e2",
+      "bytes": 276724
+    },
+    {
+      "path": "audio/guitar-acoustic/D3.mp3",
+      "gitBlob": "4fc4c7f233747843f3b4d514ba6046918ce17219",
+      "bytes": 308024
+    },
+    {
+      "path": "audio/guitar-acoustic/G3.mp3",
+      "gitBlob": "3155b2b98440cf39479656e514494e406e9c7c96",
+      "bytes": 137752
+    },
+    {
+      "path": "audio/guitar-acoustic/C4.mp3",
+      "gitBlob": "9649e0e9fd72608342c95e22a71609a96ad4dbf8",
+      "bytes": 83916
+    },
+    {
+      "path": "audio/guitar-acoustic/F4.mp3",
+      "gitBlob": "5cf6f4e7b518845bb3a4bc6e1f9cd59c5cab2fa5",
+      "bytes": 113964
+    },
+    {
+      "path": "audio/guitar-acoustic/B4.mp3",
+      "gitBlob": "9be9e04c3c8aedfe6ca1cfbaaecfdf8e20a4e679",
+      "bytes": 95810
+    },
+    {
+      "path": "audio/guitar-acoustic/D5.mp3",
+      "gitBlob": "0d0b357235b43bf01f926e49b403a9421af0d461",
+      "bytes": 78282
+    },
+    {
+      "path": "audio/guitar-electric/E2.mp3",
+      "gitBlob": "ba3babd8199bb75e124c7591261cc8915c343260",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/guitar-electric/A2.mp3",
+      "gitBlob": "94b709f2deb2357dea3079befdbc02d714ff082a",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/guitar-electric/C3.mp3",
+      "gitBlob": "c392ca25ed3effa906afb28b05043487854aca54",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/guitar-electric/Fs3.mp3",
+      "gitBlob": "a407873a5fba4980aa275c7dce16cd708cb0487e",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/guitar-electric/C4.mp3",
+      "gitBlob": "5414233fc028be1d31b620cc2da5e2a9ba78f579",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/guitar-electric/Fs4.mp3",
+      "gitBlob": "930384ded8dcadcd92b951daec01b16151598660",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/guitar-electric/C5.mp3",
+      "gitBlob": "3813ab5c9ddbf60b67abdda62a6f2b58401022c2",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/guitar-electric/A5.mp3",
+      "gitBlob": "d93829c54ae226e7df3749e9f7d28c27337285a7",
+      "bytes": 102696
+    },
+    {
+      "path": "audio/xylophone/G4.mp3",
+      "gitBlob": "a62330170a270e40bb520acd9ad6aed80a7c80e1",
+      "bytes": 88298
+    },
+    {
+      "path": "audio/xylophone/C5.mp3",
+      "gitBlob": "82b721cdbe238dcca792bb6d45813862e1a195c0",
+      "bytes": 82664
+    },
+    {
+      "path": "audio/xylophone/G5.mp3",
+      "gitBlob": "89060fad8029f5b12e173ace94993c1140662eb3",
+      "bytes": 62006
+    },
+    {
+      "path": "audio/xylophone/C6.mp3",
+      "gitBlob": "b8cf585bb5749942cf784d299106d3e91342a103",
+      "bytes": 46982
+    },
+    {
+      "path": "audio/xylophone/G6.mp3",
+      "gitBlob": "c5b78f7bcdde48a6c63d1fe81a7f239dc0f42db4",
+      "bytes": 40096
+    }
+  ]
+}

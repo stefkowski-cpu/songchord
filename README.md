@@ -125,3 +125,21 @@ Die PWA verwendet wieder dieselbe HTML-Struktur, denselben Dokument-Scroll und d
 
 ### v46 – eingebettete Akkorde beim Import
 Explizite Akkordangaben in runden oder eckigen Klammern werden vor der Importprüfung als Akkordzeile über dem bereinigten Liedtext dargestellt. Eine vorhandene Akkordzeile wird mit den Angaben zusammengeführt: identische Folgen werden als Duplikate erkannt, sonst werden übereinstimmende Akkordvorkommen positionsbezogen abgeglichen. Nicht als Akkorde erkannte Klammern, echte Wiederholungen und Abschnittsmarkierungen bleiben erhalten. Die Bereinigung erfolgt lokal im Importparser, ohne zusätzliche KI-Abfrage, Backend- oder NAS-Konfigurationsänderung. Bereits gespeicherte Songs werden nicht verändert.
+
+### v47 – Studio-Audio
+
+Eine gemeinsame Web-Audio-Engine für Jam Board, Abspielmodus und Akkordvorschau
+ersetzt den extern geladenen Soundfont-Player. 30 tatsächliche MP3-Instrumententöne
+(4,58 MB insgesamt) sind aus einer gepinnten CC-BY-3.0-Sammlung übernommen und
+werden erst beim Öffnen einer Audioansicht oder beim Instrumentenwechsel geladen.
+Piano, Akustikgitarre, raue E-Gitarre (Amp-/Cabinet-Processing) und Xylophon sind
+samplebasiert; E-Piano und Ambient-Synth sind warme modellierte Klänge. Die
+Gitarren nutzen passende vorhandene Griffbilder und leicht versetzte Anschläge,
+Slash-Akkorde einen eigenen Basston. Gemeinsam genutzte Pegelkontrolle,
+Kompressor, kurzer Raumhall und Stop-/Lade-Abbruchlogik für jeden Wiedergabekanal.
+Wenn Aufnahmen fehlen, wird ein Ersatzklang ausdrücklich angekündigt.
+Bei iPhone-PWAs ohne Service Worker gilt weiterhin der normale Browsercache;
+vollständig offline ist das Laden neuer Samples nicht garantiert. Keine
+Änderungen an NAS-Server, Songs, Authentisierung, Import oder PWA-Navigation.
+Audio-Quellen: `audio/ATTRIBUTION.md`. Ein akustischer Vergleich auf einem echten
+iPhone bleibt erforderlich.

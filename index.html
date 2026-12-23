@@ -16,7 +16,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script defer src="https://unpkg.com/soundfont-player/dist/soundfont-player.min.js"></script>
 <style>
 /* ===== TOKENS ===== */
 :root {
@@ -1228,8 +1227,9 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v46 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v47 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
+    <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
 </main>
@@ -2052,13 +2052,13 @@ if (window.visualViewport) {
 }
 
 // --- Instrument: eine Einstellung fuer alle Ansichten ---
-const INSTRUMENTS = { synth: 'Synth', piano: 'Piano', guitar: 'Gitarre', eguitar: 'E-Gitarre', xylophone: 'Xylophon' };
+const INSTRUMENTS = { piano:'Konzertflügel', guitar:'Akustikgitarre', eguitar:'E-Gitarre · rau', epiano:'E-Piano', synth:'Ambient-Synth', xylophone:'Xylophon' };
 const instrumentOptions = () => Object.keys(INSTRUMENTS).map(k => '<option value="' + k + '">' + INSTRUMENTS[k] + '</option>').join('');
 function syncInstrumentSelects() {
-  const v = INSTRUMENTS[localStorage.getItem('chordsheet_instrument')] ? localStorage.getItem('chordsheet_instrument') : 'synth';
+  const v = INSTRUMENTS[localStorage.getItem('chordsheet_instrument')] ? localStorage.getItem('chordsheet_instrument') : 'piano';
   document.querySelectorAll('.instrument-select').forEach(s => { if (!s.options.length) s.innerHTML = instrumentOptions(); s.value = v; });
 }
-function setInstrument(v) { localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); }
+function setInstrument(v) { if (!INSTRUMENTS[v]) return; localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); }
 
 // ===== Dark Mode =====
 function setTheme(mode) {
@@ -2989,6 +2989,7 @@ function editSpacerChord(event, secId, spacerId, chordId) {
 }
 
 function openChordPopup(value, x, y, showDelete) {
+  preloadStudioInstrument(selectedStudioInstrument());
   const popup = document.getElementById('chordPopup');
   const input = document.getElementById('chordInput');
   input.value = value;
@@ -3152,6 +3153,7 @@ function deleteChord() {
 }
 
 function closeChordPopup() {
+  stopStudioChannel('preview');
   editingChord = null;
   document.getElementById('chordPopup').classList.remove('visible');
   document.body.classList.remove('chord-open');
@@ -5290,10 +5292,11 @@ let playbackTimer = null;
 let playbackChords = [];
 let playbackIndex = 0;
 let isPlaying = false;
+let songPlaybackEpoch = 0;
 
 function getAudioCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!audioCtx || audioCtx.state === 'closed') audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') audioCtx.resume().catch(()=>{});
   return audioCtx;
 }
 
@@ -5318,7 +5321,7 @@ function getNoteFreq(noteName, octave) {
 
 // Get chord tones as semitone intervals from root
 function getChordIntervals(modifier) {
-  const m = (modifier || '').toLowerCase().replace(/\/[a-h][#b]?$/, ''); // Basston (Am/E) aendert den Akkordtyp nicht
+  const m = (modifier || '').toLowerCase().replace(/\/[a-h][#b]?$/, '').replace(/\(([#b\d]+)\)/g,'$1'); // Basston (Am/E) aendert den Akkordtyp nicht
   // Power chord
   if (m === '5') return [0, 7];
   // Minor variants
@@ -5342,6 +5345,9 @@ function getChordIntervals(modifier) {
   if (m === 'maj9') return [0, 4, 7, 11, 14];
   if (m === 'maj7') return [0, 4, 7, 11];
   if (m === '7#9') return [0, 4, 7, 10, 15];
+  if (m === '7b9') return [0, 4, 7, 10, 13];
+  if (m === '7#11') return [0, 4, 7, 10, 18];
+  if (m === 'm11') return [0, 3, 7, 10, 14, 17];
   if (m === '7b5') return [0, 4, 6, 10];
   if (m === '7#5') return [0, 4, 8, 10];
   if (m === '7') return [0, 4, 7, 10];
@@ -5388,279 +5394,248 @@ function getChordNoteNames(chordName) {
   });
 }
 
-// ===== Soundfont integration =====
-const SOUNDFONT_MAP = {
-  synth: 'acoustic_grand_piano',
-  piano: 'acoustic_grand_piano',
-  guitar: 'acoustic_guitar_steel',
-  eguitar: 'electric_guitar_clean',
-  xylophone: 'xylophone'
+// ===== Studio audio: local samples, cancellable voices and a shared mixer =====
+// Audio files are independent of the app shell and only fetched when needed.
+const STUDIO_BANKS = {
+  piano: { folder:'piano', notes:['C2','Fs2','C3','Fs3','C4','Fs4','C5','Fs5','C6'] },
+  guitar: { folder:'guitar-acoustic', notes:['E2','A2','D3','G3','C4','F4','B4','D5'] },
+  eguitar: { folder:'guitar-electric', notes:['E2','A2','C3','Fs3','C4','Fs4','C5','A5'] },
+  xylophone: { folder:'xylophone', notes:['G4','C5','G5','C6','G6'] }
 };
-const sfCache = {};
-let sfPreloadStarted = false;
-let cpSustainHandles = [];
-let jamSustainHandles = [];
-let lastCpPlaybackMode = null; // 'sf' | 'synth'
-let lastJamPlaybackMode = null;
+const studioBuffers = new Map();
+const studioReady = new Set();
+const studioChannels = new Map();
+const studioPending = new Map();
+let studioContext = null, studioMixer = null;
+const studioMidi = n => {
+  const match = /^([A-G])([s#b]?)(\d)$/.exec(n);
+  return match ? 12*(Number(match[3])+1)+noteToSemitone(match[1]+match[2].replace('s','#')) : NaN;
+};
+const studioFrequency = midi => 440 * Math.pow(2,(midi-69)/12);
+const studioIsGuitar = instrument => instrument === 'guitar' || instrument === 'eguitar';
 
-function sfAvailable() { return typeof Soundfont !== 'undefined'; }
-
-function getSoundfont(instrumentKey) {
-  const name = SOUNDFONT_MAP[instrumentKey] || SOUNDFONT_MAP.synth;
-  if (sfCache[name] && sfCache[name].__ready) return Promise.resolve(sfCache[name]);
-  if (sfCache[name] && sfCache[name].__pending) return sfCache[name].__pending;
-  const ctx = getAudioCtx();
-  const slot = sfCache[name] = {};
-  const p = Soundfont.instrument(ctx, name).then(inst => {
-    sfCache[name] = inst;
-    inst.__ready = true;
-    return inst;
-  }).catch(err => {
-    delete sfCache[name];
-    throw err;
-  });
-  slot.__pending = p;
-  return p;
-}
-
-function preloadSoundfonts() {
-  if (sfPreloadStarted || !sfAvailable()) return;
-  sfPreloadStarted = true;
-  Object.keys(SOUNDFONT_MAP).forEach(k => {
-    getSoundfont(k).catch(() => {});
-  });
-}
-
-function installSfPreloadTrigger() {
-  const handler = () => { preloadSoundfonts(); };
-  window.addEventListener('pointerdown', handler, { once: true });
-  window.addEventListener('keydown', handler, { once: true });
-  window.addEventListener('touchstart', handler, { once: true, passive: true });
-}
-
-function showSfLoading() {
-  let el = document.getElementById('sfLoadingIndicator');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'sfLoadingIndicator';
-    el.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 60px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:9999;pointer-events:none;white-space:nowrap;';
-    document.body.appendChild(el);
+// Use the guitar's existing six-string diagrams when they actually cover the
+// requested chord. Piano voicings have a lower bass instead of clustered C4 notes.
+function studioVoicing(chord, instrument) {
+  const parsed = parseChordRoot(chord);
+  if (!parsed) return [];
+  const root = noteToSemitone(parsed.root);
+  if (root === undefined) return [];
+  const slash = /\/([A-H][#b]?)$/.exec(chord);
+  const bass = slash ? noteToSemitone(slash[1]) : root;
+  const intervals = getChordIntervals(parsed.modifier);
+  const allowed = new Set(intervals.map(i=>(root+i)%12));
+  if (studioIsGuitar(instrument)) {
+    const shape = lookupChordDiagram(chord);
+    if (shape && shape.frets && shape.frets.length === 6) {
+      const notes = [40,45,50,55,59,64].map((n,i)=>shape.frets[i]>=0?n+shape.frets[i]:null).filter(n=>n!==null);
+      if (notes.length && (!slash || Math.min(...notes)%12===bass) &&
+          notes.every(n=>allowed.has(n%12)||n%12===bass) &&
+          [...allowed].every(pc=>notes.some(n=>n%12===pc))) return notes;
+    }
+    const low = 40 + ((bass-4+12)%12);
+    const top = 48+root;
+    return [...new Set([low,...intervals.map(i=>top+i)])].sort((a,b)=>a-b);
   }
-  el.textContent = 'Instrument l\u00E4dt \u2026';
-  el.style.display = 'block';
+  if (instrument === 'xylophone') return intervals.map(i=>72+root+i);
+  return [...new Set([36+bass,...intervals.map(i=>48+root+i)])];
 }
-
-function hideSfLoading() {
-  const el = document.getElementById('sfLoadingIndicator');
-  if (el) el.style.display = 'none';
-}
-
-function stopSfHandles(list) {
-  list.forEach(h => { try { h && h.stop && h.stop(); } catch (_) {} });
-  list.length = 0;
-}
-
-// ===== Instrument synthesis =====
-function playSynth(ctx, freqs, startTime, duration) {
-  const gain = ctx.createGain();
-  gain.connect(ctx.destination);
-  gain.gain.setValueAtTime(0.15, startTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-  freqs.forEach(f => {
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = f;
-    osc.connect(gain);
-    osc.start(startTime);
-    osc.stop(startTime + duration);
-  });
-}
-
-function playPiano(ctx, freqs, startTime, duration) {
-  const master = ctx.createGain();
-  master.connect(ctx.destination);
-  master.gain.setValueAtTime(0.2, startTime);
-  master.gain.setValueAtTime(0.18, startTime + 0.01);
-  master.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-  freqs.forEach(f => {
-    // Fundamental
-    const osc1 = ctx.createOscillator();
-    osc1.type = 'sine'; osc1.frequency.value = f;
-    const g1 = ctx.createGain(); g1.gain.value = 0.6;
-    osc1.connect(g1); g1.connect(master);
-    osc1.start(startTime); osc1.stop(startTime + duration);
-    // 2nd harmonic
-    const osc2 = ctx.createOscillator();
-    osc2.type = 'sine'; osc2.frequency.value = f * 2;
-    const g2 = ctx.createGain(); g2.gain.value = 0.25;
-    osc2.connect(g2); g2.connect(master);
-    osc2.start(startTime); osc2.stop(startTime + duration);
-    // 3rd harmonic
-    const osc3 = ctx.createOscillator();
-    osc3.type = 'sine'; osc3.frequency.value = f * 3;
-    const g3 = ctx.createGain(); g3.gain.value = 0.1;
-    osc3.connect(g3); g3.connect(master);
-    osc3.start(startTime); osc3.stop(startTime + duration);
-  });
-}
-
-function playGuitar(ctx, freqs, startTime, duration) {
-  // Karplus-Strong inspired: short noise burst filtered
-  const master = ctx.createGain();
-  master.connect(ctx.destination);
-  master.gain.setValueAtTime(0.2, startTime);
-  master.gain.exponentialRampToValueAtTime(0.01, startTime + duration * 0.9);
-  master.gain.setValueAtTime(0.001, startTime + duration);
-  freqs.forEach(f => {
-    // Use triangle wave for plucky sound
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle'; osc.frequency.value = f;
-    // Add a quick attack transient with noise-like burst
-    const transient = ctx.createOscillator();
-    transient.type = 'sawtooth'; transient.frequency.value = f * 1.002;
-    const tGain = ctx.createGain();
-    tGain.gain.setValueAtTime(0.15, startTime);
-    tGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.08);
-    transient.connect(tGain); tGain.connect(master);
-    transient.start(startTime); transient.stop(startTime + 0.1);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(3000, startTime);
-    filter.frequency.exponentialRampToValueAtTime(800, startTime + duration * 0.5);
-    osc.connect(filter); filter.connect(master);
-    osc.start(startTime); osc.stop(startTime + duration);
-  });
-}
-
-function playEGuitar(ctx, freqs, startTime, duration) {
-  // Guitar + distortion waveshaper
-  const master = ctx.createGain();
-  master.connect(ctx.destination);
-  master.gain.setValueAtTime(0.15, startTime);
-  master.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
-  // Waveshaper for distortion
-  const distortion = ctx.createWaveShaper();
-  const curve = new Float32Array(256);
-  for (let i = 0; i < 256; i++) {
-    const x = (i / 128) - 1;
-    curve[i] = (Math.PI + 20) * x / (Math.PI + 20 * Math.abs(x));
+function nearestStudioSample(instrument, midi) {
+  const bank=STUDIO_BANKS[instrument];
+  if (!bank) return null;
+  let best=null;
+  for (const file of bank.notes) {
+    const note=studioMidi(file);
+    if (!best || Math.abs(note-midi)<Math.abs(best.midi-midi))
+      best={ file, midi:note, folder:bank.folder };
   }
-  distortion.curve = curve;
-  distortion.oversample = '2x';
-  distortion.connect(master);
-  const preGain = ctx.createGain();
-  preGain.gain.value = 2.5;
-  preGain.connect(distortion);
-  freqs.forEach(f => {
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth'; osc.frequency.value = f;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 2500;
-    osc.connect(filter); filter.connect(preGain);
-    osc.start(startTime); osc.stop(startTime + duration);
-  });
+  return best;
 }
-
-function playXylophone(ctx, freqs, startTime, duration) {
-  const master = ctx.createGain();
-  master.connect(ctx.destination);
-  master.gain.setValueAtTime(0.25, startTime);
-  master.gain.exponentialRampToValueAtTime(0.001, startTime + Math.min(duration, 0.6));
-  freqs.forEach(f => {
-    // Bright fundamental
-    const osc1 = ctx.createOscillator();
-    osc1.type = 'sine'; osc1.frequency.value = f;
-    const g1 = ctx.createGain(); g1.gain.value = 0.5;
-    osc1.connect(g1); g1.connect(master);
-    osc1.start(startTime); osc1.stop(startTime + duration);
-    // High partial for brightness
-    const osc2 = ctx.createOscillator();
-    osc2.type = 'sine'; osc2.frequency.value = f * 3;
-    const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.3, startTime);
-    g2.gain.exponentialRampToValueAtTime(0.001, startTime + 0.15);
-    osc2.connect(g2); g2.connect(master);
-    osc2.start(startTime); osc2.stop(startTime + duration);
-    // Even higher partial
-    const osc3 = ctx.createOscillator();
-    osc3.type = 'sine'; osc3.frequency.value = f * 5.4;
-    const g3 = ctx.createGain();
-    g3.gain.setValueAtTime(0.15, startTime);
-    g3.gain.exponentialRampToValueAtTime(0.001, startTime + 0.08);
-    osc3.connect(g3); g3.connect(master);
-    osc3.start(startTime); osc3.stop(startTime + duration);
-  });
+function ensureStudioMixer(ctx) {
+  if (studioContext === ctx && studioMixer) return studioMixer;
+  studioContext = ctx; studioBuffers.clear(); studioReady.clear();
+  const input = ctx.createGain(), compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value=-14; compressor.knee.value=12;
+  compressor.ratio.value=5; compressor.attack.value=0.006; compressor.release.value=0.20;
+  const output = ctx.createGain(); output.gain.value=0.82;
+  input.connect(compressor); compressor.connect(output); output.connect(ctx.destination);
+  // Short, quiet stereo room; no external impulse or audio dependency.
+  const length=Math.floor(ctx.sampleRate*0.68), impulse=ctx.createBuffer(2,length,ctx.sampleRate);
+  for(let ch=0;ch<2;ch++) {
+    const data=impulse.getChannelData(ch);
+    for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*Math.pow(1-i/length,3.8)*0.27;
+  }
+  const room=ctx.createConvolver(), wet=ctx.createGain();
+  room.buffer=impulse; wet.gain.value=0.12;
+  input.connect(room); room.connect(wet); wet.connect(compressor);
+  studioMixer={input};
+  return studioMixer;
 }
-
-function playChordSound(chordName, instrument) {
-  const sfDur = instrument === 'xylophone' ? 0.8 : 2;
-  if (sfAvailable()) {
-    const notes = getChordNoteNames(chordName);
-    if (!notes.length) return;
-    const cacheName = SOUNDFONT_MAP[instrument] || SOUNDFONT_MAP.synth;
-    if (!sfCache[cacheName] || !sfCache[cacheName].__ready) showSfLoading();
-    getSoundfont(instrument).then(inst => {
-      hideSfLoading();
-      notes.forEach(n => inst.play(n, 0, { duration: sfDur, gain: 2 }));
-    }).catch(() => {
-      hideSfLoading();
-      playChordSoundSynth(chordName, instrument);
+function loadStudioSample(ctx, sample) {
+  ensureStudioMixer(ctx);
+  const key=sample.folder+'/'+sample.file+'.mp3';
+  if(studioBuffers.has(key)) return studioBuffers.get(key);
+  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),10000);
+  const promise=fetch(new URL('audio/'+key,document.baseURI),{cache:'force-cache',signal:ctl.signal})
+    .then(r=>{if(!r.ok)throw Error('Sample HTTP '+r.status); return r.arrayBuffer();})
+    .then(bytes=>new Promise((resolve,reject)=>ctx.decodeAudioData(bytes,resolve,reject)))
+    .then(buffer=>{if(studioContext===ctx)studioReady.add(key);return buffer;})
+    .catch(err=>{if(studioBuffers.get(key)===promise)studioBuffers.delete(key);throw err;})
+    .finally(()=>clearTimeout(timer));
+  studioBuffers.set(key,promise);
+  return promise;
+}
+function selectedStudioInstrument() {
+  const value=localStorage.getItem('chordsheet_instrument');
+  return INSTRUMENTS[value]?value:'piano';
+}
+function preloadStudioInstrument(instrument) {
+  const bank=STUDIO_BANKS[instrument];
+  if(!bank) return;
+  try {
+    const ctx=getAudioCtx();
+    // Common middle notes first; individual chord requests reuse these promises.
+    const notes=bank.notes.slice().sort((a,b)=>Math.abs(studioMidi(a)-60)-Math.abs(studioMidi(b)-60));
+    notes.forEach(file=>loadStudioSample(ctx,{folder:bank.folder,file}).catch(()=>{}));
+  } catch(_) {}
+}
+function syncStudioLoading() {
+  let node=document.getElementById('sfLoadingIndicator');
+  if(studioPending.size && !node) {
+    node=document.createElement('div'); node.id='sfLoadingIndicator';
+    node.role='status';
+    node.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:9999;pointer-events:none;white-space:nowrap;';
+    document.body.appendChild(node);
+  }
+  if(node) {node.textContent='Instrument lädt …';node.style.display=studioPending.size?'block':'none';}
+}
+function studioVoiceOutput(ctx, instrument) {
+  const input=ctx.createGain(), mixer=ensureStudioMixer(ctx);
+  const nodes=[input];
+  if(instrument==='eguitar') {
+    // Amp-style overdrive on the real electric-guitar recording, then cabinet EQ.
+    const high=ctx.createBiquadFilter(); high.type='highpass';high.frequency.value=80;high.Q.value=0.7;
+    const drive=ctx.createGain();drive.gain.value=2.6;
+    const amp=ctx.createWaveShaper();const curve=new Float32Array(2048);
+    for(let i=0;i<curve.length;i++)curve[i]=Math.tanh(2.5*(2*i/(curve.length-1)-1))/Math.tanh(2.5);
+    amp.curve=curve;amp.oversample='4x';
+    const cabinet=ctx.createBiquadFilter();cabinet.type='lowpass';cabinet.frequency.value=3500;cabinet.Q.value=0.6;
+    const out=ctx.createGain();out.gain.value=0.42;
+    input.connect(high);high.connect(drive);drive.connect(amp);amp.connect(cabinet);cabinet.connect(out);out.connect(mixer.input);
+    nodes.push(high,drive,amp,cabinet,out);
+  } else input.connect(mixer.input);
+  return {input, disconnect:()=>nodes.forEach(n=>{try{n.disconnect();}catch(_){}})};
+}
+function studioGroup(ctx, instrument, notes, samples, duration) {
+  const output=studioVoiceOutput(ctx,instrument);
+  const handles=[];
+  const now=ctx.currentTime+0.012, strum=studioIsGuitar(instrument)?0.014:0.003;
+  const level=(instrument==='eguitar'?0.32:0.42)/Math.sqrt(notes.length);
+  let live=0, stopped=false, built=false;
+  function cleanup(){if(built && live===0)output.disconnect();}
+  function makeVoice(start, peak, end, model) {
+    const gain=ctx.createGain();gain.gain.value=0.0001;gain.connect(output.input);
+    gain.gain.setValueAtTime(0.0001,start);
+    gain.gain.linearRampToValueAtTime(peak,start+Math.min((end-start)*0.25,model==='synth'?0.055:0.006));
+    const natural=model==='epiano'?Math.min(end,start+4.5):end;
+    if(model==='epiano') gain.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*0.12),Math.max(start+0.007,natural-0.02));
+    if(end>start+0.08) gain.gain.setTargetAtTime(0.0001,end-0.055,0.018);
+    else gain.gain.setTargetAtTime(0.0001,start+0.055,0.015);
+    return gain;
+  }
+  function track(source,gain,start,end,extra=[]) {
+    live++;
+    const handle={source,gain,start,end,extra}; handles.push(handle);
+    source.onended=()=>{
+      live--; try{source.disconnect();gain.disconnect();}catch(_){}
+      extra.forEach(n=>{try{n.disconnect();}catch(_){}});
+      cleanup();
+    };
+    source.start(start);source.stop(end+0.09);
+  }
+  try {
+    notes.forEach((midi,i)=>{
+      const start=now+i*strum, end=Math.max(start+0.10,now+duration);
+      const peak=level*(i===0?0.86:1-i*0.022);
+      if(samples) {
+        const {buffer,anchor}=samples[i];
+        const src=ctx.createBufferSource();src.buffer=buffer;
+        src.playbackRate.value=Math.pow(2,(midi-anchor.midi)/12);
+        const gain=makeVoice(start,peak,end,'');src.connect(gain);track(src,gain,start,end);
+      } else {
+        // Warm real-time models for pad and E-piano; also an explicit emergency
+        // fallback if recordings cannot be downloaded. No silent 8-bit swap.
+        const model=instrument==='synth'?'synth':'epiano';
+        const gain=makeVoice(start,peak*0.66,end,model);
+        const carrier=ctx.createOscillator(), mod=ctx.createOscillator(), modGain=ctx.createGain();
+        const f=studioFrequency(midi);carrier.type='sine';carrier.frequency.value=f;
+        mod.type='sine';mod.frequency.value=f*(model==='epiano'?2:1.003);
+        modGain.gain.setValueAtTime(model==='epiano'?f*1.1:f*0.075,start);
+        modGain.gain.setTargetAtTime(model==='epiano'?f*0.09:f*0.035,start+0.025,0.22);
+        mod.connect(modGain);modGain.connect(carrier.frequency);carrier.connect(gain);
+        mod.start(start);mod.stop(end+0.09);
+        track(carrier,gain,start,end,[mod,modGain]);
+      }
     });
-    return;
+  } catch(err) {
+    handles.forEach(h=>{try{h.source.stop();h.extra.forEach(n=>{if(n.stop)n.stop();});}catch(_){}});
+    output.disconnect();throw err;
   }
-  playChordSoundSynth(chordName, instrument);
+  built=true;cleanup();
+  return {stop(){
+    if(stopped)return;stopped=true;
+    const t=ctx.currentTime;
+    handles.forEach(({source,gain,start,end,extra})=>{
+      if(t>end+0.1)return;
+      try{
+        const stopAt=start>t?t:t+0.065;
+        if(start>t) {gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(0.0001,t);}
+        else {if(gain.gain.cancelAndHoldAtTime)gain.gain.cancelAndHoldAtTime(t);else gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0.0001,t,0.018);}
+        source.stop(stopAt);extra.forEach(n=>{if(n.stop)n.stop(stopAt);});
+      }catch(_){}
+    });
+  }};
 }
-
-function playChordSoundSynth(chordName, instrument) {
-  const ctx = getAudioCtx();
-  const freqs = getChordFrequencies(chordName);
-  const now = ctx.currentTime;
-  const dur = 0.95;
-  switch(instrument) {
-    case 'piano': playPiano(ctx, freqs, now, dur); break;
-    case 'guitar': playGuitar(ctx, freqs, now, dur); break;
-    case 'eguitar': playEGuitar(ctx, freqs, now, dur); break;
-    case 'xylophone': playXylophone(ctx, freqs, now, dur); break;
-    default: playSynth(ctx, freqs, now, dur);
-  }
+function studioChannel(name) {
+  if(!studioChannels.has(name))studioChannels.set(name,{epoch:0,group:null});
+  return studioChannels.get(name);
 }
-
+function stopStudioChannel(name) {
+  const channel=studioChannel(name);channel.epoch++;
+  if(channel.group){channel.group.stop();channel.group=null;}
+  studioPending.delete(name);syncStudioLoading();
+}
+async function playStudioChord(chord, instrument, duration, name) {
+  stopStudioChannel(name);
+  if(!INSTRUMENTS[instrument])instrument='piano';
+  const channel=studioChannel(name), epoch=channel.epoch;
+  const notes=studioVoicing(chord,instrument);
+  if(!notes.length)return false;
+  const active=()=>channel.epoch===epoch;
+  try {
+    const ctx=getAudioCtx();ensureStudioMixer(ctx);
+    const bank=STUDIO_BANKS[instrument];let samples=null;
+    if(bank) {
+      const anchors=notes.map(n=>nearestStudioSample(instrument,n));
+      if(anchors.some(a=>!studioReady.has(a.folder+'/'+a.file+'.mp3'))) {
+        studioPending.set(name,epoch);syncStudioLoading();
+      }
+      try{samples=await Promise.all(anchors.map(async anchor=>({anchor,buffer:await loadStudioSample(ctx,anchor)})));}
+      catch(_){if(!active())return false;toast('Instrumentaufnahmen nicht verfügbar – Ersatzklang');}
+    }
+    if(!active())return false;
+    channel.group=studioGroup(ctx,instrument,notes,samples,Math.max(0.12,Math.min(Number(duration)||2,60)));
+    return true;
+  }catch(err){if(active())toast('Audio konnte nicht gestartet werden');return false;}
+  finally{if(studioPending.get(name)===epoch){studioPending.delete(name);syncStudioLoading();}}
+}
+function playChordSound(chordName, instrument, duration=2) {
+  return playStudioChord(chordName,instrument,duration,'song');
+}
 function playPreviewChord() {
-  const chord = document.getElementById('chordInput').value.trim();
-  if (!chord) return;
-  const instrEl = document.getElementById('instrumentSelect');
-  const instrument = instrEl ? instrEl.value : (localStorage.getItem('chordsheet_instrument') || 'synth');
-  const sfDur = instrument === 'xylophone' ? 0.8 : 2;
-  if (sfAvailable()) {
-    const notes = getChordNoteNames(chord);
-    if (!notes.length) return;
-    const cacheName = SOUNDFONT_MAP[instrument] || SOUNDFONT_MAP.synth;
-    if (!sfCache[cacheName] || !sfCache[cacheName].__ready) showSfLoading();
-    getSoundfont(instrument).then(inst => {
-      hideSfLoading();
-      notes.forEach(n => inst.play(n, 0, { duration: sfDur, gain: 2 }));
-    }).catch(() => {
-      hideSfLoading();
-      playPreviewChordSynth(chord, instrument);
-    });
-    return;
-  }
-  playPreviewChordSynth(chord, instrument);
-}
-
-function playPreviewChordSynth(chord, instrument) {
-  const ctx = getAudioCtx();
-  const freqs = getChordFrequencies(chord);
-  if (!freqs.length) return;
-  const now = ctx.currentTime;
-  const dur = 1.5;
-  switch(instrument) {
-    case 'piano': playPiano(ctx, freqs, now, dur); break;
-    case 'guitar': playGuitar(ctx, freqs, now, dur); break;
-    case 'eguitar': playEGuitar(ctx, freqs, now, dur); break;
-    case 'xylophone': playXylophone(ctx, freqs, now, dur); break;
-    default: playSynth(ctx, freqs, now, dur);
-  }
+  const chord=document.getElementById('chordInput').value.trim();
+  if(!chord)return;
+  return playStudioChord(chord,selectedStudioInstrument(),2,'preview');
 }
 
 // Collect all chords in order for playback
@@ -5708,27 +5683,30 @@ function playSong() {
   playbackChords = collectPlaybackChords();
   if (!playbackChords.length) { toast('Dieser Song hat noch keine Akkorde'); return; }
   playbackIndex = 0;
+  songPlaybackEpoch++;
   isPlaying = true;
   document.getElementById('playBtn').style.display = 'none';
   document.getElementById('stopBtn').style.display = 'flex';
   playNextChord();
 }
 
-function playNextChord() {
+async function playNextChord() {
   if (!isPlaying || playbackIndex >= playbackChords.length) {
     stopPlayback();
     return;
   }
   const entry = playbackChords[playbackIndex];
-  const instrument = document.getElementById('instrumentSelect') ?
-    document.getElementById('instrumentSelect').value : 'synth';
+  const instrument=selectedStudioInstrument();
+  const token=songPlaybackEpoch, seconds=chordSecOf(getSong(currentSongId));
   highlightChord(entry.chordId);
-  playChordSound(entry.chord, instrument);
+  await playChordSound(entry.chord,instrument,seconds);
+  if(!isPlaying||token!==songPlaybackEpoch)return;
   playbackIndex++;
-  playbackTimer = setTimeout(playNextChord, chordSecOf(getSong(currentSongId)) * 1000);
+  playbackTimer = setTimeout(playNextChord, seconds * 1000);
 }
 
 function stopPlayback() {
+  songPlaybackEpoch++;stopStudioChannel('song');
   isPlaying = false;
   if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
   highlightChord(null);
@@ -5757,7 +5735,8 @@ let cpIndex = 0;
 let cpIsPlaying = false;
 let cpAuto = localStorage.getItem(CP_AUTO_KEY) === '1';
 let cpTimer = null;
-let cpSoundToken = 0;
+let cpSoundStart = Promise.resolve(false);
+let cpScheduleEpoch = 0;
 let wakeLockSentinel = null;
 let tpFontSizeVal = Math.max(14, Math.min(34, parseInt(localStorage.getItem(FONT_KEY)) || 19));
 
@@ -5778,6 +5757,7 @@ function playFromList(id) {
 function showPlayScreen() { playReturnToList = false; openPlayScreen(); }
 
 function openPlayScreen() {
+  preloadStudioInstrument(selectedStudioInstrument());
   const song = getSong(currentSongId);
   if (!song) return;
   setView('viewPlay');
@@ -5992,12 +5972,19 @@ function onCpCta() {
 
 function scheduleCpAuto() {
   clearTimeout(cpTimer);
-  cpTimer = setTimeout(() => {
-    cpTimer = null;
-    playNextPlayChord(); // hinter dem letzten Akkord setzt das zurueck
-    if (cpIsPlaying) scheduleCpAuto();
-  }, chordSecOf(getSong(currentSongId)) * 1000);
+  const epoch=++cpScheduleEpoch;
+  // Do not advance to the next chord while the selected recording is loading.
+  cpTimer=-1;
   updateCpCta();
+  Promise.resolve(cpSoundStart).then(()=>{
+    if(cpTimer!==-1 || epoch!==cpScheduleEpoch || !cpAuto || !cpIsPlaying)return;
+    cpTimer=setTimeout(()=>{
+      cpTimer=null;
+      playNextPlayChord();
+      if(cpIsPlaying)scheduleCpAuto();
+    },chordSecOf(getSong(currentSongId))*1000);
+    updateCpCta();
+  });
 }
 
 function playNextPlayChord() {
@@ -6016,6 +6003,7 @@ function playCpAt(i) {
   cpIndex = i + 1;
   stopCpSustain();
   playSustainedChord(cpChords[i].chord);
+  if(cpTimer)scheduleCpAuto();
   updateCpDisplay();
   updateCpCta();
   highlightCurrentLine(i);
@@ -6024,59 +6012,16 @@ function playCpAt(i) {
 function cpStepBack() {
   if (cpIndex < 2) return;
   playCpAt(cpIndex - 2);
-  if (cpTimer) scheduleCpAuto();
 }
 
 function playSustainedChord(chordName) {
-  const instrument = byId('cpInstrumentSelect').value || 'synth';
-  if (sfAvailable()) {
-    const notes = getChordNoteNames(chordName);
-    if (!notes.length) return;
-    const cacheName = SOUNDFONT_MAP[instrument] || SOUNDFONT_MAP.synth;
-    if (!sfCache[cacheName] || !sfCache[cacheName].__ready) showSfLoading();
-    lastCpPlaybackMode = 'sf';
-    const token = cpSoundToken; // spaet geladener Klang darf nach Stopp nicht mehr starten
-    getSoundfont(instrument).then(inst => {
-      hideSfLoading();
-      if (token !== cpSoundToken) return;
-      notes.forEach(n => {
-        const h = inst.play(n, 0, { gain: 2 });
-        if (h) cpSustainHandles.push(h);
-      });
-    }).catch(() => {
-      hideSfLoading();
-      if (token === cpSoundToken) playSustainedChordSynth(chordName, instrument);
-    });
-    return;
-  }
-  playSustainedChordSynth(chordName, instrument);
+  cpSoundStart=playStudioChord(chordName,selectedStudioInstrument(),60,'cp');
+  return cpSoundStart;
 }
-
-function playSustainedChordSynth(chordName, instrument) {
-  lastCpPlaybackMode = 'synth';
-  const ctx = getAudioCtx();
-  const freqs = getChordFrequencies(chordName);
-  if (!freqs.length) return;
-  const now = ctx.currentTime;
-  const dur = 60;
-  switch(instrument) {
-    case 'piano': playPiano(ctx, freqs, now, dur); break;
-    case 'guitar': playGuitar(ctx, freqs, now, dur); break;
-    case 'eguitar': playEGuitar(ctx, freqs, now, dur); break;
-    case 'xylophone': playXylophone(ctx, freqs, now, dur); break;
-    default: playSynth(ctx, freqs, now, dur);
-  }
-}
-
 function stopCpSustain() {
-  cpSoundToken++;
-  stopSfHandles(cpSustainHandles);
-  // Only close ctx if previous playback used the synth fallback; closing ctx
-  // would destroy loaded soundfonts otherwise.
-  if (lastCpPlaybackMode === 'synth' && audioCtx && audioCtx.state === 'running') {
-    audioCtx.close().catch(() => {});
-    audioCtx = null;
-  }
+  cpScheduleEpoch++;
+  cpSoundStart=Promise.resolve(false);
+  stopStudioChannel('cp');
 }
 
 function highlightCurrentLine(chordIdx) {
@@ -6302,6 +6247,7 @@ let jamSongLines = [];
 let jamLineIndex = 0;
 
 function showJamBoard(presetKey, presetSongId) {
+  preloadStudioInstrument(selectedStudioInstrument());
   setView('viewJam');
   jamReturnSong = presetSongId || null;
   setHeader('Jam Board', !!presetSongId, '<select class="pick instrument-select" id="jamInstrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>');
@@ -6589,61 +6535,20 @@ function playJamChordByName(name, key, degreeIdx) {
 }
 
 function playJamAudio(chordName) {
-  const instrEl = document.getElementById('jamInstrumentSelect');
-  const instrument = instrEl ? instrEl.value : 'synth';
-  const dur = jamDurMode === 'sustain' ? 60 : jamDurValue;
-  if (sfAvailable()) {
-    const notes = getChordNoteNames(chordName);
-    if (!notes.length) return;
-    const cacheName = SOUNDFONT_MAP[instrument] || SOUNDFONT_MAP.synth;
-    if (!sfCache[cacheName] || !sfCache[cacheName].__ready) showSfLoading();
-    lastJamPlaybackMode = 'sf';
-    const sustainMode = jamDurMode === 'sustain';
-    getSoundfont(instrument).then(inst => {
-      hideSfLoading();
-      notes.forEach(n => {
-        const opts = sustainMode ? { gain: 2 } : { duration: dur, gain: 2 };
-        const h = inst.play(n, 0, opts);
-        if (sustainMode && h) jamSustainHandles.push(h);
-      });
-    }).catch(() => {
-      hideSfLoading();
-      playJamAudioSynth(chordName, instrument, dur);
-    });
-  } else {
-    playJamAudioSynth(chordName, instrument, dur);
-  }
-  if (jamDurMode === 'timed') {
-    setTimeout(() => {
-      if (jamCurrentChord && jamCurrentChord.name === chordName) {
-        applyJamTransitions(); // refresh to remove active highlight
-      }
-    }, dur * 1000);
-  }
+  const instrument=selectedStudioInstrument();
+  const timed=jamDurMode==='timed', duration=timed?jamDurValue:60;
+  const result=playStudioChord(chordName,instrument,duration,'jam');
+  const epoch=studioChannel('jam').epoch;
+  if(timed) result.then(started=>{
+    if(!started||studioChannel('jam').epoch!==epoch)return;
+    setTimeout(()=>{
+      if(studioChannel('jam').epoch===epoch && jamCurrentChord && jamCurrentChord.name===chordName)
+        applyJamTransitions();
+    },duration*1000);
+  });
+  return result;
 }
-
-function playJamAudioSynth(chordName, instrument, dur) {
-  lastJamPlaybackMode = 'synth';
-  const ctx = getAudioCtx();
-  const freqs = getChordFrequencies(chordName);
-  if (!freqs.length) return;
-  const now = ctx.currentTime;
-  switch(instrument) {
-    case 'piano': playPiano(ctx, freqs, now, dur); break;
-    case 'guitar': playGuitar(ctx, freqs, now, dur); break;
-    case 'eguitar': playEGuitar(ctx, freqs, now, dur); break;
-    case 'xylophone': playXylophone(ctx, freqs, now, dur); break;
-    default: playSynth(ctx, freqs, now, dur);
-  }
-}
-
-function stopJamAudio() {
-  stopSfHandles(jamSustainHandles);
-  if (lastJamPlaybackMode === 'synth' && audioCtx && audioCtx.state === 'running') {
-    audioCtx.close().catch(() => {});
-    audioCtx = null;
-  }
-}
+function stopJamAudio() { stopStudioChannel('jam'); }
 
 // --- Jam Song Overlay ---
 function openJamSongPicker() {
@@ -6752,7 +6657,6 @@ if (getSong(localStorage.getItem(LAST_SONG_KEY))) currentSongId = localStorage.g
 syncInstrumentSelects();
 renderJamSongCta('Song einblenden');
 renderSongList();
-installSfPreloadTrigger();
 if (window.SongChordNAS) { SongChordNAS.init(); installBestImportCompatibility(); }
 
 // PWA lifecycle: no DOM layout, scroll overrides, or NAS changes.
