@@ -189,3 +189,7 @@ In der Akkordansicht unter **Text bearbeiten** gibt es für bestehende Zeilen �
 ### v58 – Zeilen in Abschnitten und Akkorden einfügen und löschen
 
 Im Tab **Abschnitte** lassen sich beliebige Zeilen gemeinsam markieren und inklusive ihrer Akkorde löschen. **Zeilen hinzufügen** steht in beiden Tabs bereit: Die Einfügeposition ist frei wählbar, standardmäßig nach der letzten ausgewählten Zeile bzw. am Songende. Mehrzeiliger Text wird in einzelne neue Zeilen aufgeteilt; leere neue Zeilen bieten Akkordpositionen auch ohne Text. Andere Akkorde und Zwischenzeilen behalten ihre Zuordnung. Beide Aktionen sind jeweils ein Undo-/Redo-Schritt. Keine Änderung an NAS-Backend oder Audio.
+
+### v59 – Direkter Copy-&-Paste-Import von Text und Akkorden
+
+Unter **Neuer Song** ist **Text & Akkorde einfügen** wieder direkt erreichbar. Eingefügte Akkordblätter lassen sich lokal und ohne KI-Aufruf prüfen und speichern. Der Import unterstützt klassische Akkordzeilen, ChordPro, Markdown-fett markierte Akkorde und entsprechend markierte Akkorde in HTML-Zwischenablageinhalten. Bei zu einer Zeile zusammengefallenen, deutlich markierten Akkord-/Textfolgen werden die Zeilen rekonstruiert; Instrumentalgruppen bleiben erhalten. Nicht eindeutig markierte Akkorde in vollständig zusammengefallenem Klartext können nicht immer sicher rekonstruiert werden. Der Import zeigt weiterhin eine bearbeitbare Vorschau vor dem Speichern. NAS-Backend und Synchronisation bleiben unverändert.

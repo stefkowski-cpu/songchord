@@ -959,9 +959,14 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
       <span>Song manuell eingeben<small>Songtext und Akkorde selbst erfassen</small></span>
       <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
     </button>
+    <button class="row-btn" type="button" onclick="showPasteModal()">
+      <svg class="i" aria-hidden="true"><use href="#i-paste"/></svg>
+      <span>Text &amp; Akkorde einfügen<small>Song aus der Zwischenablage importieren</small></span>
+      <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
+    </button>
     <button class="row-btn new-song-other" type="button" onclick="showOtherImports()">
       <svg class="i" aria-hidden="true"><use href="#i-import"/></svg>
-      <span>Weitere Importmöglichkeiten<small>URL, Text, Songdatei oder Backup</small></span>
+      <span>Weitere Importmöglichkeiten<small>URL, Textdatei, Songdatei oder Backup</small></span>
       <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
     </button>
   </section>
@@ -1354,7 +1359,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v58 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v59 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1516,13 +1521,13 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
 
 <div class="modal-overlay top" id="pasteModal">
   <div class="modal-box">
-    <h3>Song &uuml;bernehmen</h3>
+    <h3>Text &amp; Akkorde einfügen</h3>
     <button class="btn quiet paste-clip" id="pasteClipBtn" onclick="pasteFromClipboard()"><svg class="i"><use href="#i-paste"/></svg>Aus Zwischenablage einf&uuml;gen</button>
-    <textarea id="pasteTextarea" aria-label="Liedtext mit Akkorden" onpaste="if (!this.value.trim()) setTimeout(reviewPasted)" placeholder="[Verse 1]&#10;Am        F&#10;Hier steht der Text&#10;&#10;[Chorus]&#10;Refrain Text hier"></textarea>
+    <textarea id="pasteTextarea" aria-label="Liedtext mit Akkorden" onpaste="pasteChordText(event)" placeholder="[Verse 1]&#10;Am        F&#10;Hier steht der Text&#10;&#10;[Chorus]&#10;Refrain Text hier"></textarea>
     <p id="pasteHint">Vor dem Speichern siehst du das Ergebnis und kannst es bearbeiten.</p>
     <div class="modal-actions" style="flex-direction:row">
       <button class="btn-cancel" style="flex:1" onclick="closePasteModal()">Abbrechen</button>
-      <button class="btn-primary" style="flex:1" onclick="reviewPasted()">Weiter</button>
+      <button class="btn-primary" style="flex:1" onclick="reviewPasted()">Import prüfen</button>
     </div>
   </div>
 </div>
@@ -4612,15 +4617,58 @@ function showPasteModal() {
   byId('pasteHint').textContent = 'Vor dem Speichern siehst du das Ergebnis und kannst es bearbeiten.';
   document.getElementById('pasteModal').classList.add('visible');
   document.getElementById('pasteTextarea').value = '';
-  document.getElementById('pasteClipBtn').hidden = !(navigator.clipboard && navigator.clipboard.readText);
+  document.getElementById('pasteClipBtn').hidden = !(navigator.clipboard && (navigator.clipboard.readText || navigator.clipboard.read));
 }
 function closePasteModal() { document.getElementById('pasteModal').classList.remove('visible'); }
 
+// Inspect only detached clipboard markup. Never attach it to the page or run its scripts.
+function richChordClipboard(html,plain){
+  if(!html||/\*\*[^*]+\*\*/.test(plain))return plain;
+  const template=document.createElement('template');template.innerHTML=html;
+  let marked=0;
+  const blocks=new Set(['DIV','P','PRE','LI','TR','H1','H2','H3','H4','SECTION','ARTICLE','BLOCKQUOTE']);
+  const walk=node=>{
+    if(node.nodeType===3)return node.nodeValue||'';
+    const tag=node.tagName||'';
+    if(['SCRIPT','STYLE','NOSCRIPT','IFRAME','OBJECT','IMG','LINK','META','SVG'].includes(tag))return '';
+    if(tag==='BR')return '\n';
+    const token=(node.textContent||'').trim().replace(/♯/g,'#').replace(/♭/g,'b');
+    const chordStyle=/^(?:B|STRONG)$/.test(tag)||/(?:^|\s)(?:chord|chord-name)(?:\s|$)/i.test(node.getAttribute?.('class')||'')||/font-weight\s*:\s*(?:bold|[6-9]00)/i.test(node.getAttribute?.('style')||'');
+    if(chordStyle&&isValidChord(token)){marked++;return '**'+token+'**';}
+    const text=Array.from(node.childNodes||[],walk).join('');
+    return blocks.has(tag)?'\n'+text+'\n':text;
+  };
+  const formatted=walk(template.content).replace(/\n{3,}/g,'\n\n').trim();
+  return (marked||!plain)&&formatted?formatted:plain;
+}
+function pasteChordText(event){
+  const clipboard=event.clipboardData;if(!clipboard)return;
+  const plain=clipboard.getData('text/plain'),html=clipboard.getData('text/html');
+  const text=richChordClipboard(html,plain);
+  if(text===plain)return; // ordinary paste retains normal text selection behaviour
+  event.preventDefault();
+  const field=byId('pasteTextarea');
+  field.setRangeText(text,field.selectionStart,field.selectionEnd,'end');
+}
 async function pasteFromClipboard() {
-  let text = '';
-  try { text = await navigator.clipboard.readText(); } catch { toast('Bitte ins Textfeld tippen und dort einf\u00fcgen'); return; }
-  if (!text.trim()) { toast('Die Zwischenablage ist leer'); return; }
-  document.getElementById('pasteTextarea').value = text;
+  let text = '',html='';
+  try {
+    if(navigator.clipboard.read){
+      try{
+        const items=await navigator.clipboard.read();
+        for(const item of items){
+          if(!text&&item.types.includes('text/plain'))text=await (await item.getType('text/plain')).text();
+          if(!html&&item.types.includes('text/html'))html=await (await item.getType('text/html')).text();
+          if(text||html)break;
+        }
+      }catch(_){}
+    }
+    if(!text&&!html&&navigator.clipboard.readText)text=await navigator.clipboard.readText();
+    text=richChordClipboard(html,text);
+  } catch { toast('Bitte ins Textfeld tippen und dort einfügen'); return; }
+  if (!byId('pasteModal').classList.contains('visible'))return;
+  if (!text.trim()) { toast('Die Zwischenablage ist leer oder nicht lesbar. Bitte direkt ins Textfeld einfügen.'); return; }
+  byId('pasteTextarea').value = text;
   reviewPasted();
 }
 function reviewPasted() {
@@ -5184,10 +5232,53 @@ function joinWrappedLines(lines) {
 }
 
 // Macht aus kopierten Seiten, Ultimate-Guitar-Markup und ChordPro einheitlich "Akkorde ueber Text"
+// Markdown/rich-text chord markers survive a copied page that has lost line breaks.
+function normalizeBoldChordSource(raw){
+  const marker=/\*\*([^*\n]+)\*\*|__([^_\n]+)__/g;
+  return raw.split('\n').flatMap(line=>{
+    if(/^\s*\\?#{1,6}\s*$/.test(line))return [];
+    const marks=[...line.matchAll(marker)].map(m=>({start:m.index,end:m.index+m[0].length,chord:(m[1]||m[2]).trim()})).filter(m=>isValidChord(m.chord));
+    if(!marks.length)return [line];
+    const prefix=line.slice(0,marks[0].start);
+    const header=matchSectionHeader(prefix.trim().replace(/^#{1,6}\s*/,''))||prefix.trim().match(/^((?:intro|verse|vers|strophe|pre[- ]?chorus|post[- ]?chorus|chorus|refrain|hook|bridge|solo|interlude|instrumental|outro)(?:\s*\d+)?)\s*:\s*$/i);
+    const chunks=marks.map((m,i)=>line.slice(m.end,marks[i+1]?.start??line.length));
+    const lyricCount=chunks.filter(v=>v.trim()).length;
+    const flattened=(!prefix.trim()||header)&&marks.length>=3&&lyricCount>=2&&(
+      chunks.slice(0,-1).filter(v=>v.trim()&&/\s{2,}$/.test(v)).length>=2 ||
+      (line.length>180&&lyricCount>=4));
+    // Chord-only row: preserve its original alignment without Markdown delimiters.
+    if(!lyricCount&&(!prefix.trim()||header)){
+      const row=marks.map((m,i)=>m.chord+(chunks[i]||'')).join('').trimEnd();
+      return header?['['+header[1]+']',row]:[prefix+row];
+    }
+    if(flattened){
+      const out=header?['['+header[1]+']']:[];let group=[],instrumental=!!header&&/^intro$/i.test(header[1]);
+      marks.forEach((m,i)=>{
+        group.push(m.chord);
+        const part=chunks[i],lyric=part.trim();
+        if(lyric){
+          if(instrumental&&group.length===1){out.push('[Verse]');instrumental=false;}
+          out.push(group.join(' '),lyric);group=[];
+        }else if(i===marks.length-1||/\s{2,}/.test(part)){
+          out.push(group.join(' '));group=[];
+        }
+      });
+      return out;
+    }
+    // Normal inline bold chords use the existing bracket parser, which keeps
+    // positions within lyrics and merges duplicate chord rows.
+    let pos=0,converted='';
+    for(const m of marks){converted+=line.slice(pos,m.start)+'['+m.chord+']';pos=m.end;}
+    converted+=line.slice(pos);
+    if(header)return ['['+header[1]+']',converted.slice(prefix.length)];
+    return [converted];
+  }).join('\n');
+}
 function cleanChordSource(raw, aiSelected = false) {
   const out = { text: '', title: '', artist: '', key: '', capo: 0, tabLines: 0, adsAt: {} };
   let lines = fixLookalikes(raw).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[\u200b\ufeff]/g, '').replace(/\u266f/g, '#').replace(/\u266d/g, 'b')
-    .replace(/\[\/?(?:ch|tab)\]/gi, '').split('\n').map(l => l.replace(/\t/g, '    '));
+    .replace(/\[\/?(?:ch|tab)\]/gi, '');
+  lines = normalizeBoldChordSource(lines).split('\n').map(l => l.replace(/\t/g, '    '));
 
   let isPage = false;
   lines = lines.flatMap(l => {
