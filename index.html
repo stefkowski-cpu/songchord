@@ -13,10 +13,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="songchord">
 <meta name="theme-color" content="#151624">
-<script>
-window.songChordIOSStandalone = (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-if (window.songChordIOSStandalone) document.documentElement.classList.add('sc-ios-shell');
-</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -129,6 +125,19 @@ body:not([data-view=listView]) #addSongBtn, #addSongBtn[hidden] { display: none;
 body[data-view=viewPlay] #header, body[data-view=viewPlay] #bottomNav { display: none; }
 /* Statusleiste der installierten App hat immer weisse Schrift – im hellen Modus dunkel hinterlegen */
 body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: #1b1c2e; z-index: 400; }
+
+/* Shared recovery navigation in the visible header. The original bottom tabs
+   stay in their normal position, with identical handlers in both display modes. */
+.header-nav { position:relative; flex:none; }
+.header-nav summary { list-style:none; cursor:pointer; }
+.header-nav summary::-webkit-details-marker { display:none; }
+.header-nav summary .i { width:24px; height:24px; }
+.header-nav[open] summary { background:var(--surface-2); }
+.header-nav-links { position:absolute; top:calc(100% + 4px); left:0; width:min(248px, calc(100vw - 32px)); padding:6px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 12px 30px rgba(0,0,0,.4); }
+.header-nav-links button { width:100%; min-height:48px; display:flex; align-items:center; gap:12px; padding:0 12px; border-radius:9px; font-size:15px; font-weight:600; text-align:left; }
+.header-nav-links button:active { background:var(--surface-2); }
+.header-nav-links button[aria-current="page"] { color:var(--accent); background:var(--accent-soft); }
+body[data-view=reviewView] .header-nav { display:none; }
 
 /* ===== TAB BAR ===== */
 #bottomNav {
@@ -758,35 +767,6 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .rv-image-actions .btn { font-size:13px; padding:6px 10px; min-height:34px; }
 
 
-/* iPhone standalone: keep navigation inside the visible header, not at the viewport bottom. */
-@media screen {
-  html.sc-ios-shell, html.sc-ios-shell body { height:100%; overflow:hidden; }
-  html.sc-ios-shell body {
-    display:grid; grid-template-columns:minmax(0,1fr);
-    grid-template-rows:calc(var(--head-h) + 53px) minmax(0,1fr);
-    height:var(--sc-visible-height,100dvh); min-height:0; padding:0;
-  }
-  html.sc-ios-shell #header { position:relative; inset:auto; grid-row:1; grid-column:1; height:auto; min-height:0; flex-direction:column; align-items:stretch; }
-  html.sc-ios-shell #header .header-main { display:flex; align-items:center; width:100%; min-width:0; height:52px; flex:none; }
-  html.sc-ios-shell #header #bottomNav { position:static; inset:auto; display:flex; width:100%; height:52px; min-height:52px; flex:none; padding:0; border-top:0; border-radius:12px; }
-  html.sc-ios-shell #header #bottomNav button { min-height:44px; }
-  html.sc-ios-shell body > .view.active {
-    grid-row:2; grid-column:1; align-self:stretch; min-height:0; width:100%;
-    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
-  }
-  html.sc-ios-shell body[data-view=reviewView] { grid-template-rows:calc(var(--head-h) + 1px) minmax(0,1fr); }
-  html.sc-ios-shell body[data-view=reviewView] #header #bottomNav { display:none; }
-  html.sc-ios-shell #reviewView { padding-bottom:0; }
-  html.sc-ios-shell .rv-bar { position:sticky; bottom:0; margin-inline:calc(-1 * var(--gx)); }
-  html.sc-ios-shell body[data-view=viewPlay] { grid-template-rows:0px minmax(0,1fr); }
-  html.sc-ios-shell body[data-view=viewPlay] #header, html.sc-ios-shell body[data-view=viewPlay] #header #bottomNav { display:none; }
-  html.sc-ios-shell #viewPlay.active { position:relative; inset:auto; width:100%; max-width:none; overflow:hidden; }
-  html.sc-ios-shell #songTabBar { top:6px; }
-  html.sc-ios-shell .artist-head { top:0; }
-  html.sc-ios-shell .assign-section-bar { bottom:8px; }
-  html.sc-ios-shell body.chord-open { padding:0; }
-  html.sc-ios-shell body.chord-open #songView { padding-bottom:72dvh; }
-}
 </style>
 </head>
 <body data-view="listView">
@@ -830,6 +810,15 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 </defs></svg>
 
 <header id="header">
+  <details class="header-nav" id="headerNav">
+    <summary class="icon-btn" aria-label="Hauptmenü"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
+    <div class="header-nav-links" role="navigation" aria-label="Hauptmenü">
+      <button type="button" data-nav-target="navList" onclick="selectHeaderNav('navList')" aria-current="page"><svg class="i"><use href="#i-songs"/></svg>Songkatalog</button>
+      <button type="button" data-nav-target="navJam" onclick="selectHeaderNav('navJam')"><svg class="i"><use href="#i-jam"/></svg>Jam Board</button>
+      <button type="button" data-nav-target="navRec" onclick="selectHeaderNav('navRec')"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
+      <button type="button" data-nav-target="navPrefs" onclick="selectHeaderNav('navPrefs')"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
+    </div>
+  </details>
   <button class="icon-btn" id="backBtn" onclick="navigateBack()" aria-label="Zur&uuml;ck" hidden><svg class="i"><use href="#i-back"/></svg></button>
   <h1 class="title" id="headerTitle">Songkatalog</h1>
   <div class="actions" id="headerActions"></div>
@@ -1228,8 +1217,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <button class="btn quiet" type="button" id="nasDiagCopy" onclick="SongChordNAS.copyDiagnosis()" hidden>Diagnose kopieren</button>
     <div id="pwaCacheControl" class="nas-pair" hidden>
       <small id="pwaCacheStatus" role="status"></small>
-      <button class="btn quiet" type="button" id="pwaCacheToggle" onclick="togglePwaCache()">Offline-Cache testweise pausieren</button>
-      <small>Nur für diese GitHub-PWA. Auf iPhones bleibt der Cache standardmäßig aus, weil er die NAS-Verbindung stören kann. Internet zum Öffnen nötig; lokale Songs und Gerätefreigabe bleiben erhalten.</small>
+      <small>In der installierten iPhone-GitHub-App wird kein Offline-Cache verwendet, weil dieser die NAS-Verbindung stören kann. Lokale Songs und Gerätefreigabe bleiben erhalten.</small>
     </div>
     <small>NAS-Abruf und -Speicherung nur im H15-WLAN. Songs bleiben lokal verfügbar.</small>
   </div>
@@ -1240,7 +1228,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v44 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v45 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
@@ -1252,21 +1240,6 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <button id="navRec" onclick="openRecorderTab()"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
   <button id="navPrefs" onclick="openPrefsSheet()"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
 </nav>
-<script>
-// Mount the existing navigation inside the header before application initialization.
-function mountIOSNavigation() {
-  if (!window.songChordIOSStandalone) return;
-  const header = document.getElementById('header');
-  const nav = document.getElementById('bottomNav');
-  if (nav.parentNode === header) return;
-  const row = document.createElement('div');
-  row.className = 'header-main';
-  while (header.firstChild) row.appendChild(header.firstChild);
-  header.appendChild(row);
-  header.appendChild(nav);
-}
-mountIOSNavigation();
-</script>
 
 <!-- CHORD PICKER (Bottom-Sheet) -->
 <div id="chordPopup" role="dialog" aria-label="Akkord w&auml;hlen">
@@ -1472,7 +1445,7 @@ mountIOSNavigation();
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=44"></script>
+<script src="songchord-nas.js?v=45"></script>
 <script>
 // ===============================================
 // DATA
@@ -1668,7 +1641,7 @@ function darkenColor(hex, amount) {
 function openPrefsSheet() {
   renderColorRows();
   setView('prefsSheet');
-  setHeader('Einstellungen', window.songChordIOSStandalone === true);
+  setHeader('Einstellungen', true);
   setActiveNav('navPrefs');
   if (window.SongChordNAS) SongChordNAS.openSettings();
 }
@@ -1845,11 +1818,9 @@ function getSong(id) { return songs.find(s => s.id === id); }
 // ===============================================
 // NAVIGATION
 // ===============================================
-// Only the installed iOS shell scrolls the active view. All other clients keep window scrolling.
-function pageScrollTarget() {
-  return window.songChordIOSStandalone ? (document.querySelector('.view.active') || window) : window;
-}
-function pageScrollY() { const target = pageScrollTarget(); return target === window ? window.scrollY : target.scrollTop; }
+// Both the browser and the installed app use the same document scrolling.
+function pageScrollTarget() { return window; }
+function pageScrollY() { return window.scrollY; }
 function pageScrollTo(x,y) { pageScrollTarget().scrollTo(x,y); }
 function pageScrollBy(...args) { pageScrollTarget().scrollBy(...args); }
 
@@ -1943,6 +1914,7 @@ function navigateBack() {
 
 // Zentrale Stelle fuer Ansichtswechsel: raeumt die verlassene Ansicht auf
 function setView(id) {
+  closeHeaderNav();
   const prev = document.body.dataset.view;
   if (id !== 'listView' && byId('importModal')?.classList.contains('directory-source') &&
       byId('importModal').classList.contains('visible')) dismissImportDialog();
@@ -1957,10 +1929,24 @@ function setView(id) {
   if (id !== prev) pageScrollTo(0, 0);
 }
 
+function closeHeaderNav() {
+  const menu = document.getElementById('headerNav');
+  if (menu) menu.open = false;
+}
+function selectHeaderNav(id) {
+  // Use the browser's real navigation functions, independently of the bottom bar.
+  const routes = {navList:showSongList, navJam:showJamBoard, navRec:openRecorderTab, navPrefs:openPrefsSheet};
+  if (!Object.prototype.hasOwnProperty.call(routes,id)) return;
+  closeHeaderNav();
+  routes[id]();
+}
 function setActiveNav(id) {
   document.querySelectorAll('#bottomNav button').forEach(b => {
     b.classList.toggle('active', b.id === id);
     if (b.id === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('#headerNav [data-nav-target]').forEach(b => {
+    if (b.dataset.navTarget === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
 }
 
@@ -2059,18 +2045,10 @@ if (window.visualViewport) {
   const syncKeyboard = () => {
     const kb = Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop);
     document.documentElement.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px');
-    if(window.songChordIOSStandalone && Math.abs(visualViewport.scale-1)<0.02 && visualViewport.height>0)
-      document.documentElement.style.setProperty('--sc-visible-height',Math.round(visualViewport.height)+'px');
   };
   visualViewport.addEventListener('resize', syncKeyboard);
   visualViewport.addEventListener('scroll', syncKeyboard);
-  if(window.songChordIOSStandalone){
-    syncKeyboard();
-    window.addEventListener('resize',syncKeyboard);
-    window.addEventListener('pageshow',syncKeyboard);
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncKeyboard();});
-    document.addEventListener('focusout',()=>{setTimeout(syncKeyboard,50);setTimeout(syncKeyboard,300);setTimeout(syncKeyboard,650);});
-  }
+  syncKeyboard();
 }
 
 // --- Instrument: eine Einstellung fuer alle Ansichten ---
@@ -6673,6 +6651,18 @@ function flashOverlayBadge(chordName) {
   });
 }
 
+// The header menu is native HTML and remains usable without the PWA lifecycle.
+document.addEventListener('click', event => {
+  const menu = document.getElementById('headerNav');
+  if (menu?.open && !menu.contains(event.target)) closeHeaderNav();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.getElementById('headerNav')?.open) {
+    closeHeaderNav();
+    document.querySelector('#headerNav summary')?.focus();
+  }
+});
+
 // ===============================================
 // INIT
 // ===============================================
@@ -6687,64 +6677,64 @@ renderSongList();
 installSfPreloadTrigger();
 if (window.SongChordNAS) { SongChordNAS.init(); installBestImportCompatibility(); }
 
-// Temporary, reversible A/B test in this installed GitHub PWA only.
-// This flag is independent of the song library and all NAS credentials.
+// PWA lifecycle: no DOM layout, scroll overrides, or NAS changes.
 const PWA_CACHE_PAUSE = 'songchord_pwa_cache_paused_v1';
-const pwaCacheTestAvailable = location.hostname === 'stefkowski-cpu.github.io' && 'serviceWorker' in navigator;
-function pwaCachePaused() {
-  if (!pwaCacheTestAvailable) return false;
-  const saved = localStorage.getItem(PWA_CACHE_PAUSE);
-  return saved === '1' || (saved === null && window.songChordIOSStandalone === true);
+function songChordPwaPolicy() {
+  const github = location.hostname === 'stefkowski-cpu.github.io' &&
+    new URL('./', location.href).pathname === '/songchord/';
+  const installed = navigator.standalone === true ||
+    (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let previouslyPaused = false;
+  try { previouslyPaused = localStorage.getItem(PWA_CACHE_PAUSE) === '1'; } catch (_) {}
+  // On the actual iPhone, the NAS worked only without the service worker.
+  // Never re-enable it in an installed iOS GitHub app, even after an old opt-in.
+  return {github, direct: github && ((installed && ios) || previouslyPaused)};
 }
-function refreshPwaCacheStatus() {
-  const control = byId('pwaCacheControl');
-  if (!control || !pwaCacheTestAvailable) return;
-  control.hidden = false;
-  const paused = pwaCachePaused(), controlled = !!navigator.serviceWorker.controller;
-  byId('pwaCacheStatus').textContent = paused ? (controlled ? 'Offline-Cache pausiert. Alte Worker-Instanz ist noch aktiv: App vollständig schließen und wieder öffnen.' : 'Offline-Cache pausiert – NAS-Verbindung ohne Service Worker.') : (controlled ? 'Offline-Cache aktiv.' : 'Offline-Cache wird eingerichtet.');
-  byId('pwaCacheToggle').textContent = paused ? 'Offline-Cache wieder aktivieren' : 'Offline-Cache testweise pausieren';
-}
-async function togglePwaCache() {
-  if (!pwaCacheTestAvailable) return;
-  const button = byId('pwaCacheToggle'); button.disabled = true;
-  try {
-    if (pwaCachePaused()) { localStorage.setItem(PWA_CACHE_PAUSE,'0'); location.reload(); return; }
-    const scope = new URL('./', location.href).href;
-    const registration = await navigator.serviceWorker.getRegistration(scope);
-    if (registration && registration.scope !== scope) throw new Error('Andere Service-Worker-Freigabe; Abbruch ohne Änderung.');
-    // Ensure the public app can reload over the Internet before pausing the cache.
-    const check = await fetch(new URL('manifest.json?cachePauseCheck='+Date.now(),scope),{cache:'no-store',credentials:'omit',redirect:'error'});
-    if (!check.ok || !(await check.json()).name) throw new Error('GitHub Pages gerade nicht erreichbar. Offline-Cache bleibt aktiv.');
-    localStorage.setItem(PWA_CACHE_PAUSE,'1');
-    try { if (registration) await registration.unregister(); }
-    catch (error) { localStorage.removeItem(PWA_CACHE_PAUSE); throw error; }
-    location.reload();
-  } catch(e) { toast(e.message || 'Offline-Cache konnte nicht geändert werden.'); button.disabled = false; }
-}
-if ('serviceWorker' in navigator) {
-  if (pwaCacheTestAvailable) {
-    refreshPwaCacheStatus();
-    navigator.serviceWorker.addEventListener('controllerchange',refreshPwaCacheStatus);
-    if (pwaCachePaused() && localStorage.getItem(PWA_CACHE_PAUSE) === null) {
-      const scope=new URL('./',location.href).href;
-      navigator.serviceWorker.getRegistration(scope).then(async registration=>{
-        if(!registration){localStorage.setItem(PWA_CACHE_PAUSE,'1');return;}
-        if(registration.scope!==scope || !navigator.onLine)return;
-        const check=await fetch(new URL('manifest.json?cachePauseCheck='+Date.now(),scope),{cache:'no-store',credentials:'omit',redirect:'error'});
-        if(!check.ok || !(await check.json()).name)return;
-        localStorage.setItem(PWA_CACHE_PAUSE,'1');
-        try { await registration.unregister(); }
-        catch(e) {localStorage.removeItem(PWA_CACHE_PAUSE);return;}
-        location.reload();
-      }).catch(()=>{});
-    }
+async function startSongChordPwa() {
+  const policy = songChordPwaPolicy();
+  const worker = navigator.serviceWorker;
+  const control = byId('pwaCacheControl'), status = byId('pwaCacheStatus');
+  function report(message) {
+    if (policy.github && control && status) { control.hidden = false; status.textContent = message; }
   }
-  if (!pwaCachePaused()) window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(r => { console.log('SW ok:', r.scope); refreshPwaCacheStatus(); })
-      .catch(e => console.warn('SW fehler:', e));
-  });
+  if (!worker) { report('Direkter App-Start ohne Offline-Cache.'); return; }
+  if (!policy.direct) {
+    try {
+      await worker.register('./sw.js');
+      report('Offline-Cache eingerichtet.');
+    } catch (_) { report('Offline-Cache nicht verfügbar. App startet direkt.'); }
+    return;
+  }
+  const scope = new URL('./', location.href).href;
+  try {
+    const registration = await worker.getRegistration(scope);
+    if (registration && registration.scope !== scope) {
+      report('Anderer Service Worker aktiv. Keine Änderung vorgenommen.');
+      return;
+    }
+    if (registration) {
+      // Verify an uncached public asset before removing the exact registration.
+      // If offline, keep the existing cache and do not reload or delete any data.
+      if (navigator.onLine === false) { report('Offline – bestehender Cache bleibt bis zum nächsten Online-Start erhalten.'); return; }
+      const response = await fetch(new URL('manifest.json?pwaStart='+Date.now(), scope), {
+        cache:'no-store', credentials:'omit', redirect:'error'
+      });
+      if (!response.ok || !(await response.json()).name) throw new Error('Public app unavailable');
+      if (!(await registration.unregister())) throw new Error('Registration unchanged');
+    }
+    report(worker.controller
+      ? 'Direkter App-Start vorbereitet. App vollständig schließen und erneut öffnen.'
+      : 'Direkter App-Start ohne Offline-Cache – zum Öffnen wird Internet benötigt.');
+    worker.addEventListener('controllerchange', () => {
+      if (!worker.controller) report('Direkter App-Start ohne Offline-Cache – zum Öffnen wird Internet benötigt.');
+    });
+  } catch (_) {
+    report('Offline-Cache unverändert. Bei Internetverbindung erneut öffnen.');
+  }
 }
+startSongChordPwa();
 
 // ===============================================
 // JAM RECORDER (BETA) — isolated module

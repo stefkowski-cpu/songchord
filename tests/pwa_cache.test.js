@@ -27,8 +27,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0].includes('v44'));
-  assert(stored.has(scope+'songchord-nas.js?v=44'));
+  assert(versions[0].includes('v45'));
+  assert(stored.has(scope+'songchord-nas.js?v=45'));
   function intercept(url, method='GET', mode='navigate') {
     let answer;
     listeners.fetch({request:{url,method,mode,headers:{get:()=>''}},respondWith:p=>{answer=p;}});
@@ -36,7 +36,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   }
   assert.equal((await intercept(scope+'index.html')).file,'index.html');
   assert.equal((await intercept(scope+'other-entry')).file,'index.html');
-  assert.equal((await intercept(scope+'songchord-nas.js?v=44','GET','cors')).file,'songchord-nas.js');
+  assert.equal((await intercept(scope+'songchord-nas.js?v=45','GET','cors')).file,'songchord-nas.js');
   assert.equal(intercept(scope+'api/library'),undefined);
   assert.equal(intercept('https://songchord-heim.synology.me:8794/songchord/api/library'),undefined);
   assert.equal(intercept(scope+'api/pair/redeem','POST','cors'),undefined);
@@ -53,53 +53,56 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   assert.equal(messages[1].results[1],'Anmeldung: HTTP 400');
   listeners.message({data:{type:'SONGCHORD_NAS_PROBE'},source:{url:'https://stefkowski-cpu.github.io/other-app/'},ports,waitUntil:()=>{throw Error('wrong scope');}});
   assert.equal(requests.length,2);
-  // Test the reversible actual UI switch, including the scope guard.
+  // The actual lifecycle module never changes the app's document layout.
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  const section=html.slice(html.indexOf('// Temporary, reversible A/B test in this installed GitHub PWA only.'),html.indexOf('// ===============================================\n// JAM RECORDER (BETA)'));
-  const values=new Map([['chordsheet_songs','keep songs'],['songchord_nas_config_v1','keep config']]);
-  const nodes=new Map();let unregisters=0,reloads=0,toasts=[];
+  const section=html.slice(html.indexOf('// PWA lifecycle:'),html.indexOf('startSongChordPwa();',html.indexOf('// PWA lifecycle:')));
+  const values=new Map([['chordsheet_songs','keep songs'],['songchord_nas_config_v1','keep config'],['songchord_pwa_cache_paused_v1','0']]);
+  const nodes=new Map();let unregisters=0,registers=0,fetches=0;
   let registration={scope,unregister:async()=>{unregisters++;return true;}};
-  const ui={URL,Date,location:{hostname:'stefkowski-cpu.github.io',href:scope,reload:()=>{reloads++;}},
-    navigator:{serviceWorker:{controller:{},getRegistration:async url=>{assert.equal(url,scope);return registration;},addEventListener(){}}},
-    localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
+  const worker={controller:{},getRegistration:async url=>{assert.equal(url,scope);return registration;},register:async url=>{assert.equal(url,'./sw.js');registers++;},addEventListener(){}};
+  const ui={URL,Date,location:{hostname:'stefkowski-cpu.github.io',href:scope},
+    navigator:{standalone:true,userAgent:'iPhone',onLine:true,serviceWorker:worker},
+    localStorage:{getItem:k=>values.get(k)||null},
     byId:k=>{if(!nodes.has(k))nodes.set(k,{});return nodes.get(k);},
-    window:{addEventListener(){}},toast:s=>toasts.push(s),fetch:async()=>({ok:true,json:async()=>({name:'SongChord'})})};
+    fetch:async(url,opts)=>{fetches++;assert.match(url.href,/manifest.json\?pwaStart=/);assert.equal(opts.cache,'no-store');return {ok:true,json:async()=>({name:'SongChord'})};}};
   vm.createContext(ui);vm.runInContext(section,ui);
-  await ui.togglePwaCache();
-  assert.equal(unregisters,1);assert.equal(reloads,1);
-  assert.equal(values.get('songchord_pwa_cache_paused_v1'),'1');
+  assert.equal(ui.songChordPwaPolicy().direct,true);
+  await ui.startSongChordPwa();
+  assert.equal(unregisters,1);assert.equal(registers,0);assert.equal(fetches,1);
+  assert.match(nodes.get('pwaCacheStatus').textContent,/schließen/);
   assert.equal(values.get('chordsheet_songs'),'keep songs');assert.equal(values.get('songchord_nas_config_v1'),'keep config');
-  await ui.togglePwaCache();assert.equal(reloads,2);assert.equal(values.get('songchord_pwa_cache_paused_v1'),'0');
   registration={scope:'https://stefkowski-cpu.github.io/',unregister:async()=>{throw Error('must not unregister root');}};
-  await ui.togglePwaCache();assert.equal(reloads,2);assert.equal(values.get('songchord_pwa_cache_paused_v1'),'0');assert.match(toasts.at(-1),/Andere Service-Worker/);
-  // New iOS installations default to pause; explicit opt-in remains possible.
-  ui.window.songChordIOSStandalone=true;values.delete('songchord_pwa_cache_paused_v1');assert.equal(ui.pwaCachePaused(),true);
-  values.set('songchord_pwa_cache_paused_v1','0');assert.equal(ui.pwaCachePaused(),false);
-  const scrollCalls=[];const active={scrollTop:75,scrollTo:(...a)=>scrollCalls.push(a),scrollBy:(...a)=>scrollCalls.push(a)};
-  const scrollContext={window:{songChordIOSStandalone:true,scrollY:20,scrollTo:(...a)=>scrollCalls.push(a)},document:{querySelector:()=>active}};
+  await ui.startSongChordPwa();assert.equal(unregisters,1);assert.equal(fetches,1);
+  assert.match(nodes.get('pwaCacheStatus').textContent,/Anderer Service Worker/);
+  registration={scope,unregister:async()=>{unregisters++;return true;}};
+  ui.navigator.onLine=false;await ui.startSongChordPwa();assert.equal(unregisters,1);assert.equal(fetches,1);
+  ui.navigator.onLine=true;registration=undefined;worker.controller=null;
+  await ui.startSongChordPwa();assert.equal(registers,0);assert.match(nodes.get('pwaCacheStatus').textContent,/ohne Offline-Cache/);
+  ui.navigator.standalone=false;await ui.startSongChordPwa();assert.equal(registers,1);
+  values.set('songchord_pwa_cache_paused_v1','1');await ui.startSongChordPwa();assert.equal(registers,1);
+  // iPad desktop user agent and display-mode are also covered.
+  values.delete('songchord_pwa_cache_paused_v1');ui.navigator.userAgent='Macintosh';ui.navigator.platform='MacIntel';ui.navigator.maxTouchPoints=5;ui.matchMedia=()=>({matches:true});
+  assert.equal(ui.songChordPwaPolicy().direct,true);
+  ui.location={hostname:'songchord-heim.synology.me',href:'https://songchord-heim.synology.me:8794/songchord/'};
+  assert.equal(ui.songChordPwaPolicy().direct,false);await ui.startSongChordPwa();assert.equal(registers,2);
+  // Exact same browser scroll path and unchanged bottom navigation in every mode.
+  assert.doesNotMatch(html,/sc-ios-shell|songChordIOSStandalone|mountIOSNavigation|--sc-visible-height/);
+  const scrollCalls=[];const scrollContext={window:{scrollY:20,scrollTo:(...a)=>scrollCalls.push(a),scrollBy:(...a)=>scrollCalls.push(a)}};
   vm.createContext(scrollContext);vm.runInContext(html.slice(html.indexOf('function pageScrollTarget()'),html.indexOf('const LAST_SONG_KEY')),scrollContext);
-  assert.equal(scrollContext.pageScrollY(),75);scrollContext.pageScrollTo(0,83);scrollContext.pageScrollBy(0,10);
-  scrollContext.window.songChordIOSStandalone=false;assert.equal(scrollContext.pageScrollY(),20);
+  assert.equal(scrollContext.pageScrollY(),20);scrollContext.pageScrollTo(0,83);scrollContext.pageScrollBy(0,10);
   assert.deepEqual(scrollCalls,[[0,83],[0,10]]);
-  // The actual startup code moves the original tab nodes into the visible header,
-  // only on installed iOS; existing event handlers and button IDs remain intact.
-  function node(id) {
-    return {id, children:[], parentNode:null, get firstChild(){return this.children[0];},
-      appendChild(child){if(child.parentNode)child.parentNode.children.splice(child.parentNode.children.indexOf(child),1);this.children.push(child);child.parentNode=this;return child;}};
+  // Both entry points call exactly the browser's existing actions.
+  const clicked=[], details={open:true}, buttons={headerNav:details};
+  for(const id of ['navList','navJam','navRec','navPrefs']) {
+    assert.match(html,new RegExp('data-nav-target="'+id+'" onclick="selectHeaderNav'));
   }
-  const header=node('header'), nav=node('bottomNav'), body=node('body');
-  const title=node('headerTitle'), back=node('backBtn');
-  body.appendChild(header);body.appendChild(nav);header.appendChild(title);header.appendChild(back);
-  const tabs=['navList','navJam','navRec','navPrefs'].map(node);tabs.forEach(t=>nav.appendChild(t));
-  const mountContext={window:{songChordIOSStandalone:false},document:{getElementById:id=>({header,bottomNav:nav})[id],createElement:()=>node('row')}};
-  vm.createContext(mountContext);
-  vm.runInContext(html.slice(html.indexOf('function mountIOSNavigation()'),html.indexOf('</script>',html.indexOf('function mountIOSNavigation()'))),mountContext);
-  assert.equal(nav.parentNode,body);
-  mountContext.window.songChordIOSStandalone=true;
-  mountContext.mountIOSNavigation();mountContext.mountIOSNavigation();
-  assert.equal(nav.parentNode,header);assert.equal(header.children.length,2);
-  assert.deepEqual(header.children[0].children,[title,back]);assert.deepEqual(nav.children,tabs);
-  assert.match(html,/html\.sc-ios-shell #header #bottomNav \{ position:static;/);
-  assert.match(html,/setHeader\('Einstellungen', window.songChordIOSStandalone === true\)/);
+  const routeContext={document:{getElementById:id=>buttons[id]},
+    showSongList:()=>clicked.push('navList'),showJamBoard:()=>clicked.push('navJam'),
+    openRecorderTab:()=>clicked.push('navRec'),openPrefsSheet:()=>clicked.push('navPrefs')};
+  vm.createContext(routeContext);vm.runInContext(html.slice(html.indexOf('function closeHeaderNav()'),html.indexOf('function setActiveNav(')),routeContext);
+  for(const id of ['navList','navJam','navRec','navPrefs']){details.open=true;routeContext.selectHeaderNav(id);assert.equal(details.open,false);}
+  routeContext.selectHeaderNav('unknown');assert.deepEqual(clicked,['navList','navJam','navRec','navPrefs']);
+  assert.match(html,/setHeader\('Einstellungen', true\)/);
+  assert.match(html,/#bottomNav \{\s*position: fixed; bottom: 0;/);
   console.log('PWA cache tests passed (offline navigation, versioned assets, no API or cross-origin caching).');
 })().catch(err=>{console.error(err);process.exit(1);});

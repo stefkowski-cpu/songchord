@@ -116,3 +116,8 @@ Nachweis auf dem tatsächlichen iPhone: Die GitHub-PWA meldete sich nach Pausier
 ### v44 – iOS-Navigation im sichtbaren Header
 
 Auf dem iPhone zeigte v43 den Header, aber nicht die untere Navigationsleiste. Die vier vorhandenen Tabs werden daher beim Start der installierten iOS-App direkt unter dem Titel in den Header verschoben. Die Einstellungen erhalten zusätzlich einen Zurück-Pfeil. Im Browser bleibt die untere Leiste unverändert; NAS, Anmeldung, Synchronisierung und Service-Worker-Pause bleiben unverändert. Die tatsächliche Darstellung auf dem iPhone muss noch bestätigt werden.
+
+
+### v45 – Browser-first PWA
+
+Die PWA verwendet wieder dieselbe HTML-Struktur, denselben Dokument-Scroll und dieselben Bottom-Tabs wie der funktionierende Browser. Alle experimentellen iOS-Grid-, Viewport- und DOM-Umbauten sind entfernt. Ein natives Hauptmenü in der Titelleiste bietet in beiden Modi dieselben vier Navigationsaktionen; die Einstellungen haben zusätzlich einen Zurück-Pfeil. Der neue PWA-Start ist von der Darstellung getrennt. Nur für die installierte iOS-GitHub-App (oder bei zuvor explizit pausiertem Cache) wird kein Service Worker registriert; eine alte Registrierung wird nur online, nach einem Erreichbarkeitstest und bei exakt passendem SongChord-Scope abgemeldet. Keine Löschung von Cache-Inhalten, lokalen Songs oder Zugangsdaten, kein automatisches Neuladen. Der Start der iPhone-GitHub-PWA benötigt somit Internet. Browser/andere Geräte behalten Offline-Caching, soweit es nicht ausdrücklich früher pausiert wurde. Die NAS, das NAS-Backend und die Request-Logik bleiben unverändert. Ein tatsächlicher iOS-Gerätetest steht aus. Die Diagnose meldet zusätzlich die Position und Größe der Navigation ohne private Daten.

@@ -247,7 +247,7 @@
     pairBusy = true; refreshStatus();
     const output = el('nasDiagReport');
     if (!output) { pairBusy = false; refreshStatus(); return; }
-    output.hidden = false; output.value = 'SONGCHORD V44 – NAS-DIAGNOSE\n';
+    output.hidden = false; output.value = 'SONGCHORD V45 – NAS-DIAGNOSE\n';
     const add = line => { output.value += line + '\n'; };
     const copy = el('nasDiagCopy'); if (copy) {copy.hidden = false; copy.disabled = true;}
     try {
@@ -257,6 +257,15 @@
       if (typeof navigator !== 'undefined') {
         add('Standalone: ' + (navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches)));
         add('Service Worker aktiv: ' + !!navigator.serviceWorker?.controller);
+        if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.getComputedStyle === 'function') {
+          add('Viewport: ' + window.innerWidth + '×' + window.innerHeight + '; sichtbar: ' + Math.round(window.visualViewport?.height || window.innerHeight));
+          for (const id of ['header','headerNav','bottomNav']) {
+            const node = document.getElementById(id);
+            if (!node) { add(id + ': fehlt im DOM'); continue; }
+            const rect = node.getBoundingClientRect(), style = window.getComputedStyle(node);
+            add(id + ': ' + style.display + '; y=' + Math.round(rect.top) + ' h=' + Math.round(rect.height));
+          }
+        }
       }
       async function probe(label, path, options) {
         const controller = new AbortController(), timer = setTimeout(()=>controller.abort(), 8000);
