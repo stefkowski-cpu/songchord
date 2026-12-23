@@ -834,6 +834,22 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .grip-color-label {display:flex;align-items:center;gap:12px;}
 .grip-color-label input {width:52px;height:38px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;}
 @media(max-width:380px){.grip-editor{padding:10px}.grip-board{grid-template-columns:33px repeat(6,minmax(0,1fr))}.grip-filters button{padding:7px 8px}.grip-audio{flex-wrap:wrap}.grip-audio select,.grip-audio button{flex-basis:100%}}
+
+.piano-switch{display:flex;gap:6px;margin:10px 0}
+.piano-switch button{flex:1;background:var(--card,#252639);border:1px solid var(--border,#41435a);color:inherit;border-radius:9px;padding:10px;font:inherit;font-weight:600;cursor:pointer}
+.piano-switch button[aria-pressed=true]{background:#cf294d;color:#fff;border-color:#cf294d}
+.piano-keyboard{height:116px;position:relative;width:100%;margin:8px 0 4px;box-sizing:border-box;overflow:hidden;border-radius:6px;border:1px solid #444;background:#ddd}
+.piano-keyboard.editable{height:174px}
+.piano-key{position:absolute;top:0;padding:0;border:1px solid #9a9aa0;border-radius:0 0 5px 5px;display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;font:600 10px system-ui;user-select:none;touch-action:manipulation}
+.piano-key.white{height:100%;background:#faf9f4;color:#252535;z-index:1}
+.piano-key.black{height:60%;background:#242433;color:#fff;border:1px solid #0e0e16;z-index:2}
+.piano-key.selected{background:#d32e55;color:#fff;border-color:#8c1b34}
+.piano-key span{margin-bottom:8px;pointer-events:none}
+.piano-key.in-key:after{content:'';position:absolute;bottom:2px;width:5px;height:5px;background:#20b86c;border-radius:50%}
+.piano-key:focus-visible{outline:2px solid #16a0ff;outline-offset:-3px}
+#gripGuitarControls[hidden],#gripPianoControls[hidden],#gripCapoLabel[hidden],.piano-preview[hidden]{display:none!important}
+#chordDiagram:has(.piano-keyboard){width:100%;display:block}
+.piano-preview{margin:8px 0}.piano-preview.compact .piano-keyboard{height:64px}.stage-focus #cpPianoPreview{display:none}
 </style>
 </head>
 <body data-view="listView">
@@ -1061,6 +1077,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
         <div class="seg" id="cpEvery" role="group" aria-labelledby="cpEveryLabel"></div>
       </div>
     </div>
+    <div id="cpPianoPreview" class="piano-preview compact" hidden></div>
     <div class="dock-line">
       <div class="cp-chord-current" id="cpCurrentChord">&ndash;</div>
       <div class="cp-next-wrap">Danach<div class="cp-chord-next" id="cpNextChord">&ndash;</div></div>
@@ -1091,7 +1108,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
     <div class="jam-history-scroll" id="jamHistoryScroll"></div>
   </div>
   <div class="jam-create-song-row"><small id="jamSequenceCount" aria-live="polite">0 Akkorde</small><button class="btn primary" id="jamCreateSongBtn" onclick="createSongFromJam()" disabled><svg class="i"><use href="#i-songs"/></svg>Song erstellen</button></div>
-  <div id="jamChordBlocks"></div>
+  <div id="jamPianoPreview" class="piano-preview" hidden></div><div id="jamChordBlocks"></div>
   <div class="jam-legend" id="jamLegend">
     <span><i class="jam-legend-dot" style="background:#22c55e"></i>starker &Uuml;bergang</span>
     <span><i class="jam-legend-dot" style="background:#eab308"></i>gut</span>
@@ -1299,7 +1316,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v51 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v52 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1307,25 +1324,26 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 </main>
 
 <main class="view" id="viewChords">
-  <div class="grip-top"><h2>Akkordbibliothek</h2><button class="btn primary" onclick="gripNew()">+ Neuer Griff</button></div>
+  <div class="grip-top"><h2>Akkordbibliothek</h2><button class="btn primary" id="gripNewBtn" onclick="gripNew()">+ Neuer Griff</button></div>
+  <div class="piano-switch" role="group" aria-label="Instrument"><button data-chord-kind="guitar" onclick="setChordKind('guitar')">Gitarre</button><button data-chord-kind="piano" onclick="setChordKind('piano')">Klavier</button></div>
   <input type="search" class="grip-search" id="gripSearch" placeholder="Akkord suchen, z. B. Am7" aria-label="Akkord suchen" oninput="gripSearch()">
-  <div class="grip-filters"><button data-grip-filter="all" aria-pressed="true" onclick="gripFilter('all')">Alle</button><button data-grip-filter="standard" aria-pressed="false" onclick="gripFilter('standard')">Standard</button><button data-grip-filter="custom" aria-pressed="false" onclick="gripFilter('custom')">Eigene Griffe</button><span id="gripCount" class="grip-muted"></span></div>
+  <div class="grip-filters"><button data-grip-filter="all" aria-pressed="true" onclick="gripFilter('all')">Alle</button><button data-grip-filter="standard" aria-pressed="false" onclick="gripFilter('standard')">Standard</button><button id="gripCustomFilter" data-grip-filter="custom" aria-pressed="false" onclick="gripFilter('custom')">Eigene Griffe</button><span id="gripCount" class="grip-muted"></span></div>
   <div id="gripLibraryList" class="grip-library"></div><button id="gripMore" class="btn quiet" onclick="gripMore()" hidden>Weitere Griffe anzeigen</button>
   <section id="gripEditorPanel" class="grip-editor">
     <div class="grip-top"><h2 id="gripEditorTitle">Neuer Griff</h2><button class="btn quiet" onclick="gripNew()">Leeren</button></div>
     <div class="grip-context">
       <label>Tonart<select id="gripKey" aria-label="Tonart" onchange="gripSetKey(this.value)"><option value="">Frei</option></select></label>
-      <label>Kapodaster<select id="gripCapo" aria-label="Kapodaster" onchange="gripSetCapo(this.value)"><option value="0">Ohne Kapo</option><option value="1">Bund 1</option><option value="2">Bund 2</option><option value="3">Bund 3</option><option value="4">Bund 4</option><option value="5">Bund 5</option><option value="6">Bund 6</option><option value="7">Bund 7</option><option value="8">Bund 8</option><option value="9">Bund 9</option><option value="10">Bund 10</option><option value="11">Bund 11</option><option value="12">Bund 12</option></select></label>
+      <label id="gripCapoLabel">Kapodaster<select id="gripCapo" aria-label="Kapodaster" onchange="gripSetCapo(this.value)"><option value="0">Ohne Kapo</option><option value="1">Bund 1</option><option value="2">Bund 2</option><option value="3">Bund 3</option><option value="4">Bund 4</option><option value="5">Bund 5</option><option value="6">Bund 6</option><option value="7">Bund 7</option><option value="8">Bund 8</option><option value="9">Bund 9</option><option value="10">Bund 10</option><option value="11">Bund 11</option><option value="12">Bund 12</option></select></label>
     </div>
     <label class="grip-auto"><input type="checkbox" id="gripKeyFilter" onchange="renderGripLibrary()" disabled> Bibliothek auf Tonart begrenzen</label>
     <div class="grip-analysis"><strong id="gripRecognized" aria-live="polite"></strong><small id="gripNotes"></small><small id="gripAlternates"></small><small id="gripShapeName"></small><small id="gripKeyStatus"></small></div>
-    <div class="grip-controls"><button id="gripFingerMode" aria-pressed="true" onclick="gripSetMode('finger')">Finger</button><button id="gripBarreMode" aria-pressed="false" onclick="gripSetMode('barre')">Barré</button><button id="gripClearBarre" onclick="gripClearBarre()" hidden>Barré lösen</button></div>
+    <div id="gripGuitarControls"><div class="grip-controls"><button id="gripFingerMode" aria-pressed="true" onclick="gripSetMode('finger')">Finger</button><button id="gripBarreMode" aria-pressed="false" onclick="gripSetMode('barre')">Barré</button><button id="gripClearBarre" onclick="gripClearBarre()" hidden>Barré lösen</button></div>
     <p id="gripHint" class="grip-muted"></p>
     <div class="grip-range"><button class="btn quiet" onclick="gripShift(-1)" aria-label="Tiefere Bünde">−</button><span id="gripFretRange"></span><button class="btn quiet" onclick="gripShift(1)" aria-label="Höhere Bünde">+</button></div>
-    <div id="gripBoard" class="grip-board" aria-label="Gitarrengriffbrett"></div><p id="gripScaleLegend" class="grip-muted" hidden>Grüne Punkte: leitereigene Töne (bei Moll: natürliches Moll).</p>
+    <div id="gripBoard" class="grip-board" aria-label="Gitarrengriffbrett"></div></div><div id="gripPianoControls" hidden><div class="grip-range"><button class="btn quiet" onclick="pianoShift(-1)" aria-label="Tiefere Oktave">−</button><span id="pianoRange"></span><button class="btn quiet" onclick="pianoShift(1)" aria-label="Höhere Oktave">+</button></div><div id="pianoBoard"></div><div class="grip-controls"><button onclick="pianoInvert()" id="pianoInvertBtn">Nächste Umkehrung</button><button onclick="pianoRestore()" id="pianoRestoreBtn">Vorlage zurücksetzen</button></div></div><p id="gripScaleLegend" class="grip-muted" hidden>Grüne Punkte: leitereigene Töne (bei Moll: natürliches Moll).</p>
     <div class="grip-audio"><select id="gripInstrument" aria-label="Gitarrenklang" onchange="preloadStudioInstrument(this.value)"><option value="guitar">Akustikgitarre</option><option value="eguitar">E-Gitarre · rau</option></select><button class="btn primary" id="gripPlayBtn" onclick="gripPlay()">▶ Griff abspielen</button></div>
     <label class="grip-auto"><input type="checkbox" id="gripAuto" checked> Bei Änderungen automatisch abspielen</label>
-    <div class="grip-save"><label for="gripName">Name des eigenen Griffs</label><input id="gripName" type="text" maxlength="48" placeholder="Automatischer Namensvorschlag"><small id="gripSuggestion"></small><label class="grip-color-label">Farbe <input type="color" id="gripColor" value="#ab527c" onchange="gripColorChanged()"></label><button class="btn primary" id="gripSaveBtn" onclick="gripSave()">Eigenen Griff speichern</button><button class="btn quiet" id="gripCopyBtn" onclick="gripSave(true)" hidden>Als neuen Griff speichern</button><button class="btn quiet" id="gripDeleteBtn" onclick="gripDelete()" hidden>Eigenen Griff löschen</button><small>Eigene Griffe werden auf diesem Gerät gespeichert. In einen Song eingefügte Griffe werden mit dem Song gespeichert.</small></div>
+    <div class="grip-save"><label for="gripName" id="gripNameLabel">Name des eigenen Griffs</label><input id="gripName" type="text" maxlength="48" placeholder="Automatischer Namensvorschlag"><small id="gripSuggestion"></small><label class="grip-color-label">Farbe <input type="color" id="gripColor" value="#ab527c" onchange="gripColorChanged()"></label><button class="btn primary" id="gripSaveBtn" onclick="gripSave()">Eigenen Griff speichern</button><button class="btn quiet" id="gripCopyBtn" onclick="gripSave(true)" hidden>Als neuen Griff speichern</button><button class="btn quiet" id="gripDeleteBtn" onclick="gripDelete()" hidden>Eigenen Griff löschen</button><small>Eigene Griffe werden auf diesem Gerät gespeichert. In einen Song eingefügte Griffe werden mit dem Song gespeichert.</small></div>
   </section>
 </main>
 
@@ -1364,7 +1382,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <div id="notePickerSection"></div>
   <input type="text" id="chordInput" placeholder="Oder Akkord eintippen" aria-label="Akkord eintippen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly inputmode="none">
   <div class="autocomplete-list" id="autocompleteList"></div>
-  <div id="chordDiagram"></div>
+  <div class="piano-switch" role="group" aria-label="Akkorddiagramm"><button data-chord-kind="guitar" onclick="setChordKind('guitar',true)">Gitarre</button><button data-chord-kind="piano" onclick="setChordKind('piano',true)">Klavier</button></div><div id="chordDiagram"></div>
   <div class="popup-actions">
     <button class="popup-btn-del" id="chordDeleteBtn" onclick="deleteChord()" style="display:none">L&ouml;schen</button>
     <button class="popup-btn-save" id="chordOkBtn" onclick="saveChord()" disabled>&Uuml;bernehmen</button>
@@ -2160,7 +2178,7 @@ function syncInstrumentSelects() {
   const v = INSTRUMENTS[localStorage.getItem('chordsheet_instrument')] ? localStorage.getItem('chordsheet_instrument') : 'piano';
   document.querySelectorAll('.instrument-select').forEach(s => { if (!s.options.length) s.innerHTML = instrumentOptions(); s.value = v; });
 }
-function setInstrument(v) { if (!INSTRUMENTS[v]) return; localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); }
+function setInstrument(v) { if (!INSTRUMENTS[v]) return; localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); if(document.body.dataset.view==='viewJam')updateJamPiano();else if(document.body.dataset.view==='viewPlay')updateCpDisplay(); }
 
 // ===== Dark Mode =====
 function setTheme(mode) {
@@ -5318,7 +5336,7 @@ const ENHARMONIC_MAP = {'C#':'Db','Db':'C#','D#':'Eb','Eb':'D#','F#':'Gb','Gb':'
 function lookupChordDiagram(name) {
   if (!name) return null;
   const custom=typeof customGripFor==='function'?customGripFor(name):null;
-  if(custom)return gripDiagram(custom);
+  if(custom)return custom.kind==='piano'?null:gripDiagram(custom);
   if (Object.hasOwn(CHORD_DB,name)) return CHORD_DB[name];
   // Try enharmonic root swap
   const parsed = parseChordRoot(name);
@@ -5332,7 +5350,10 @@ function lookupChordDiagram(name) {
 function renderChordDiagram(chordName) {
   const container = document.getElementById('chordDiagram');
   if (!container) return;
+  syncChordKind();
   if (!chordName) { container.innerHTML = ''; return; }
+  const custom=customGripFor(chordName);
+  if(getChordKind()==='piano'||custom?.kind==='piano'){const notes=(custom||isValidChord(chordName))?studioVoicing(chordName,'piano'):[];container.innerHTML=notes.length?pianoPreview(notes):'';return;}
   const data = lookupChordDiagram(chordName);
   if (!data) { container.innerHTML = ''; return; }
 
@@ -5651,6 +5672,7 @@ const studioIsGuitar = instrument => instrument === 'guitar' || instrument === '
 // requested chord. Piano voicings have a lower bass instead of clustered C4 notes.
 function studioVoicing(chord, instrument) {
   const custom=typeof customGripFor==='function'?customGripFor(chord):null;
+  if(custom?.kind==='piano')return custom.notes.slice();
   if(custom)return gripMidi(custom.frets,custom.capo??0);
   const parsed = parseChordRoot(chord);
   if (!parsed) return [];
@@ -5872,7 +5894,8 @@ function playChordSound(chordName, instrument, duration=2) {
 function playPreviewChord() {
   const chord=document.getElementById('chordInput').value.trim();
   if(!chord)return;
-  return playStudioChord(chord,selectedStudioInstrument(),2,'preview');
+  const selected=selectedStudioInstrument(), piano=getChordKind()==='piano'||customGripFor(chord)?.kind==='piano';
+  return playStudioChord(chord,piano?(selected==='epiano'?'epiano':'piano'):(selected==='eguitar'?'eguitar':'guitar'),2,'preview');
 }
 
 // ===== Akkordbibliothek und Griffeditor =====
@@ -5880,6 +5903,9 @@ const GRIP_STORAGE='songchord_custom_grips_v1', GRIP_COLOR='#ab527c';
 const GRIP_TUNING=[40,45,50,55,59,64], GRIP_STRINGS=['E','A','D','G','H','e'];
 const GRIP_NAME_RE=/^[\p{L}\p{N} #♭♯+()\[\]\/._·-]{1,48}$/u;
 function validGrip(g) {
+  if(g?.kind==='piano')return typeof g.name==='string'&&GRIP_NAME_RE.test(g.name)&&
+    /^#[a-f0-9]{6}$/i.test(g.color)&&Array.isArray(g.notes)&&g.notes.length>0&&g.notes.length<=16&&
+    g.notes.every(n=>Number.isInteger(n)&&n>=24&&n<=95)&&new Set(g.notes).size===g.notes.length;
   return !!g && typeof g.name==='string' && GRIP_NAME_RE.test(g.name) &&
     Array.isArray(g.frets) && g.frets.length===6 && g.frets.every(f=>Number.isInteger(f)&&f>=-1&&f<=24-(g.capo??0)) &&
     (g.capo==null||(Number.isInteger(g.capo)&&g.capo>=0&&g.capo<=12)) &&
@@ -5894,7 +5920,9 @@ function customGripFor(name, song) {
   if(song===undefined && typeof getSong==='function' && typeof currentSongId!=='undefined' && document.body.dataset.view!=='viewChords')song=getSong(currentSongId);
   const own=Array.isArray(song?.customGrips)?song.customGrips.find(g=>validGrip(g)&&g.name===name):null;
   if(own)return own;
-  return readCustomGrips().find(g=>g.name===name)||null;
+  const local=readCustomGrips().find(g=>g.name===name);if(local)return local;
+  if(typeof songs!=='undefined')for(const other of songs){const found=Array.isArray(other.customGrips)&&other.customGrips.find(g=>validGrip(g)&&g.name===name);if(found)return found;}
+  return null;
 }
 function gripMidi(frets,capo=0) {return frets.flatMap((f,i)=>f>=0?[GRIP_TUNING[i]+f+capo]:[]);}
 // The chosen key describes sounding pitches, not the shape behind the capo.
@@ -5930,7 +5958,10 @@ function gripBarreFromDiagram(d) {
 }
 const GRIP_QUALITIES=['','m','5','7','maj7','m7','sus2','sus4','dim','aug','dim7','m7b5','6','m6','add9','9','maj9','m9','7sus4','mmaj7','7b5','7#5','7b9','7#9','7#11','11','m11','13','6/9','aug7'];
 function identifyGrip(frets,capo=0,key='') {
-  const notes=gripMidi(frets,capo).sort((a,b)=>a-b);
+  return identifyNoteSet(gripMidi(frets,capo),key);
+}
+function identifyNoteSet(pitches,key='') {
+  const notes=pitches.slice().sort((a,b)=>a-b);
   if(!notes.length)return {name:'',matches:[],notes:[],known:false};
   const pcs=[...new Set(notes.map(n=>n%12))].sort((a,b)=>a-b), bass=notes[0]%12, matches=[];
   for(const root of pcs) for(const [rank,mod] of GRIP_QUALITIES.entries()) {
@@ -5958,6 +5989,79 @@ function gripAttachToSong(song,name) {
   song.customGrips.push(JSON.parse(JSON.stringify(g)));
 }
 let gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null,capo:0};
+let pianoEditor={notes:[],base:48,source:'',savedName:'',color:GRIP_COLOR};
+let chordKind='guitar',gripAudioKind='';
+try{if(localStorage.getItem('songchord_chord_kind')==='piano')chordKind='piano';}catch(_){}
+function getChordKind(){return chordKind;}
+function syncChordKind(){document.querySelectorAll('[data-chord-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chordKind===chordKind)));}
+function setChordKind(kind,popup=false){
+  if(!['piano','guitar'].includes(kind))return;
+  chordKind=kind;try{localStorage.setItem('songchord_chord_kind',kind);}catch(_){}
+  syncChordKind();
+  if(popup){renderChordDiagram(byId('chordInput').value);return;}
+  byId('gripName').value=(kind==='piano'?pianoEditor:gripEditor).savedName||'';
+  stopStudioChannel('grip');renderGripLibrary();renderGripEditor(false);
+}
+function pianoLabel(n,key=''){return gripNote(n,key)+(Math.floor(n/12)-1);}
+function pianoTemplate(name){
+  const p=parseChordRoot(name), root=p&&noteToSemitone(p.root);
+  if(root===undefined||root===null)return [];
+  const top=48+root, notes=getChordIntervals(p.modifier).map(i=>top+i);
+  const slash=/\/([A-H][#b]?)$/.exec(name);
+  if(slash){const pc=noteToSemitone(slash[1]);if(pc!==undefined){const idx=notes.findIndex(n=>n%12===pc);if(idx>=0)notes.splice(idx,1);notes.push(top-((root-pc+12)%12||12));}}
+  return [...new Set(notes)].sort((a,b)=>a-b);
+}
+function pianoFit(notes){return notes.length?Math.max(24,Math.min(72,12*Math.floor(Math.min(...notes)/12))):48;}
+function pianoKeyboard(notes,base=48,editable=false,key='',octaves=2){
+  const whites=[0,2,4,5,7,9,11], blacks=[[1,1],[3,2],[6,4],[8,5],[10,6]], selected=new Set(notes), scale=gripScale(key), w=100/(7*octaves);
+  let html='<div class="piano-keyboard'+(editable?' editable':'')+'" aria-label="Klaviertastatur">';
+  function cell(n,left,width,black){
+    const on=selected.has(n), label=pianoLabel(n,key), cls='piano-key '+(black?'black':'white')+(on?' selected':'')+(scale.has(n%12)?' in-key':'');
+    const attr=' class="'+cls+'" style="left:'+left+'%;width:'+width+'%" aria-label="'+esc(label)+'"';
+    const body='<span>'+esc(on||!black&&n%12===0?label:'')+'</span>';
+    return editable?'<button type="button"'+attr+' aria-pressed="'+on+'" onclick="pianoToggle('+n+')">'+body+'</button>':'<span'+attr+'>'+body+'</span>';
+  }
+  for(let o=0;o<octaves;o++)whites.forEach((v,i)=>{html+=cell(base+12*o+v,(7*o+i)*w,w,false);});
+  for(let o=0;o<octaves;o++)blacks.forEach(([v,i])=>{html+=cell(base+12*o+v,(7*o+i-.31)*w,.62*w,true);});
+  return html+'</div>';
+}
+function pianoPreview(notes){
+  if(!notes.length)return '';
+  const base=12*Math.floor(Math.min(...notes)/12), octaves=Math.max(2,Math.floor((Math.max(...notes)-base)/12)+1);
+  return pianoKeyboard(notes,base,false,'',octaves)+'<small class="grip-muted">'+notes.map(n=>pianoLabel(n)).join(' · ')+'</small>';
+}
+function pianoToggle(n){const s=pianoEditor;if(s.notes.includes(n))s.notes=s.notes.filter(x=>x!==n);else if(s.notes.length<16)s.notes=[...s.notes,n].sort((a,b)=>a-b);else{toast('Maximal 16 Töne.');return;}renderGripEditor(true);}
+function pianoShift(step){pianoEditor.base=Math.max(24,Math.min(72,pianoEditor.base+step*12));renderGripEditor(false);}
+function pianoInversion(notes){const sorted=notes.slice().sort((a,b)=>a-b);if(sorted.length<2)return sorted;let low=sorted.shift();while(low<=sorted.at(-1))low+=12;return low<=95?[...sorted,low]:notes.slice();}
+function pianoInvert(){pianoEditor.notes=pianoInversion(pianoEditor.notes);pianoEditor.base=pianoFit(pianoEditor.notes);renderGripEditor(true);}
+function pianoRestore(){if(!pianoEditor.source)return;const custom=gripCatalogueCustoms().find(g=>g.kind==='piano'&&g.name===pianoEditor.source);pianoEditor.notes=custom?custom.notes.slice():pianoTemplate(pianoEditor.source);pianoEditor.base=pianoFit(pianoEditor.notes);renderGripEditor(true);}
+function renderPianoEditor(sound){
+  const s=pianoEditor,a=identifyNoteSet(s.notes,gripKey),scale=gripScale(gripKey),out=s.notes.filter(n=>!scale.has(n%12));
+  byId('gripKey').value=gripKey;byId('gripKeyFilter').disabled=!scale.size;
+  byId('gripShapeName').textContent='';byId('gripScaleLegend').hidden=!scale.size;
+  byId('gripKeyStatus').textContent=scale.size&&s.notes.length?(out.length?'Tonartfremde Töne: '+[...new Set(out.map(n=>gripNote(n,gripKey)))].join(' · '):'Alle Töne liegen in '+gripKey):'';
+  byId('gripEditorTitle').textContent=s.savedName||s.source||'Neuer Klavierakkord';
+  byId('gripRecognized').textContent=a.known?a.name+(a.omittedFifth?' (ohne Quinte)':''):s.notes.length?'Kein Standardakkord erkannt':'Noch keine Töne';
+  byId('gripRecognized').style.cssText=a.known?chordBg(a.name):'';
+  byId('gripNotes').textContent=s.notes.length?'Töne: '+s.notes.map(n=>pianoLabel(n,gripKey)).join(' · '):'Tasten antippen, um Töne hinzuzufügen oder zu entfernen.';
+  byId('gripAlternates').textContent=a.matches.length>1?'Auch möglich: '+a.matches.slice(1,4).join(' · '):'';
+  byId('gripSuggestion').textContent=a.name?'Namensvorschlag: '+a.name:'';
+  byId('gripColor').value=s.color;byId('gripPlayBtn').disabled=!s.notes.length;byId('gripSaveBtn').disabled=!s.notes.length;
+  byId('gripSaveBtn').textContent=s.savedName?'Änderungen speichern':'Eigenen Klavierakkord speichern';
+  byId('gripCopyBtn').hidden=!s.savedName;byId('gripDeleteBtn').hidden=!s.savedName;
+  byId('pianoInvertBtn').disabled=s.notes.length<2;byId('pianoRestoreBtn').disabled=!s.source;
+  byId('pianoRange').textContent=pianoLabel(s.base)+' – '+pianoLabel(s.base+23);
+  byId('pianoBoard').innerHTML=pianoKeyboard(s.notes,s.base,true,gripKey);
+  if(sound){if(byId('gripAuto').checked)gripPlay();else stopStudioChannel('grip');}
+}
+function renderPianoLibrary(){
+  const q=byId('gripSearch').value.trim().toLowerCase(),scale=gripScale(gripKey),onlyKey=scale.size&&byId('gripKeyFilter').checked;
+  const custom=gripCatalogueCustoms().filter(g=>g.kind==='piano').map(g=>({...g,custom:true}));
+  const standard=[...new Set([...Object.keys(CHORD_DB),...(typeof allChords!=='undefined'?allChords:[])])].map(name=>({name,custom:false,color:getChordColor(name),notes:pianoTemplate(name)})).filter(g=>g.notes.length);
+  gripLibraryEntries=(gripLibraryMode==='custom'?custom:gripLibraryMode==='standard'?standard:[...custom,...standard]).filter(g=>(!onlyKey||g.notes.every(n=>scale.has(n%12)))&&(!q||g.name.toLowerCase().includes(q)||identifyNoteSet(g.notes,gripKey).name.toLowerCase().includes(q)));
+  byId('gripLibraryList').innerHTML=gripLibraryEntries.slice(0,gripLibraryLimit).map((g,i)=>'<button type="button" class="grip-library-item" onclick="gripLoadEntry('+i+')"><span class="grip-library-badge" style="'+colorStyle(g.color)+'">'+esc(g.name)+'</span><small>'+g.notes.map(n=>pianoLabel(n,gripKey)).join(' · ')+'</small></button>').join('')||'<p class="grip-muted">Keine passenden Akkorde.</p>';
+  byId('gripMore').hidden=gripLibraryEntries.length<=gripLibraryLimit;byId('gripCount').textContent=gripLibraryEntries.length+' Akkorde';
+}
 let gripKey='';
 try{gripKey=localStorage.getItem('songchord_grip_key')||'';}catch(_){}
 function gripSetKey(key){gripKey=key;try{localStorage.setItem('songchord_grip_key',key);}catch(_){}renderGripEditor(false);renderGripLibrary();}
@@ -5968,15 +6072,21 @@ function showChordLibrary() {
   const keySelect=byId('gripKey');
   keySelect.innerHTML='<option value="">Frei</option>'+ALL_KEYS.map(k=>'<option value="'+k+'">'+(k.endsWith('m')?k.slice(0,-1)+'-Moll':k+'-Dur')+'</option>').join('');
   if(!ALL_KEYS.includes(gripKey))gripKey='';
-  preloadStudioInstrument(byId('gripInstrument').value||'guitar');renderGripLibrary();renderGripEditor(false);
+  syncChordKind();renderGripLibrary();renderGripEditor(false);
 }
 function gripNew() {
+  if(chordKind==='piano'){pianoEditor={notes:[],base:pianoEditor.base,source:'',savedName:'',color:GRIP_COLOR};byId('gripName').value='';renderGripEditor(false);stopStudioChannel('grip');byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});return;}
   gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null,capo:gripEditor.capo};
   byId('gripName').value='';renderGripEditor(false);stopStudioChannel('grip');
   byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});
 }
 function gripLoad(name,custom) {
   const g=custom?gripCatalogueCustoms().find(x=>x.name===name):null;
+  if(chordKind==='piano'){
+    const notes=g?.kind==='piano'?g.notes.slice():pianoTemplate(name);if(!notes.length)return;
+    pianoEditor={notes,base:pianoFit(notes),source:name,savedName:g&&readCustomGrips().some(x=>x.name===name)?name:'',color:g?.color||GRIP_COLOR};
+    byId('gripName').value=pianoEditor.savedName;renderGripEditor(true);renderGripLibrary();byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});return;
+  }
   const d=g?gripDiagram(g):CHORD_DB[name];
   if(!d)return;
   const capo=g?(g.capo??0):gripEditor.capo;
@@ -5991,9 +6101,10 @@ function gripCatalogueCustoms(){
   return [...byName.values()];
 }
 function renderGripLibrary() {
+  if(chordKind==='piano'){renderPianoLibrary();return;}
   const q=byId('gripSearch').value.trim().toLowerCase();
   const scale=gripScale(gripKey), onlyKey=scale.size&&byId('gripKeyFilter').checked;
-  const custom=gripCatalogueCustoms().map(g=>({name:g.name,custom:true,color:g.color,frets:g.frets,capo:g.capo??0}));
+  const custom=gripCatalogueCustoms().filter(g=>g.kind!=='piano').map(g=>({name:g.name,custom:true,color:g.color,frets:g.frets,capo:g.capo??0}));
   const standard=Object.entries(CHORD_DB).map(([name,d])=>({name,custom:false,color:getChordColor(name),frets:d.frets,capo:gripEditor.capo})).filter(g=>gripCapoFits(g.frets,g.capo));
   gripLibraryEntries=(gripLibraryMode==='custom'?custom:gripLibraryMode==='standard'?standard:[...custom,...standard])
     .filter(x=>!onlyKey||gripMidi(x.frets,x.capo).every(n=>scale.has(n%12)))
@@ -6031,10 +6142,20 @@ function gripApplyCell(state,i,f) {
 }
 function gripTap(i,f){renderGripEditor(gripApplyCell(gripEditor,i,f));}
 function gripPlay(){
+  if(chordKind==='piano'){if(!pianoEditor.notes.length){stopStudioChannel('grip');return;}return playStudioNotes(pianoEditor.notes,byId('gripInstrument').value==='epiano'?'epiano':'piano',2.4,'grip');}
   const notes=gripMidi(gripEditor.frets,gripEditor.capo);if(!notes.length){stopStudioChannel('grip');return;}
   return playStudioNotes(notes,byId('gripInstrument').value||'guitar',2.4,'grip');
 }
 function renderGripEditor(sound) {
+  const piano=chordKind==='piano';
+  byId('gripGuitarControls').hidden=piano;byId('gripPianoControls').hidden=!piano;byId('gripCapoLabel').hidden=piano;
+  byId('gripNewBtn').textContent=piano?'+ Neuer Akkord':'+ Neuer Griff';
+  byId('gripCustomFilter').textContent=piano?'Eigene Akkorde':'Eigene Griffe';byId('gripMore').textContent=piano?'Weitere Akkorde anzeigen':'Weitere Griffe anzeigen';
+  byId('gripNameLabel').textContent=piano?'Name des eigenen Klavierakkords':'Name des eigenen Griffs';
+  byId('gripPlayBtn').textContent=piano?'▶ Akkord abspielen':'▶ Griff abspielen';
+  byId('gripCopyBtn').textContent=piano?'Als neuen Akkord speichern':'Als neuen Griff speichern';byId('gripDeleteBtn').textContent=piano?'Eigenen Akkord löschen':'Eigenen Griff löschen';
+  if(gripAudioKind!==chordKind){gripAudioKind=chordKind;const el=byId('gripInstrument');el.innerHTML=piano?'<option value="piano">Konzertflügel</option><option value="epiano">E-Piano</option>':'<option value="guitar">Akustikgitarre</option><option value="eguitar">E-Gitarre · rau</option>';el.value=piano?'piano':'guitar';preloadStudioInstrument(el.value);}
+  if(piano){renderPianoEditor(sound);return;}
   const s=gripEditor, capo=s.capo??0, a=identifyGrip(s.frets,capo,gripKey), b=s.barre;
   const scale=gripScale(gripKey), pitches=gripMidi(s.frets,capo);
   const out=[...new Set(pitches.filter(n=>!scale.has(n%12)).map(n=>gripNote(n,gripKey)))];
@@ -6077,33 +6198,34 @@ function renderGripEditor(sound) {
   byId('gripFretRange').textContent='Bünde '+(s.base+capo)+'–'+(s.base+capo+4);
   if(sound){if(byId('gripAuto').checked)gripPlay();else stopStudioChannel('grip');}
 }
-function gripUniqueName(base,all) {
-  let name=(base+' · Griff').slice(0,48),i=2;
-  while(all.some(g=>g.name.toLowerCase()===name.toLowerCase()))name=(base.slice(0,35)+' · Griff '+i++);
+function gripUniqueName(base,all,suffix='Griff') {
+  let name=(base+' · '+suffix).slice(0,48),i=2;
+  while(all.some(g=>g.name.toLowerCase()===name.toLowerCase()))name=(base.slice(0,35)+' · '+suffix+' '+i++);
   return name;
 }
 function gripSave(copy=false) {
-  const a=identifyGrip(gripEditor.frets,gripEditor.capo,gripKey);if(!a.notes.length)return;
+  const piano=chordKind==='piano', state=piano?pianoEditor:gripEditor;
+  const a=piano?identifyNoteSet(state.notes,gripKey):identifyGrip(gripEditor.frets,gripEditor.capo,gripKey);if(!a.notes.length)return;
   let all=readCustomGrips(),name=byId('gripName').value.trim();
   const reserved=gripCatalogueCustoms();
-  if(copy||!name)name=gripUniqueName(a.name,reserved);
+  if(copy||!name)name=gripUniqueName(a.name,reserved,piano?'Klavier':'Griff');
   if(!GRIP_NAME_RE.test(name)||isValidChord(name)||Object.hasOwn(CHORD_DB,name)){toast('Bitte einen eigenen Namen wählen (z. B. '+a.name+' · Griff).');return;}
-  if(reserved.some(g=>g.name.toLowerCase()===name.toLowerCase()&&(copy||g.name!==gripEditor.savedName))){toast('Dieser Name ist bereits vergeben.');return;}
-  const g={name,frets:gripEditor.frets.slice(),barre:gripEditor.barre?{...gripEditor.barre}:null,color:byId('gripColor').value,logicalName:a.name,capo:gripEditor.capo};
+  if(reserved.some(g=>g.name.toLowerCase()===name.toLowerCase()&&(copy||g.name!==state.savedName))){toast('Dieser Name ist bereits vergeben.');return;}
+  const g=piano?{name,kind:'piano',notes:state.notes.slice(),color:byId('gripColor').value,logicalName:a.name}:{name,frets:gripEditor.frets.slice(),barre:gripEditor.barre?{...gripEditor.barre}:null,color:byId('gripColor').value,logicalName:a.name,capo:gripEditor.capo};
   if(!validGrip(g))return;
   // A rename creates a new entry so existing song references aren't broken.
-  if(!copy&&name===gripEditor.savedName)all=all.filter(x=>x.name!==name);
+  if(!copy&&name===state.savedName)all=all.filter(x=>x.name!==name);
   all.unshift(g);
   try{localStorage.setItem(GRIP_STORAGE,JSON.stringify(all));}catch(_){toast('Griff konnte nicht gespeichert werden.');return;}
-  gripEditor.savedName=name;gripEditor.color=g.color;byId('gripName').value=name;
+  state.savedName=name;state.color=g.color;byId('gripName').value=name;
   renderGripLibrary();renderGripEditor(false);toast('Eigener Griff gespeichert');
 }
 function gripDelete(){
-  const name=gripEditor.savedName;if(!name||!confirm('Eigenen Griff „'+name+'“ löschen? Gespeicherte Song-Griffe bleiben erhalten.'))return;
+  const name=(chordKind==='piano'?pianoEditor:gripEditor).savedName;if(!name||!confirm('Eigenen Griff „'+name+'“ löschen? Gespeicherte Song-Griffe bleiben erhalten.'))return;
   try{localStorage.setItem(GRIP_STORAGE,JSON.stringify(readCustomGrips().filter(g=>g.name!==name)));}catch(_){toast('Griff konnte nicht gelöscht werden.');return;}
   gripNew();renderGripLibrary();
 }
-function gripColorChanged(){gripEditor.color=byId('gripColor').value;}
+function gripColorChanged(){(chordKind==='piano'?pianoEditor:gripEditor).color=byId('gripColor').value;}
 
 // Collect all chords in order for playback
 function collectPlaybackChords() {
@@ -6401,6 +6523,7 @@ function updateCpDisplay() {
   const curEl = byId('cpCurrentChord');
   const nextEl = byId('cpNextChord');
   const cur = cpIsPlaying && cpIndex > 0 ? cpChords[cpIndex - 1] : null;
+  const pianoEl=byId('cpPianoPreview');if(pianoEl){const instrument=selectedStudioInstrument();pianoEl.hidden=!cur||!['piano','epiano'].includes(instrument);pianoEl.innerHTML=pianoEl.hidden?'':pianoPreview(studioVoicing(cur.chord,instrument));}
   curEl.textContent = cur ? cur.chord : '\u2013';
   curEl.style.cssText = cur ? chordBg(cur.chord) : '';
   nextEl.textContent = cpIndex < cpChords.length ? cpChords[cpIndex].chord : (cpChords.length ? 'Ende' : 'Keine Akkorde');
@@ -6860,6 +6983,8 @@ function renderJamAllChords() {
     }
     html += '</div>';
   });
+  const mine=gripCatalogueCustoms();
+  if(mine.length){html+='<div class="jam-key-block"><div class="jam-key-block-label">Eigene Akkorde</div><div class="jam-chord-grid">'+mine.map(g=>'<button class="jam-chord-btn" data-jam-chord="'+esc(g.name)+'" data-jam-key="'+esc(jamActiveKeys[0])+'" data-jam-deg="-1" style="'+colorStyle(g.color)+'" onclick="playJamChordByName(this.dataset.jamChord,this.dataset.jamKey,-1)"><span class="jam-chord-numeral">'+(g.kind==='piano'?'Klavier':'Gitarre')+'</span><span class="jam-chord-name">'+esc(g.name)+'</span></button>').join('')+'</div></div>';}
   container.innerHTML = html;
   applyJamTransitions();
 }
@@ -6921,8 +7046,10 @@ function bestOf(a, b) {
 }
 
 // --- History ---
+function updateJamPiano(){const el=byId('jamPianoPreview');if(!el)return;const instrument=selectedStudioInstrument(),name=jamHistoryList.at(-1);el.hidden=!name||!['piano','epiano'].includes(instrument);el.innerHTML=el.hidden?'':pianoPreview(studioVoicing(name,instrument));}
 function renderJamHistory() {
   const el = document.getElementById('jamHistoryScroll');
+  if(typeof updateJamPiano==='function')updateJamPiano();
   byId('jamCreateSongBtn').disabled=!jamHistoryList.length;
   byId('jamSequenceCount').textContent=jamHistoryList.length+(jamHistoryList.length===1?' Akkord':' Akkorde');
   if (!jamHistoryList.length) {

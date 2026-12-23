@@ -161,3 +161,7 @@ Jeder geöffnete Song beginnt in der Akkordansicht. Über **Text bearbeiten** we
 ### v51 – Song aus Jam Board
 
 Die vollständige aktuelle Jam-Akkordfolge (einschließlich Wiederholungen) bleibt im Verlauf erhalten, nicht nur die letzten zwölf Einträge. Rückgängig und Löschen gelten für die gesamte Folge. **Song erstellen** speichert sie als normalen Song mit der Tonart des ersten gespielten Akkords, vier Akkorden pro leerer Textzeile und frei bearbeitbaren Positionswerten. Kein Rhythmus oder Aufnahmedauer wird abgeleitet. Die erste Texteingabe in akkordgefüllten leeren Zeilen erhält die vorhandenen Akkordpositionen; Kollisionen beim Verschieben werden abgewiesen. Die Folge bleibt nach dem Speichern im Jam Board verfügbar. Normale Song-Synchronisation, keine NAS-Backend-Änderung.
+
+### v52 – Klavier-Akkorde
+
+Die Akkordbibliothek bietet Gitarre und Klavier. Am Klavier per Taste Noten wählen, Tonart prüfen, Oktaven wechseln, Standardakkorde laden, Umkehrungen spielen und eigene Voicings mit MIDI-Tönen und eigener Farbe speichern. Standardakkorde und eigene Voicings lassen sich mit Konzertflügel oder E-Piano anhören. Das Akkord-Popup bietet Gitarren- und Klavierdiagramme. Im Jam Board und der Akkord-Wiedergabe zeigt die Klaviatur bei gewähltem Klavierklang die tatsächlich gespielten Noten; eigene Akkorde stehen auch im Jam Board zur Auswahl. Eigene Definitionen werden lokal und bei Verwendung im Song mitgespeichert. Kapodaster bleiben ausschließlich Gitarren-Griffen vorbehalten. Keine Änderung an NAS-Backend, Audio-Samples oder Synchronisationslogik.
