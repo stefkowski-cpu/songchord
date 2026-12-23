@@ -323,6 +323,13 @@ select.pick.artist-pick { width: 100%; }
 .lyric-delete-row {display:flex;justify-content:flex-end;margin-top:8px;}
 .lyric-delete-btn {color:var(--accent);min-height:44px;}
 .chord-inline-editor .lyric-delete-btn {width:100%;}
+.lyric-line-actions {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;}
+.lyric-line-actions .btn {min-height:44px;}
+.lyric-line-actions button:disabled {opacity:.42;cursor:default;}
+#lyricInsertModal select {width:100%;min-height:44px;margin:6px 0 14px;}
+#lyricInsertModal textarea {min-height:100px;height:120px;margin-top:6px;}
+#lyricInsertModal label {display:block;font-size:14px;color:var(--ink-2);}
+#lyricInsertModal p {font-size:13px;margin:6px 0 0;}
 .chord-inline-actions .btn {flex:1;min-height:44px;}
 .chord-add-text {display:block;width:100%;margin-top:8px;min-height:40px;color:var(--accent);font-weight:600;text-align:left;}
 .chord-empty-edit {min-height:30px;text-align:left;color:var(--ink-3);cursor:text;width:100%;}
@@ -1044,11 +1051,16 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
     <div class="lyric-delete-row"><button type="button" class="btn quiet lyric-delete-btn" onclick="deleteMainTextLines()" title="Aktuelle oder markierte Zeilen einschließlich Akkorden löschen"><svg class="i"><use href="#i-trash"/></svg>Zeile(n) löschen</button></div>
   </div>
   <div id="sectionEditTab" hidden>
-    <p class="step-hint">Zeilen antippen und als Strophe, Refrain usw. markieren.</p>
+    <div class="lyric-line-actions">
+      <button class="btn quiet" onclick="openLyricInsert()"><svg class="i"><use href="#i-plus"/></svg>Zeilen hinzufügen</button>
+      <button class="btn quiet lyric-delete-btn" id="deleteSelectedLinesBtn" onclick="deleteSelectedLyricLines()" disabled><svg class="i"><use href="#i-trash"/></svg><span id="deleteSelectedLinesLabel">Zeilen löschen</span></button>
+    </div>
+    <p class="step-hint">Zeilen antippen, um sie zuzuordnen oder gemeinsam zu löschen.</p>
     <div id="lineListContainer"></div>
     <div id="assignSectionBar" class="assign-section-bar">
       <div class="bar-head"><span id="assignBarLabel"></span><button onclick="clearLineSelection()">Auswahl aufheben</button></div>
       <div class="bar-buttons" id="assignBarButtons"></div>
+      <div class="lyric-line-actions"><button class="btn quiet lyric-delete-btn" onclick="deleteSelectedLyricLines()"><svg class="i"><use href="#i-trash"/></svg><span id="deleteSelectedBarLabel">Ausgewählte Zeilen löschen</span></button><button class="btn quiet" onclick="openLyricInsert()">+ Zeilen hinzufügen</button></div>
     </div>
   </div>
   <div id="chordEditTab" hidden>
@@ -1062,7 +1074,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
       <select class="pick instrument-select" id="instrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>
     </div>
     <label class="switch" style="margin-top:8px"><input type="checkbox" id="spacerToggle" onchange="setShowSpacers(this.checked)">Zwischenzeilen f&uuml;r Akkorde ohne Text</label>
-    <div class="chord-text-toolbar"><button class="btn quiet" id="chordTextModeBtn" aria-pressed="false" onclick="toggleChordTextMode()"><svg class="i"><use href="#i-pencil"/></svg>Text bearbeiten</button></div>
+    <div class="chord-text-toolbar"><button class="btn quiet" onclick="openLyricInsert()"><svg class="i"><use href="#i-plus"/></svg>Zeilen hinzufügen</button><button class="btn quiet" id="chordTextModeBtn" aria-pressed="false" onclick="toggleChordTextMode()"><svg class="i"><use href="#i-pencil"/></svg>Text bearbeiten</button></div>
     <p class="step-hint" id="chordTextHint" style="margin-top:4px">Tippe auf ein Wort oder einen Punkt, um einen Akkord zu setzen.</p>
     <div id="chordSectionsContainer"></div>
   </div>
@@ -1342,7 +1354,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v57 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v58 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1557,6 +1569,17 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
 </div>
 
+<div class="modal-overlay top" id="lyricInsertModal">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="lyricInsertTitle">
+    <h3 id="lyricInsertTitle">Zeilen hinzufügen</h3>
+    <label for="lyricInsertPosition">Einfügeposition</label>
+    <select id="lyricInsertPosition" class="pick"></select>
+    <label for="lyricInsertText">Text (optional)</label>
+    <textarea id="lyricInsertText" rows="3" placeholder="Eine oder mehrere Zeilen"></textarea>
+    <p>Ohne Text wird eine leere Zeile für Akkorde angelegt.</p>
+    <div class="modal-actions"><button class="btn-primary" onclick="commitLyricInsert()">Hinzufügen</button><button class="btn-cancel" onclick="closeLyricInsert()">Abbrechen</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="songUndoModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="songUndoTitle"><h3 id="songUndoTitle">Bearbeitungsverlauf</h3><div id="songUndoSteps" class="song-edit-steps"></div><div class="modal-actions"><button class="btn-cancel" onclick="closeSongEditTimeline()">Schließen</button></div></div></div>
 <div class="modal-overlay" id="historyModal">
   <div class="modal-box">
@@ -2863,6 +2886,73 @@ function deleteSongLyricLines(song,ids){
   });
   return count;
 }
+// New rows are real lyric lines, not detached virtual spacer rows.
+function insertSongLyricLines(song,secId,index,raw,makeId=uid){
+  const sec=song.sections.find(s=>s.id===secId);
+  if(!Number.isInteger(index)||index<0||(!sec&&(song.sections.length||secId!==null||index!==0))||(sec&&index>sec.lines.length))return [];
+  const lines=String(raw).replace(/\r\n?/g,'\n').split('\n').map(text=>({id:makeId(),text,chords:[],...(!text.trim()?{_chordPlaceholder:true}:{})}));
+  if(!sec){song.sections.push({id:makeId(),type:'Verse',label:'Verse',lines});return lines;}
+  const entries=sec.lines.map((line,oldIndex)=>({line,oldIndex}));
+  entries.splice(index,0,...lines.map(line=>({line,oldIndex:null})));
+  song.sections[song.sections.indexOf(sec)]=lyricSectionWithLines(sec,entries);
+  return lines;
+}
+function lyricInsertOptions(song,selected,secId=null){
+  const targets=[];let preferred=-1;
+  for(const [si,sec] of song.sections.entries()){
+    const name=(si+1)+'. '+(sec.label||sec.type||'Abschnitt');
+    targets.push({secId:sec.id,index:0,label:name+' · '+(sec.lines.length?'vor der ersten Zeile':'erste Zeile')});
+    if(secId===sec.id)preferred=targets.length-1;
+    sec.lines.forEach((line,i)=>{
+      targets.push({secId:sec.id,index:i+1,afterId:line.id,label:name+' · nach Zeile '+(i+1)+': '+(line.text.trim().slice(0,55)||'(leer)')});
+      if(secId===sec.id||(!secId&&selected.has(line.id)))preferred=targets.length-1;
+    });
+  }
+  if(!targets.length)targets.push({secId:null,index:0,label:'Erste Zeile des Songs'});
+  return {targets,preferred:preferred<0?targets.length-1:preferred};
+}
+let lyricInsertSession=null;
+function openLyricInsert(secId=null){
+  if(!prepareSongEditNavigation())return;
+  const song=getSong(currentSongId);if(!song)return;
+  closeChordPopup();stopPlayback();
+  const {targets,preferred}=lyricInsertOptions(song,currentTab==='sections'?selectedLineIds:new Set(),secId);
+  lyricInsertSession={songId:song.id,targets};
+  const pick=byId('lyricInsertPosition');
+  pick.innerHTML=targets.map((t,i)=>'<option value="'+i+'">'+esc(t.label)+'</option>').join('');
+  pick.value=String(preferred);byId('lyricInsertText').value='';
+  byId('lyricInsertModal').classList.add('visible');
+}
+function closeLyricInsert(){
+  lyricInsertSession=null;byId('lyricInsertModal').classList.remove('visible');
+}
+function commitLyricInsert(){
+  const session=lyricInsertSession,song=getSong(currentSongId);
+  if(!session||!song||song.id!==session.songId)return;
+  const target=session.targets[Number(byId('lyricInsertPosition').value)];
+  if(!target)return;
+  const sec=song.sections.find(s=>s.id===target.secId);
+  if(target.index>0&&sec?.lines[target.index-1]?.id!==target.afterId){toast('Einfügeposition hat sich geändert. Bitte erneut auswählen.');closeLyricInsert();return;}
+  const before=captureSongEdit(song),lines=insertSongLyricLines(song,target.secId,target.index,byId('lyricInsertText').value);
+  if(!lines.length){toast('Einfügeposition nicht mehr verfügbar.');return;}
+  const label=lines.length+' Zeile'+(lines.length===1?'':'n')+' hinzugefügt';
+  addHistory(song,'Text',label);
+  if(!finishSongEdit(song,before,label))return;
+  closeLyricInsert();selectedLineIds.clear();
+  if(currentTab==='sections'){renderLineList();updateAssignBar();}else renderChordTab();
+  const row=Array.from(document.querySelectorAll(currentTab==='sections'?'[data-line-id]':'.chord-line-block[data-line]')).find(el=>(el.dataset.lineId||el.dataset.line)===lines[0].id);
+  row?.scrollIntoView({block:'center',behavior:'smooth'});
+  toast(label);
+}
+function deleteSelectedLyricLines(){
+  const song=getSong(currentSongId);if(!song||!selectedLineIds.size||!prepareSongEditNavigation())return;
+  const before=captureSongEdit(song),count=deleteSongLyricLines(song,selectedLineIds);
+  if(!count){clearLineSelection();return;}
+  const label=count+' Zeile'+(count===1?'':'n')+' gelöscht';
+  addHistory(song,'Text',label+' (mit Akkorden)');
+  if(!finishSongEdit(song,before,label))return;
+  clearLineSelection();toast(label);
+}
 function selectedLyricLineRange(value,start,end){
   const first=value.slice(0,start).split('\n').length-1;
   // A selection ending at the start of the next line does not include that line.
@@ -2945,7 +3035,7 @@ function renderLineList() {
   const allLines = getAllLines(song);
 
   if (!allLines.length) {
-    container.innerHTML = '<div class="empty-state">Gib zuerst im Tab <b>Text</b> den Liedtext ein.</div>';
+    container.innerHTML = '<div class="empty-state">Noch keine Zeilen. Füge eine Zeile hinzu.</div>';
     return;
   }
 
@@ -2982,7 +3072,14 @@ function clearLineSelection() { selectedLineIds.clear(); renderLineList(); updat
 
 function updateAssignBar() {
   const bar = document.getElementById('assignSectionBar');
+  const song=getSong(currentSongId);
+  const existing=new Set(song?getFlatLines(song).map(l=>l.id):[]);
+  for(const id of selectedLineIds)if(!existing.has(id))selectedLineIds.delete(id);
   const count = selectedLineIds.size;
+  const label=count===0?'Zeilen löschen':count+' Zeile'+(count===1?'':'n')+' löschen';
+  byId('deleteSelectedLinesBtn').disabled=!count;
+  byId('deleteSelectedLinesLabel').textContent=label;
+  byId('deleteSelectedBarLabel').textContent=label;
   if (count === 0) {
     bar.classList.remove('visible');
     return;
@@ -3020,7 +3117,7 @@ function assignSectionType(type) {
       cur = { id: uid(), type: ln._secType, label: ln._secLabel, lines: [], _spacerChords: ln._spacerChords || {} };
       newSections.push(cur);
     }
-    cur.lines.push({ id: ln.id, text: ln.text, chords: ln.chords });
+    cur.lines.push({ id: ln.id, text: ln.text, chords: ln.chords, ...(ln._chordPlaceholder?{_chordPlaceholder:true}:{}) });
   }
 
   song.sections = newSections;
@@ -3207,7 +3304,7 @@ function renderChordTab() {
       '<div class="chord-section-header">' +
       '<span class="section-badge '+sec.type+'">'+esc(sec.label || sec.type)+'</span>' +
       '</div>' +
-      '<div class="chord-section-body">' + body + (chordTextMode?'<button class="chord-add-text" onclick="beginChordTextEdit(\''+sec.id+'\',null)">+ Textzeile hinzufügen</button>':'') + '</div></div>';
+      '<div class="chord-section-body">' + body + (chordTextMode?'<button class="chord-add-text" onclick="openLyricInsert(\''+sec.id+'\')">+ Zeilen hinzufügen</button>':'') + '</div></div>';
   }).join('');
   markEditingCell();
 }
@@ -3215,7 +3312,7 @@ function renderChordTab() {
 function buildChordLinesWithSpacers(sec) {
   let html = '';
   // Abschnitte ohne Text (Intro, Solo) brauchen die Zwischenzeilen immer
-  const force = showSpacers || !sec.lines.some(l => (l.text || '').trim() || (l.chords && l.chords.length));
+  const force = showSpacers || !sec.lines.some(l => l._chordPlaceholder || (l.text || '').trim() || (l.chords && l.chords.length));
   // Spacer before first line
   html += renderSpacerLine(sec.id, '__pre0', force);
   for (let i = 0; i < sec.lines.length; i++) {
@@ -3263,14 +3360,14 @@ function renderSpacerLine(secId, spacerId, force) {
 function renderChordLineWithDots(secId, ln) {
   const text = ln.text || '';
   // Empty line with no chords: just a small spacer, no dots
-  if (!text.trim() && (!ln.chords || !ln.chords.length)) {
+  if (!text.trim() && !ln._chordPlaceholder && (!ln.chords || !ln.chords.length)) {
     return chordTextMode?'<div class="chord-line-block" data-line="'+ln.id+'"><button class="chord-empty-edit" onclick="beginChordTextEdit(\''+secId+'\',\''+ln.id+'\')">Leere Zeile bearbeiten</button></div>':'<div class="chord-line-spacer"></div>';
   }
   const lastChord = Math.max(-1, ...ln.chords.map(c => c.charIndex));
-  const len = Math.max(text.length, ...ln.chords.map(c => c.charIndex + c.chord.length + 4), !text.trim()&&ln.chords.length?SPACER_COLS:1);
+  const len = Math.max(text.length, ...ln.chords.map(c => c.charIndex + c.chord.length + 4), !text.trim()&&(ln.chords.length||ln._chordPlaceholder)?SPACER_COLS:1);
   const rows = chordRows(text, len).filter(([a]) => !a || a < text.length || a <= lastChord);
   return '<div class="chord-line-block" data-line="'+ln.id+'">' + rows.map(([a, b]) => renderDotRow(secId, ln, a, b) +
-    '<div class="text-display-row" onclick="tapChordText(event,\''+secId+'\',\''+ln.id+'\','+a+','+b+')">' + (esc(text.slice(a, b)) || '&nbsp;') + '</div>').join('') + '</div>';
+    '<div class="text-display-row" onclick="tapChordText(event,\''+secId+'\',\''+ln.id+'\','+a+','+b+')">' + (esc(text.slice(a, b)) || (ln._chordPlaceholder&&chordTextMode?'<span class="empty">Text eingeben</span>':'&nbsp;')) + '</div>').join('') + '</div>';
 }
 
 function renderDotRow(secId, ln, from, to) {
@@ -3412,7 +3509,7 @@ function dragSlot(song,loc){
   }
   const line=sec.lines.find(l=>l.id===loc.lineId);if(!line)return null;
   const text=line.text||'',items=line.chords||[];
-  return {sec,line,items,text,max:Math.max(text.length,...items.map(c=>c.charIndex),!text.trim()&&items.length?SPACER_COLS-1:0)};
+  return {sec,line,items,text,max:Math.max(text.length,...items.map(c=>c.charIndex),!text.trim()&&(items.length||line._chordPlaceholder)?SPACER_COLS-1:0)};
 }
 function dragSetItems(slot,items){
   if(slot.line)slot.line.chords=items;
