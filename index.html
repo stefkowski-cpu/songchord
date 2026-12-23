@@ -758,29 +758,31 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 .rv-image-actions .btn { font-size:13px; padding:6px 10px; min-height:34px; }
 
 
-/* iPhone standalone: header and tabs are real grid rows, not fixed overlays.
-   WebKit can leave both fixed bars outside the visual viewport after a keyboard transition. */
+/* iPhone standalone: keep navigation inside the visible header, not at the viewport bottom. */
 @media screen {
   html.sc-ios-shell, html.sc-ios-shell body { height:100%; overflow:hidden; }
   html.sc-ios-shell body {
     display:grid; grid-template-columns:minmax(0,1fr);
-    grid-template-rows:var(--head-h) minmax(0,1fr) var(--nav-h);
+    grid-template-rows:calc(var(--head-h) + 53px) minmax(0,1fr);
     height:var(--sc-visible-height,100dvh); min-height:0; padding:0;
   }
-  html.sc-ios-shell #header { position:relative; inset:auto; grid-row:1; grid-column:1; height:auto; min-height:0; }
-  html.sc-ios-shell #bottomNav { position:relative; inset:auto; grid-row:3; grid-column:1; height:auto; min-height:0; }
+  html.sc-ios-shell #header { position:relative; inset:auto; grid-row:1; grid-column:1; height:auto; min-height:0; flex-direction:column; align-items:stretch; }
+  html.sc-ios-shell #header .header-main { display:flex; align-items:center; width:100%; min-width:0; height:52px; flex:none; }
+  html.sc-ios-shell #header #bottomNav { position:static; inset:auto; display:flex; width:100%; height:52px; min-height:52px; flex:none; padding:0; border-top:0; border-radius:12px; }
+  html.sc-ios-shell #header #bottomNav button { min-height:44px; }
   html.sc-ios-shell body > .view.active {
     grid-row:2; grid-column:1; align-self:stretch; min-height:0; width:100%;
     overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
   }
-  html.sc-ios-shell body[data-view=reviewView] { grid-template-rows:var(--head-h) minmax(0,1fr) 0px; }
-  html.sc-ios-shell body[data-view=reviewView] #bottomNav { display:none; }
+  html.sc-ios-shell body[data-view=reviewView] { grid-template-rows:calc(var(--head-h) + 1px) minmax(0,1fr); }
+  html.sc-ios-shell body[data-view=reviewView] #header #bottomNav { display:none; }
   html.sc-ios-shell #reviewView { padding-bottom:0; }
   html.sc-ios-shell .rv-bar { position:sticky; bottom:0; margin-inline:calc(-1 * var(--gx)); }
-  html.sc-ios-shell body[data-view=viewPlay] { grid-template-rows:0px minmax(0,1fr) 0px; }
-  html.sc-ios-shell body[data-view=viewPlay] #header, html.sc-ios-shell body[data-view=viewPlay] #bottomNav { display:none; }
+  html.sc-ios-shell body[data-view=viewPlay] { grid-template-rows:0px minmax(0,1fr); }
+  html.sc-ios-shell body[data-view=viewPlay] #header, html.sc-ios-shell body[data-view=viewPlay] #header #bottomNav { display:none; }
   html.sc-ios-shell #viewPlay.active { position:relative; inset:auto; width:100%; max-width:none; overflow:hidden; }
   html.sc-ios-shell #songTabBar { top:6px; }
+  html.sc-ios-shell .artist-head { top:0; }
   html.sc-ios-shell .assign-section-bar { bottom:8px; }
   html.sc-ios-shell body.chord-open { padding:0; }
   html.sc-ios-shell body.chord-open #songView { padding-bottom:72dvh; }
@@ -1238,7 +1240,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v43 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v44 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Kontakt: rubichorn@proton.me</p>
   </div>
@@ -1250,6 +1252,21 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
   <button id="navRec" onclick="openRecorderTab()"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
   <button id="navPrefs" onclick="openPrefsSheet()"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
 </nav>
+<script>
+// Mount the existing navigation inside the header before application initialization.
+function mountIOSNavigation() {
+  if (!window.songChordIOSStandalone) return;
+  const header = document.getElementById('header');
+  const nav = document.getElementById('bottomNav');
+  if (nav.parentNode === header) return;
+  const row = document.createElement('div');
+  row.className = 'header-main';
+  while (header.firstChild) row.appendChild(header.firstChild);
+  header.appendChild(row);
+  header.appendChild(nav);
+}
+mountIOSNavigation();
+</script>
 
 <!-- CHORD PICKER (Bottom-Sheet) -->
 <div id="chordPopup" role="dialog" aria-label="Akkord w&auml;hlen">
@@ -1455,7 +1472,7 @@ body.jam-song #viewJam { padding-bottom: 38dvh; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=43"></script>
+<script src="songchord-nas.js?v=44"></script>
 <script>
 // ===============================================
 // DATA
@@ -1651,7 +1668,7 @@ function darkenColor(hex, amount) {
 function openPrefsSheet() {
   renderColorRows();
   setView('prefsSheet');
-  setHeader('Einstellungen', false);
+  setHeader('Einstellungen', window.songChordIOSStandalone === true);
   setActiveNav('navPrefs');
   if (window.SongChordNAS) SongChordNAS.openSettings();
 }

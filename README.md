@@ -111,3 +111,8 @@ In v41 scheiterten alle NAS-Anfragen aus der installierten App mit aktivem Worke
 ### v43 – stabile Navigation im iOS-Standalone-Modus
 
 Nachweis auf dem tatsächlichen iPhone: Die GitHub-PWA meldete sich nach Pausieren des Service Workers erfolgreich bei der NAS an; die Navigation war jedoch weiterhin unsichtbar. Für installierte iOS-Web-Apps werden Header und Bottom-Navigation deshalb als normale Grid-Zeilen und der aktive Hauptinhalt als eigener Scrollbereich statt als `position: fixed`-Leisten dargestellt. Die App berücksichtigt die sichtbare Höhe des Displays und die Tastatur; normaler Browser und Desktop behalten die bisherige Darstellung. Auf neuen GitHub-iOS-PWAs startet der Service Worker pausiert, damit die einmalige Familiencode-Anmeldung funktioniert. Ohne Worker wird zum Öffnen Internet benötigt; lokale Songs und Gerätefreigaben bleiben erhalten. Cache-Aktivierung ist weiterhin ausdrücklich möglich. Eine belastbare vollständig internetfreie iPhone-Nutzung mit gleichzeitigem NAS-Abgleich bleibt zu lösen; die NAS bleibt v39.
+
+
+### v44 – iOS-Navigation im sichtbaren Header
+
+Auf dem iPhone zeigte v43 den Header, aber nicht die untere Navigationsleiste. Die vier vorhandenen Tabs werden daher beim Start der installierten iOS-App direkt unter dem Titel in den Header verschoben. Die Einstellungen erhalten zusätzlich einen Zurück-Pfeil. Im Browser bleibt die untere Leiste unverändert; NAS, Anmeldung, Synchronisierung und Service-Worker-Pause bleiben unverändert. Die tatsächliche Darstellung auf dem iPhone muss noch bestätigt werden.

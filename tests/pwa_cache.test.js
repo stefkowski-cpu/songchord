@@ -27,8 +27,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0].includes('v43'));
-  assert(stored.has(scope+'songchord-nas.js?v=43'));
+  assert(versions[0].includes('v44'));
+  assert(stored.has(scope+'songchord-nas.js?v=44'));
   function intercept(url, method='GET', mode='navigate') {
     let answer;
     listeners.fetch({request:{url,method,mode,headers:{get:()=>''}},respondWith:p=>{answer=p;}});
@@ -36,7 +36,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   }
   assert.equal((await intercept(scope+'index.html')).file,'index.html');
   assert.equal((await intercept(scope+'other-entry')).file,'index.html');
-  assert.equal((await intercept(scope+'songchord-nas.js?v=43','GET','cors')).file,'songchord-nas.js');
+  assert.equal((await intercept(scope+'songchord-nas.js?v=44','GET','cors')).file,'songchord-nas.js');
   assert.equal(intercept(scope+'api/library'),undefined);
   assert.equal(intercept('https://songchord-heim.synology.me:8794/songchord/api/library'),undefined);
   assert.equal(intercept(scope+'api/pair/redeem','POST','cors'),undefined);
@@ -81,5 +81,25 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
   assert.equal(scrollContext.pageScrollY(),75);scrollContext.pageScrollTo(0,83);scrollContext.pageScrollBy(0,10);
   scrollContext.window.songChordIOSStandalone=false;assert.equal(scrollContext.pageScrollY(),20);
   assert.deepEqual(scrollCalls,[[0,83],[0,10]]);
+  // The actual startup code moves the original tab nodes into the visible header,
+  // only on installed iOS; existing event handlers and button IDs remain intact.
+  function node(id) {
+    return {id, children:[], parentNode:null, get firstChild(){return this.children[0];},
+      appendChild(child){if(child.parentNode)child.parentNode.children.splice(child.parentNode.children.indexOf(child),1);this.children.push(child);child.parentNode=this;return child;}};
+  }
+  const header=node('header'), nav=node('bottomNav'), body=node('body');
+  const title=node('headerTitle'), back=node('backBtn');
+  body.appendChild(header);body.appendChild(nav);header.appendChild(title);header.appendChild(back);
+  const tabs=['navList','navJam','navRec','navPrefs'].map(node);tabs.forEach(t=>nav.appendChild(t));
+  const mountContext={window:{songChordIOSStandalone:false},document:{getElementById:id=>({header,bottomNav:nav})[id],createElement:()=>node('row')}};
+  vm.createContext(mountContext);
+  vm.runInContext(html.slice(html.indexOf('function mountIOSNavigation()'),html.indexOf('</script>',html.indexOf('function mountIOSNavigation()'))),mountContext);
+  assert.equal(nav.parentNode,body);
+  mountContext.window.songChordIOSStandalone=true;
+  mountContext.mountIOSNavigation();mountContext.mountIOSNavigation();
+  assert.equal(nav.parentNode,header);assert.equal(header.children.length,2);
+  assert.deepEqual(header.children[0].children,[title,back]);assert.deepEqual(nav.children,tabs);
+  assert.match(html,/html\.sc-ios-shell #header #bottomNav \{ position:static;/);
+  assert.match(html,/setHeader\('Einstellungen', window.songChordIOSStandalone === true\)/);
   console.log('PWA cache tests passed (offline navigation, versioned assets, no API or cross-origin caching).');
 })().catch(err=>{console.error(err);process.exit(1);});

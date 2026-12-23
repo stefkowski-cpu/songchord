@@ -247,7 +247,7 @@
     pairBusy = true; refreshStatus();
     const output = el('nasDiagReport');
     if (!output) { pairBusy = false; refreshStatus(); return; }
-    output.hidden = false; output.value = 'SONGCHORD V43 – NAS-DIAGNOSE\n';
+    output.hidden = false; output.value = 'SONGCHORD V44 – NAS-DIAGNOSE\n';
     const add = line => { output.value += line + '\n'; };
     const copy = el('nasDiagCopy'); if (copy) {copy.hidden = false; copy.disabled = true;}
     try {
