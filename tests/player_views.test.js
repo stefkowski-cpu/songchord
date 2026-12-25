@@ -61,5 +61,7 @@ assert.deepEqual(vm.runInContext("PLAYER_INSTRUMENTS.flatMap(x=>x[1].map(y=>y[0]
 // Sichtbarer Schalter fuer das automatische Abspielen, nur im Betrieb mit Ton
 assert.match(html,/id="plAuto" onclick="setCpAuto\(!cpAuto\)" aria-label="Automatisch abspielen"/);
 assert.match(html,/\[data-mode=teleprompter\] \.pl-auto \{ display: none; \}/);
+// Akkordspur: Reihenfolge der Bloecke
+assert.match(html,/\.pl-grid \.play-section-label::before \{ content: counter\(block\)/);assert.match(html,/classList\.toggle\('now', k === now\)/);
 for(const id of ['playSheet','playSheetInner','plMirror','plTrack','plTempo','plPlay','playerSheet'])assert.equal(html.split('id="'+id+'"').length,2,id);
 console.log('Player views: stored choices, migration, arrows in both modes and at both ends, repeated chords, sound/text switch, tempo in BPM and bars, layouts, instrument groups.');

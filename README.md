@@ -223,3 +223,4 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - **Griffbild** im Editor, abschaltbar (`songchord_edit_grip`). „Griff bearbeiten“ führt zum Griff-Editor und zurück an dieselbe Stelle.
 - **Tempo:** überall BPM und Takte pro Minute. „Nur Text“ nutzt dasselbe Tempo; eine Zeile dauert so viele Takte, wie ihre Akkorde brauchen, oder fest 1/2/4/8 (`lineBars`). Ein älteres `scrollSpeed` behält sein Lauftempo und wird bei der nächsten Tempoänderung umgerechnet.
 - **Griffe:** F, Fm, F7, Fm7 und C7 korrigiert. Bei Vierklängen darf die Quinte im Gitarrengriff fehlen, damit der gezeigte Griff auch klingt.
+- **Akkordspur im großen Querformat:** Die Blöcke sind nummeriert und mit Pfeilen verbunden. Der laufende Block ist hervorgehoben („Jetzt“), der folgende markiert („Danach“), gespielte treten zurück.
