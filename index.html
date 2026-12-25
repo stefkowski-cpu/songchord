@@ -458,18 +458,6 @@ body.chord-open { padding-bottom: 72dvh; }
 .popup-btn-del { background: var(--surface-2); color: var(--accent); }
 
 /* ===== PLAY-SCREEN ===== */
-#viewPlay.active { position: fixed; inset: 0; z-index: 60; max-width: none; padding: 0; display: flex; flex-direction: column; background: var(--sheet); }
-.play-top-bar { display: flex; align-items: center; padding: var(--sat) max(4px, var(--sar)) 0 max(4px, var(--sal)); height: calc(46px + var(--sat)); flex: none; background: var(--bg); border-bottom: 1px solid var(--line); }
-.play-top-bar .icon-btn { width: 40px; }
-.play-top-bar .seg { flex: 1; min-width: 0; max-width: 420px; margin: 0 auto; padding: 2px; border-radius: 11px; }
-.play-top-bar .seg button { min-height: 34px; padding: 0 4px; border-radius: 9px; font-size: 13px; white-space: nowrap; }
-.play-head { max-width: 800px; margin: 0 auto; padding: 12px var(--gx) 0; }
-.play-title { font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.play-sub { font-size: 13px; color: var(--ink-2); }
-#playSheet { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; font-size: var(--fs, 19px); }
-#playSheetInner { max-width: 800px; margin: 0 auto; padding: 16px var(--gx) 8px; }
-.play-tail { height: 45%; display: flex; justify-content: center; padding-top: 20px; font-size: 14px; color: var(--ink-3); }
-
 /* Notenblatt: Akkord sitzt fest auf seiner Silbe, Zeilen brechen am Wort um */
 .play-section-block { margin-bottom: 1.3em; }
 .play-section-block.Chorus { background: rgba(240,130,50,.1); border-radius: 14px; padding: 10px 12px 6px; margin-inline: -12px; }
@@ -483,58 +471,269 @@ body.chord-open { padding-bottom: 72dvh; }
 .only .p .t { min-height: 0; height: 0; overflow: hidden; }
 .play-badge { font-size: .8em; font-weight: 700; line-height: 1.5; padding: 0 .4em; border-radius: .35em; margin: .2em .3em .1em 0; }
 .play-gap { height: .8em; }
-[data-mode=chords] .play-chord-line { cursor: pointer; }
-.play-chord-line.current-line { background: var(--accent-soft); }
-.play-badge.current { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-.dock { flex: none; background: var(--surface); border-top: 1px solid var(--line); padding: 6px max(10px, var(--sar)) max(6px, calc(var(--sab) - 14px)) max(10px, var(--sal)); }
-.dock > * { max-width: 640px; margin-inline: auto; }
-.dock-line { display: flex; align-items: center; gap: 6px; }
-.dock .btn.main { flex: 1; min-width: 0; min-height: 46px; font-size: 16px; font-weight: 700; padding: 0 8px; border-radius: 12px; }
-.dock .sq { width: 44px; height: 46px; border-radius: 12px; background: var(--surface-2); }
-.cp-chord-current { min-width: 54px; height: 46px; padding: 0 8px; border-radius: 12px; font-size: 21px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; background: var(--surface-2); color: var(--ink-3); }
-.cp-next-wrap { width: 52px; flex: none; font-size: 12px; color: var(--ink-2); line-height: 1.2; }
-.cp-chord-next { font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dock .tempo-btn { width: 50px; flex-direction: column; gap: 1px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.tempo-btn .i { width: 18px; height: 18px; }
-.tempo-btn[aria-expanded=true] { color: var(--accent); }
-.cp-panel { padding: 2px 4px 6px; }
-.cp-panel .cp-auto { flex: 1; min-width: 0; font-size: 14px; line-height: 1.25; }
-.cp-panel select.pick { width: min(45vw, 190px); }
-.speed-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.speed-row .icon-btn { background: var(--surface-2); }
-.speed-row input { margin: 0 6px; }
-.cp-panel .speed-row select.pick { width: 74px; flex: none; }
-.cp-every-label { font-size: 13px; color: var(--ink-2); margin: 6px 0 4px; }
-#cpEvery button { font-size: 13px; padding: 0 2px; white-space: nowrap; }
-#cpSpeedVal { display: block; color: var(--ink-2); font-weight: 500; }
-#tpDock .btn.main { flex: 0 0 56px; }
-#tpDock .btn.main span { display: none; }
-#tpDock input { flex: 1; margin: 0 6px; }
-.tp-info { flex: none; width: 66px; font-size: 12px; color: var(--ink-2); line-height: 1.3; font-variant-numeric: tabular-nums; }
-.tp-info b { display: block; color: var(--ink); font-size: 13px; white-space: nowrap; }
-.tp-grip-controls {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 5px;font-size:13px;color:var(--ink-2)}
-.tp-grip-controls select {width:min(52%,180px);min-height:34px}
-#tpGripPreview {margin:2px auto 6px;max-width:640px;display:flex;flex-direction:column;justify-content:center;min-height:100px}
-#tpGripPreview[hidden] {display:none!important}
-#tpGripPreview[data-kind=guitar] {height:125px}
-#tpGripPreview[data-kind=piano] {height:100px}
-#tpGripPreview .piano-preview {margin:0}
-.tp-grip-heading {display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;margin:0 0 2px}
-.tp-grip-heading strong {padding:2px 8px;border-radius:6px;line-height:1.3}
-.tp-grip-unavailable {text-align:center;color:var(--ink-2);font-size:13px;padding:8px}
-[data-mode=teleprompter] .play-badge.tp-current {outline:2px solid var(--accent);outline-offset:2px}
-@media(max-height:500px){
-  #tpGripPreview[data-kind=guitar] {height:88px;min-height:0}
-  #tpGripPreview[data-kind=piano] {height:78px;min-height:0}
-  #tpGripPreview .piano-keyboard {height:45px}
+/* Player: ein Aufbau, drei Ansichten (data-pview), drei Formate (data-layout) */
+:where(#viewPlay) { --accent: var(--ink); --line: #44486b; --z: 1; --fsb: 18px; --chip: .83; --grip: 100px; --side: max(16px, calc((100% - 720px) / 2)); }
+.light-mode #viewPlay { --line: #d5d2c8; }
+#viewPlay.active { position: fixed; inset: 0; z-index: 60; max-width: none; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--ink); display: grid; grid-template: "head" auto "text" minmax(0,1fr) "panel" auto / minmax(0,1fr); }
+.pl-head { grid-area: head; display: flex; align-items: center; min-width: 0; padding: max(var(--sat), 8px) 8px 8px; }
+.pl-titles { flex: 1; min-width: 0; text-align: center; }
+.play-title { font-size: 17px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-sub { font-size: 13px; line-height: 1.3; min-height: 17px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-text { grid-area: text; position: relative; min-height: 0; min-width: 0; }
+#playSheet { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; font-size: calc(var(--fsb) * var(--z)); }
+#playSheet::-webkit-scrollbar, #plMirror::-webkit-scrollbar, .pl-track::-webkit-scrollbar { display: none; }
+#playSheetInner { padding: 8px var(--side) 0; }
+.play-tail { height: 100%; display: flex; justify-content: center; padding-top: 20px; font-size: 14px; color: var(--ink-3); }
+/* Spiegel-Ansichten: das Blatt bleibt unsichtbarer Taktgeber */
+#viewPlay[data-mirror="1"] #playSheet { visibility: hidden; pointer-events: none; }
+#plMirror { position: absolute; inset: 0; overflow: hidden; scrollbar-width: none; font-size: calc(var(--fsb) * var(--z)); }
+#viewPlay .play-section-block { margin: 0 0 26px; padding: 0; background: none; }
+#viewPlay .play-section-label { margin: 0 0 6px; line-height: 1.3; }
+#viewPlay .section-badge, .pl-sec { display: block; padding: 0; background: none; color: var(--ink-2); font-size: 14px; font-weight: 700; white-space: normal; }
+#viewPlay .play-chord-line { margin: 0 -10px 6px; padding: 4px 10px 6px; border-radius: 12px; line-height: 1.35; }
+#viewPlay .play-badge { font-size: calc(1em * var(--chip)); line-height: 1.6; min-width: 1.73em; padding: 0 .53em; margin: 0 .4em 0 0; border-radius: .47em; text-align: center; display: inline-block; cursor: pointer; }
+#viewPlay .p > span:first-child:not(.t) { display: flex; }
+#viewPlay .p .play-badge { flex: none; }
+#viewPlay .play-chord-line.current-line { background: var(--surface-2); }
+#viewPlay .play-badge.current { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+
+.pl-panel { grid-area: panel; min-width: 0; background: var(--surface); padding: 16px var(--side) max(calc(var(--sab) - 6px), 14px); display: grid; gap: 8px 14px; }
+.pl-now { grid-area: now; min-width: 0; min-height: 0; border-radius: 20px; background: var(--surface-2); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; overflow: hidden; }
+.pl-name { font-size: 46px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.pl-meta { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.pl-notes { display: none; font-size: 16px; font-weight: 700; line-height: 1; white-space: nowrap; word-spacing: .25em; }
+.pl-beats { display: flex; align-items: center; justify-content: center; gap: var(--dot, 8px); min-height: 14px; font-size: 12px; font-weight: 700; line-height: 14px; white-space: nowrap; }
+.pl-beats i { width: var(--dot, 8px); height: var(--dot, 8px); border-radius: 50%; background: currentColor; opacity: .35; }
+.pl-beats i.on { opacity: 1; }
+.pl-grip { grid-area: grip; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink); }
+.pl-guitar { width: var(--grip); height: auto; max-width: 100%; max-height: 100%; min-height: 0; display: block; }
+.pl-guitar .grid { stroke: var(--ink-3); stroke-width: 1.5; fill: none; }
+.pl-guitar .nut { stroke: currentColor; stroke-width: 4; }
+.pl-guitar .open { stroke: currentColor; stroke-width: 2; fill: none; }
+.pl-guitar .bar { stroke: currentColor; stroke-width: 14; stroke-linecap: round; }
+.pl-guitar .dots { fill: currentColor; }
+.pl-guitar text { fill: currentColor; font: 700 13px var(--ui); }
+.pl-keys { width: calc(var(--grip) * 1.35); max-width: 100%; aspect-ratio: 196 / 110; min-height: 0; display: block; box-sizing: border-box; border: 1px solid var(--ink-3); border-radius: 6px; background: #fffefa; overflow: hidden; }
+.pl-keys-box { display: flex; align-items: center; justify-content: center; min-height: 0; max-width: 100%; box-sizing: border-box; }
+.pl-keys .lines { stroke: #565a78; stroke-width: 1; }
+.pl-keys .black { fill: #10111c; }
+.pl-keys .on { fill: var(--pl-chord); }
+.chord-grayscale .pl-keys .on { fill: var(--pl-mono); }
+.pl-grip-notes { display: none; }
+.pl-nogrip { font-size: 13px; line-height: 1.35; text-align: center; color: var(--ink-2); }
+.pl-capo { font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.pl-next { grid-area: next; min-width: 0; border-radius: 20px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
+.pl-next span { font-size: 15px; line-height: 1.2; color: var(--ink-2); }
+.pl-next b { font-size: 26px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.pl-next b.long { font-size: 14px; white-space: normal; }
+.pl-track { grid-area: track; display: none; }
+.pl-progress { grid-area: prog; display: none; height: 4px; border-radius: 2px; background: var(--line); }
+.pl-progress i { display: block; height: 4px; width: 0; border-radius: 2px; background: var(--ink); }
+
+.pl-bar { grid-area: bar; display: grid; align-items: center; gap: 10px 0; grid-template: "tempo tempo tempo" 44px "sound core inst" auto / auto minmax(0,1fr) auto; }
+.pl-tempo { grid-area: tempo; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.pl-tempo button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; }
+.pl-tempo button:active, .pl-jump:active { background: var(--surface-2); }
+.pl-tempo input { flex: 1; min-width: 0; }
+#viewPlay input[type=range]::-webkit-slider-runnable-track { height: 6px; }
+#viewPlay input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6px; background: var(--ink); }
+#viewPlay input[type=range]::-moz-range-thumb { width: 18px; height: 18px; background: var(--ink); }
+.pl-tempo-val { flex: none; width: 66px; text-align: center; font-size: 12px; line-height: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pl-tempo-val b { display: block; font-size: 18px; line-height: 20px; color: var(--ink); }
+.pl-pill { height: 48px; border-radius: 24px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pl-sound { grid-area: sound; width: 96px; font-size: 13px; font-weight: 700; }
+.pl-sound .i { width: 20px; height: 20px; }
+.pl-sound[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.pl-inst { grid-area: inst; width: 84px; }
+.pl-core { grid-area: core; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.pl-jump { flex: none; width: 44px; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pl-jump .i { width: 28px; height: 28px; stroke-width: 2.6; }
+.pl-jump span { max-width: 100%; font-size: 13px; font-weight: 700; line-height: 16px; min-height: 16px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-jump:disabled { opacity: .35; }
+.pl-play { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; }
+.pl-play .i { width: 30px; height: 30px; }
+.pl-play:disabled { opacity: .4; }
+.pl-opt2 { display: none; }
+
+/* Blatt */
+[data-pview=sheet][data-layout=phone] .pl-panel { border-radius: 26px 26px 0 0; grid-template: "now grip next" 112px "bar bar bar" auto / 104px minmax(0,1fr) 88px; }
+[data-pview=sheet][data-diagram=piano]:not([data-layout=pad]) .pl-now { flex-direction: row; justify-content: space-between; padding: 0 16px; border-radius: 18px; }
+[data-pview=sheet][data-diagram=piano]:not([data-layout=pad]) .pl-meta { align-items: flex-end; }
+[data-pview=sheet][data-diagram=piano]:not([data-layout=pad]) .pl-notes { display: block; }
+[data-pview=sheet][data-diagram=piano]:not([data-layout=pad]) .pl-name { font-size: 40px; }
+[data-pview=sheet][data-diagram=piano] .pl-keys-box { width: 100%; height: 100%; }
+[data-pview=sheet][data-diagram=piano] .pl-keys { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 10px; }
+[data-pview=sheet][data-diagram=piano][data-layout=phone] .pl-panel { gap: 10px; grid-template: "now next" 66px "grip grip" 112px "bar bar" auto / minmax(0,1fr) 88px; }
+[data-pview=sheet][data-diagram=piano][data-layout=phone] .pl-next { gap: 5px; border-radius: 18px; }
+
+/* Buehne: Panel loest sich im Raster auf */
+[data-pview=stage] { --fsb: 24px; --chip: .67; --grip: 118px; }
+[data-pview=stage] .pl-panel { display: contents; }
+[data-pview=stage] .pl-progress { display: block; }
+[data-pview=stage] .pl-grip { background: var(--surface); border-radius: 24px; padding: 8px; }
+[data-pview=stage] .pl-now { border-radius: 28px; }
+[data-pview=stage] .pl-next { border-radius: 24px; }
+#viewPlay.active[data-pview=stage][data-layout=phone] { padding: 0 var(--side) max(calc(var(--sab) - 6px), 14px); gap: 0 12px; grid-template: "head head" auto "now now" 128px "grip next" 160px "text text" minmax(0,1fr) "prog prog" 4px "bar bar" auto / minmax(0,1fr) 108px; }
+[data-pview=stage][data-layout=phone] .pl-head { margin: 0 -8px; padding-inline: 0; }
+[data-pview=stage][data-layout=phone] .pl-name { font-size: 84px; }
+[data-pview=stage][data-layout=phone] .pl-beats { --dot: 10px; font-size: 14px; }
+[data-pview=stage][data-layout=phone] :is(.pl-grip, .pl-next) { margin-top: 12px; }
+[data-pview=stage][data-layout=phone] .pl-next b { font-size: 36px; }
+[data-pview=stage][data-layout=phone] .pl-next b.long { font-size: 14px; }
+[data-pview=stage][data-layout=phone] .pl-bar { margin-top: 8px; }
+[data-pview=stage] #plMirror { padding: 16px 10px 0; display: flex; flex-direction: column; gap: 4px; }
+[data-pview=stage] #plMirror[hidden], [data-pview=track] #plMirror[hidden] { display: none; }
+#viewPlay[data-pview=stage] #plMirror .play-chord-line { background: none; margin-bottom: 4px; flex: none; }
+.pl-after { font-size: calc(var(--fsa, 18px) * var(--z)); color: var(--ink-2); --chip: .72; flex: none; }
+
+/* Akkordspur */
+[data-pview=track] .pl-panel { grid-template: "track" 156px "bar" auto / minmax(0,1fr); padding-top: 14px; }
+[data-pview=track] { --grip: 54px; --lead: 126px; }
+[data-pview=track] .pl-now { grid-area: track; width: var(--lead); border-radius: 22px; justify-content: space-between; padding: 10px 6px 8px; }
+[data-pview=track] .pl-name { font-size: 34px; }
+[data-pview=track] .pl-grip { grid-area: track; width: var(--lead); height: max-content; align-self: center; margin-top: 21px; }
+[data-pview=track] .pl-grip > * { box-sizing: content-box; }
+[data-pview=track] .pl-grip:not(:empty) > :is(.pl-guitar, .pl-keys-box, .pl-nogrip) { background: var(--bg); border-radius: 12px; padding: 5px 10px; }
+[data-pview=track] .pl-keys { box-sizing: border-box; }
+[data-pview=track] .pl-nogrip { font-size: 11px; max-width: 90px; }
+[data-pview=track] .pl-capo { display: none; }
+[data-pview=track] .pl-next { display: none; }
+[data-pview=track] .pl-track { display: flex; gap: 10px; margin-left: calc(var(--lead) + 10px); margin-right: calc(-1 * var(--side)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.pl-tile { --grip: 58px; flex: none; width: 94px; border-radius: 18px; background: var(--surface-2); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
+.pl-tile b { font-size: 22px; line-height: 1; padding: 6px 8px; min-width: 33px; border-radius: 10px; max-width: calc(100% - 10px); white-space: nowrap; }
+.pl-tile .pl-nogrip { padding: 0 4px; }
+
+/* iPhone quer und iPad quer */
+[data-layout=pad] { --side: 32px; }
+[data-layout=land] { --side: 16px; --l: max(var(--sal), 16px); --r2: max(calc(var(--sar) - 3px), 14px); --b: max(calc(var(--sab) - 1px), 14px); }
+[data-layout=land] .pl-head { position: absolute; z-index: 1; left: max(calc(var(--sal) - 39px), 4px); top: 10px; padding: 0; }
+[data-layout=land] :is(.pl-titles, .pl-opt) { display: none; }
+[data-layout=land] .pl-opt2 { display: inline-flex; grid-area: opt; justify-self: end; }
+[data-layout=land] .pl-play { width: 60px; height: 60px; }
+[data-layout=land] #playSheetInner { padding: 20px 20px 0 calc(var(--l) + 28px); }
+
+#viewPlay.active[data-pview=sheet][data-layout=land] { --fsb: 20px; --chip: .75; --grip: 112px; grid-template: "text panel" minmax(0,1fr) / minmax(0,1fr) calc(272px + var(--r2)); }
+[data-pview=sheet][data-layout=land] .pl-panel { padding: 14px var(--r2) var(--b) 14px; gap: 8px 12px; grid-template: "now grip" minmax(0,1fr) "next next" 46px "bar bar" auto / 112px minmax(0,1fr); }
+[data-pview=sheet][data-layout=land] .pl-now { align-self: center; height: min(150px, 100%); }
+[data-pview=sheet][data-layout=land] .pl-name { font-size: 50px; }
+[data-pview=sheet]:is([data-layout=land], [data-layout=pad]) .pl-next { flex-direction: row; gap: 14px; }
+[data-pview=sheet][data-layout=land] .pl-next b { font-size: 24px; }
+[data-pview=sheet][data-layout=land] .pl-bar { gap: 8px 0; grid-template: "tempo tempo tempo" 44px "sound core opt" auto / auto minmax(0,1fr) auto; }
+[data-pview=sheet][data-layout=land] .pl-sound { width: 48px; }
+[data-pview=sheet][data-layout=land] .pl-sound span, [data-pview=sheet][data-layout=land] .pl-inst { display: none; }
+[data-pview=sheet][data-diagram=piano][data-layout=land] .pl-panel { grid-template: "now" 58px "grip" minmax(0,1fr) "next" 46px "bar" auto / minmax(0,1fr); }
+[data-pview=sheet][data-diagram=piano][data-layout=land] .pl-now { align-self: stretch; height: auto; }
+[data-pview=sheet][data-diagram=piano][data-layout=land] .pl-name { font-size: 36px; }
+
+#viewPlay.active[data-pview=sheet][data-layout=pad] { --fsb: 24px; --chip: .75; --grip: 206px; grid-template: "head panel" auto "text panel" minmax(0,1fr) / minmax(0,1fr) 372px; }
+[data-pview=sheet][data-layout=pad] #playSheetInner { padding: 8px 48px 0; }
+[data-layout=pad] .pl-head { padding: max(var(--sat), 24px) 16px 8px; }
+[data-pview=sheet][data-layout=pad] .pl-panel { padding: max(var(--sat), 32px) 20px max(var(--sab), 24px); gap: 18px; grid-template: "now" minmax(120px, 200px) "grip" minmax(0,1fr) "next" 68px "bar" auto / minmax(0,1fr); }
+[data-pview=sheet][data-layout=pad] .pl-now { border-radius: 28px; gap: 17px; }
+[data-pview=sheet][data-layout=pad] .pl-name { font-size: 100px; }
+[data-pview=sheet][data-layout=pad] .pl-beats { --dot: 12px; font-size: 17px; }
+[data-pview=sheet][data-layout=pad] .pl-next b { font-size: 36px; }
+[data-pview=sheet][data-layout=pad][data-diagram=piano] .pl-keys-box { width: 100%; height: min(176px, 80%); }
+[data-pview=sheet][data-layout=pad][data-diagram=piano] .pl-grip-notes { display: block; margin-top: 16px; font-size: 24px; font-weight: 700; line-height: 1.2; word-spacing: .25em; }
+
+/* Breite Bedienleiste: Tempo | Wiedergabe | Ton und Instrument */
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-bar { --o: 0px; gap: 0 24px; grid-template: "tempo core right" auto / minmax(0,1fr) auto minmax(0,1fr); }
+:is([data-pview=stage], [data-pview=track])[data-layout=land] .pl-bar { --o: 54px; }
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-tempo { max-width: 380px; }
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) :is(.pl-sound, .pl-inst, .pl-opt2) { grid-area: right; justify-self: end; }
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-sound { margin-right: calc(94px + var(--o)); }
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-inst { margin-right: var(--o); }
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-core { gap: 12px; }
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-jump { width: 56px; }
+
+#viewPlay.active[data-pview=stage][data-layout=land] { --chip: .71; --fsa: 17px; --grip: 124px; padding: 14px var(--r2) var(--b) calc(var(--l) + 12px); gap: 0 14px; grid-template: "now grip text" minmax(0,1fr) "prog prog prog" 14px "bar bar bar" auto / 190px 150px minmax(0,1fr); }
+[data-pview=stage][data-layout=land] .pl-now { border-radius: 26px; }
+[data-pview=stage][data-layout=land] .pl-name { font-size: 84px; }
+[data-pview=stage][data-layout=land] .pl-beats { --dot: 11px; font-size: 15px; }
+[data-pview=stage][data-layout=land] .pl-next { display: none; }
+[data-pview=stage][data-layout=land] .pl-progress { align-self: end; }
+[data-pview=stage][data-layout=land] .pl-bar { margin-top: 8px; }
+[data-pview=stage]:is([data-layout=land], [data-layout=pad]) #plMirror { padding: 0 10px 0 18px; justify-content: safe center; }
+
+#viewPlay.active[data-pview=stage][data-layout=pad] { --fsb: 42px; --chip: .62; --fsa: 27px; --grip: 224px; padding: 0 32px max(var(--sab), 24px); gap: 0 20px; grid-template: "head head head" auto "now now text" minmax(0, 280fr) "grip next text" minmax(0, 296fr) "prog prog prog" 24px "bar bar bar" auto / 324px 176px minmax(0,1fr); }
+[data-pview=stage][data-layout=pad] .pl-head { margin: 0 -32px; }
+[data-pview=stage][data-layout=pad] .pl-now { border-radius: 36px; gap: 22px; }
+[data-pview=stage][data-layout=pad] .pl-name { font-size: 170px; }
+[data-pview=stage][data-layout=pad] .pl-beats { --dot: 16px; font-size: 22px; }
+[data-pview=stage][data-layout=pad] :is(.pl-grip, .pl-next) { margin-top: 20px; border-radius: 32px; padding: 14px; }
+[data-pview=stage][data-layout=pad] .pl-next span { font-size: 18px; }
+[data-pview=stage][data-layout=pad] .pl-next b { font-size: 60px; }
+[data-pview=stage] .pl-next b.long { font-size: 18px !important; }
+[data-pview=stage][data-layout=pad] .pl-progress { align-self: end; }
+[data-pview=stage][data-layout=pad] .pl-bar { margin-top: 16px; }
+[data-pview=stage][data-layout=pad] .pl-play { width: 76px; height: 76px; }
+[data-pview=stage][data-layout=pad] .pl-sec { font-size: 18px; margin-bottom: 10px; }
+
+[data-pview=track][data-layout=land] { --fsb: 19px; --chip: .79; --grip: 64px; --lead: 178px; }
+[data-pview=track][data-layout=land] .pl-panel { padding: 12px var(--r2) max(calc(var(--b) - 2px), 12px) calc(var(--l) + 12px); grid-template: "track" 100px "bar" auto / minmax(0,1fr); }
+[data-pview=track][data-layout=land] .pl-play { width: 56px; height: 56px; }
+[data-pview=track][data-layout=land] .pl-track { margin-right: calc(-1 * var(--r2)); }
+[data-pview=track]:is([data-layout=land], [data-layout=pad]) .pl-now { align-items: flex-start; justify-content: center; padding: 0 0 0 12px; }
+[data-pview=track]:is([data-layout=land], [data-layout=pad]) .pl-name { max-width: none; }
+[data-pview=track]:is([data-layout=land], [data-layout=pad]) .pl-grip { margin: 0; align-items: flex-end; padding-right: 10px; box-sizing: border-box; pointer-events: none; }
+[data-pview=track][data-layout=land] .pl-name { font-size: 38px; }
+[data-pview=track][data-layout=land] .pl-grip > .pl-nogrip { max-width: 66px; font-size: 10px; }
+[data-pview=track][data-layout=land] .pl-grip > :is(.pl-guitar, .pl-keys-box) { padding: 6px !important; }
+[data-pview=track][data-layout=land] .pl-tile { --grip: 62px; width: 136px; flex-direction: row; gap: 10px; border-radius: 20px; }
+[data-pview=track][data-layout=land] .pl-tile b { font-size: 20px; flex: none; max-width: 62px; }
+
+[data-pview=track][data-layout=pad] { --grip: 116px; --lead: 330px; }
+[data-pview=track][data-layout=pad] .pl-panel { gap: 18px; padding: 20px 32px max(var(--sab), 24px); grid-template: "track" 176px "bar" auto / minmax(0,1fr); }
+[data-pview=track][data-layout=pad] .pl-now { border-radius: 26px; padding-left: 20px; gap: 18px; }
+[data-pview=track][data-layout=pad] .pl-name { font-size: 80px; }
+[data-pview=track][data-layout=pad] .pl-beats { --dot: 11px; font-size: 15px; }
+[data-pview=track][data-layout=pad] .pl-grip { padding-right: 18px; }
+[data-pview=track][data-layout=pad] .pl-grip > :is(.pl-guitar, .pl-keys-box) { padding: 10px !important; border-radius: 16px !important; }
+[data-pview=track][data-layout=pad] .pl-track { gap: 14px; margin-left: 344px; }
+[data-pview=track][data-layout=pad] .pl-tile { --grip: 84px; width: 146px; border-radius: 22px; }
+[data-pview=track][data-layout=pad] .pl-tile b { font-size: 28px; min-width: 42px; }
+[data-pview=track][data-layout=pad] .pl-play { width: 68px; height: 68px; }
+[data-pview=track][data-layout=pad] #plMirror { overflow-y: auto; padding: 16px 32px 24px; }
+.pl-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 32px 24px; align-items: start; }
+#viewPlay .pl-grid .play-section-block { margin: 0; }
+
+/* Safari mit Adressleiste: weniger Hoehe als die installierte App */
+@media (max-height: 740px) {
+  #viewPlay.active[data-pview=stage][data-layout=phone] { grid-template: "head head" auto "now now" 92px "grip next" 126px "text text" minmax(0,1fr) "prog prog" 4px "bar bar" auto / minmax(0,1fr) 108px; }
+  [data-pview=stage][data-layout=phone] { --grip: 92px; --fsb: 21px; --fsa: 16px; }
+  [data-pview=stage][data-layout=phone] .pl-now { gap: 5px; }
+  [data-pview=stage][data-layout=phone] .pl-name { font-size: 60px; }
 }
 
-/* Buehnenmodus: nur Blatt + schmale Leiste */
-.stage-focus .play-top-bar, .stage-focus #cpPanel, .stage-focus .tempo-btn, .stage-focus #tpDock .sq { display: none; }
-.stage-focus #viewPlay { padding-top: var(--sat); }
-.stage-exit { display: none; }
-.stage-focus .stage-exit { display: flex; width: 44px; height: 46px; border-radius: 12px; background: var(--surface-2); align-items: center; justify-content: center; flex: none; }
+/* Blatt „Wiedergabe“ */
+#playerSheet { --line: #44486b; }
+.light-mode #playerSheet { --line: #d5d2c8; }
+.pl-sheet:focus { outline: none; }
+.pl-sheet { border-radius: 26px 26px 0 0; padding: 18px 16px max(calc(var(--sab) - 4px), 16px); scrollbar-width: none; }
+.pl-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pl-sheet-head h3 { margin: 0; }
+.pl-sheet-head .btn-cancel { min-height: 44px; padding: 0 12px; background: none; font-size: 17px; font-weight: 600; color: var(--ink); }
+.pl-sheet h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.pl-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; margin-bottom: 14px; }
+.pl-tiles button { height: 68px; border-radius: 16px; background: var(--surface-2); color: var(--ink); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.pl-tiles .i { width: 26px; height: 26px; stroke-width: 1.8; }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pl-chips button { height: 44px; padding: 0 14px; border-radius: 22px; background: var(--surface-2); color: var(--ink); font-size: 15px; font-weight: 600; }
+.pl-sheet :is(.pl-tiles, .pl-chips) button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.pl-rows { background: var(--surface-2); border-radius: 16px; padding: 0 14px; }
+.pl-rows > * { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; text-align: left; color: var(--ink); }
+.pl-rows > * + * { border-top: 1px solid var(--line); }
+.pl-rows em { font-style: normal; color: var(--ink-2); }
+.pl-size { display: flex; align-items: center; gap: 6px; }
+.pl-size button { width: 44px; height: 44px; font-weight: 700; font-size: 15px; }
+.pl-size button + em + button { font-size: 23px; }
+.pl-size em { min-width: 58px; text-align: center; }
+.pl-switch { flex: none; width: 50px; height: 30px; box-sizing: border-box; padding: 2px; border-radius: 15px; background: #565a78; }
+.light-mode .pl-switch { background: #8d90ad; }
+.pl-switch::after { content: ''; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s; }
+[aria-checked=true] > .pl-switch { background: #27ae60; }
+[aria-checked=true] > .pl-switch::after { transform: translateX(20px); }
 
 /* ===== JAM BOARD ===== */
 .jam-active-keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -895,14 +1094,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
 .piano-key:focus-visible{outline:2px solid #16a0ff;outline-offset:-3px}
 #gripGuitarControls[hidden],#gripPianoControls[hidden],#gripCapoLabel[hidden],.piano-preview[hidden]{display:none!important}
 #chordDiagram:has(.piano-keyboard){width:100%;display:block}
-.piano-preview{margin:8px 0}.piano-preview.compact .piano-keyboard{height:64px}.stage-focus #cpPianoPreview{display:none}
-#cpPianoPreview{margin-inline:auto}
-.cp-guitar-preview{display:flex;align-items:center;justify-content:center;gap:12px;min-height:110px}
-.cp-guitar-preview svg{width:102px;height:121px;flex:none}
-.cp-guitar-preview .cp-guitar-detail{min-width:0;max-width:230px;font-size:13px;color:var(--ink-2)}
-.cp-guitar-preview .cp-guitar-detail strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px;overflow-wrap:anywhere}
-.cp-guitar-unavailable{font-size:13px;text-align:center;color:var(--ink-2);padding:6px 0}
-@media(max-height:500px){.cp-guitar-preview{min-height:80px}.cp-guitar-preview svg{width:72px;height:85px}}
+.piano-preview{margin:8px 0}.piano-preview.compact .piano-keyboard{height:64px}
 </style>
 </head>
 <body data-view="listView">
@@ -1108,60 +1300,38 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
 </main>
 
-<!-- VIEW: PLAY SCREEN -->
-<main class="view" id="viewPlay" data-mode="chords">
-  <div class="play-top-bar" id="playTopBar">
-    <button class="icon-btn" onclick="exitPlayScreen()" aria-label="Zur&uuml;ck"><svg class="i"><use href="#i-back"/></svg></button>
-    <div class="seg" id="playModeTabs">
-      <button id="tabTeleprompter" onclick="switchPlayMode('teleprompter')">Teleprompter</button>
-      <button id="tabChordPlayer" onclick="switchPlayMode('chords')">Chord Player</button>
-    </div>
-    <button class="icon-btn txt small" onclick="tpChangeFontSize(-1)" aria-label="Schrift kleiner">A&minus;</button>
-    <button class="icon-btn txt" onclick="tpChangeFontSize(1)" aria-label="Schrift gr&ouml;&szlig;er">A+</button>
-    <button class="icon-btn" onclick="openTeleprompter()" aria-label="Vollbild"><svg class="i"><use href="#i-expand"/></svg></button>
+<!-- VIEW: PLAY SCREEN (ein Player: Blatt, Buehne, Akkordspur) -->
+<main class="view" id="viewPlay" data-mode="chords" data-pview="sheet" data-layout="phone" data-diagram="guitar">
+  <header class="pl-head">
+    <button class="icon-btn" type="button" onclick="exitPlayScreen()" aria-label="Zur&uuml;ck"><svg class="i"><use href="#i-back"/></svg></button>
+    <div class="pl-titles"><h2 class="play-title" id="playScreenTitle">Song</h2><div class="play-sub" id="playScreenSub"></div></div>
+    <button class="icon-btn pl-opt" type="button" onclick="openPlayerSheet()" aria-label="Wiedergabe einstellen" aria-haspopup="dialog"><svg class="i"><use href="#i-gear"/></svg></button>
+  </header>
+  <div class="pl-text">
+    <div id="playSheet"><div id="playSheetInner"></div><div class="play-tail">Ende</div></div>
+    <div id="plMirror" hidden></div>
   </div>
-  <div id="playSheet">
-    <div class="play-head"><h2 class="play-title" id="playScreenTitle">Song</h2><div class="play-sub" id="playScreenSub"></div></div>
-    <div id="playSheetInner"></div><div class="play-tail">Ende</div>
-  </div>
-
-  <div class="dock" id="cpDock">
-    <div class="cp-panel" id="cpPanel" hidden>
-      <div class="dock-line">
-        <label class="switch cp-auto"><input type="checkbox" id="cpAutoToggle" onchange="setCpAuto(this.checked)"><span>Automatisch weiter<b id="cpSpeedVal"></b></span></label>
-        <select class="pick instrument-select" id="cpInstrumentSelect" aria-label="Instrument" onchange="setInstrument(this.value)"></select>
+  <div class="pl-panel">
+    <div class="pl-now" id="plNow"><div class="pl-name" id="plName" aria-live="off">&ndash;</div><div class="pl-meta"><span class="pl-notes" id="plNotes"></span><span class="pl-beats" id="plBeats"></span></div></div>
+    <div class="pl-grip" id="plGrip"></div>
+    <button class="pl-next" id="plNextCard" type="button" onclick="playerStep(1)" aria-label="Zum n&auml;chsten Akkord"><span>Danach</span><b id="plNext">&ndash;</b></button>
+    <div class="pl-track" id="plTrack"></div>
+    <div class="pl-progress" aria-hidden="true"><i id="plProgress"></i></div>
+    <div class="pl-bar">
+      <div class="pl-tempo">
+        <button type="button" onclick="nudgePlayerTempo(-1)" aria-label="Langsamer"><svg class="i"><use href="#i-minus"/></svg></button>
+        <input type="range" id="plTempo" min="40" max="220" step="1" aria-label="Tempo in BPM" oninput="setPlayerTempo(+this.value)" onchange="saveSongs()">
+        <button type="button" onclick="nudgePlayerTempo(1)" aria-label="Schneller"><svg class="i"><use href="#i-plus"/></svg></button>
+        <span class="pl-tempo-val"><b id="plTempoVal"></b><span id="plTempoUnit"></span></span>
       </div>
-      <div id="cpTempoRows">
-        <div class="speed-row">
-          <select class="pick" id="cpMeter" aria-label="Taktart" onchange="setTempo({ meter: this.value }, true)"><option>4/4</option><option>3/4</option><option>6/8</option></select>
-          <button class="icon-btn" onclick="nudgeBpm(-1)" aria-label="Langsamer"><svg class="i"><use href="#i-minus"/></svg></button>
-          <input type="range" id="cpSpeed" min="40" max="220" step="1" aria-label="Tempo in BPM" oninput="setTempo({ bpm: +this.value })" onchange="saveSongs()">
-          <button class="icon-btn" onclick="nudgeBpm(1)" aria-label="Schneller"><svg class="i"><use href="#i-plus"/></svg></button>
-        </div>
-        <div class="cp-every-label" id="cpEveryLabel">Akkordwechsel nach</div>
-        <div class="seg" id="cpEvery" role="group" aria-labelledby="cpEveryLabel"></div>
+      <button type="button" class="pl-pill pl-sound" id="plSound" onclick="setPlayerSound(playScreenMode!=='chords')" aria-label="Akkorde mit Ton abspielen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="plSoundIcon"/></svg><span id="plSoundLabel"></span></button>
+      <div class="pl-core">
+        <button type="button" class="pl-jump" id="plPrevBtn" onclick="playerStep(-1)" aria-label="Zum vorigen Akkord"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg><span id="plPrevName"></span></button>
+        <button type="button" class="pl-play" id="plPlay" onclick="onPlayerPlay()" aria-label="Abspielen"></button>
+        <button type="button" class="pl-jump" id="plNextBtn" onclick="playerStep(1)" aria-label="Zum n&auml;chsten Akkord"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg><span id="plNextName"></span></button>
       </div>
-    </div>
-    <div id="cpPianoPreview" class="piano-preview compact" hidden></div>
-    <div class="dock-line">
-      <div class="cp-chord-current" id="cpCurrentChord">&ndash;</div>
-      <div class="cp-next-wrap">Danach<div class="cp-chord-next" id="cpNextChord">&ndash;</div></div>
-      <button class="icon-btn sq" id="cpPrevBtn" onclick="cpStepBack()" aria-label="Vorheriger Akkord"><svg class="i"><use href="#i-back"/></svg></button>
-      <button class="icon-btn sq tempo-btn" id="cpTempoBtn" onclick="toggleCpPanel()" aria-expanded="false" aria-controls="cpPanel" aria-label="Tempo und Instrument"><svg class="i"><use href="#i-gear"/></svg><span id="cpTempoLabel"></span></button>
-      <button class="btn main" id="cpBottomCta" onclick="onCpCta()"></button>
-      <button class="stage-exit" onclick="closeTeleprompter()" aria-label="Vollbild beenden"><svg class="i"><use href="#i-shrink"/></svg></button>
-    </div>
-  </div>
-
-  <div class="dock" id="tpDock">
-    <div class="tp-grip-controls"><label for="tpGripMode">Akkord-Griffanzeige</label><select class="pick" id="tpGripMode" onchange="setTpGripMode(this.value)" aria-label="Akkord-Griffanzeige"><option value="off">Aus</option><option value="guitar">Gitarre</option><option value="piano">Klavier</option></select></div>
-    <div id="tpGripPreview" class="piano-preview compact" hidden aria-label="Aktueller Akkord im Teleprompter"></div>
-    <div class="dock-line">
-      <button class="btn main" id="tpCta" onclick="toggleAutoScroll()"></button>
-      <input type="range" id="tpSpeed" min="2" max="40" step="1" aria-label="Scroll-Tempo" oninput="setScrollSpeed(this.value)" onchange="saveSongs()">
-      <div class="tp-info"><b id="tpSpeedVal"></b><span id="tpRemain"></span></div>
-      <button class="icon-btn sq" onclick="scrollSheetToTop()" aria-label="Zum Anfang"><svg class="i"><use href="#i-top"/></svg></button>
-      <button class="stage-exit" onclick="closeTeleprompter()" aria-label="Vollbild beenden"><svg class="i"><use href="#i-shrink"/></svg></button>
+      <button type="button" class="pl-pill pl-inst" id="plInst" onclick="openPlayerSheet()" aria-haspopup="dialog"></button>
+      <button type="button" class="icon-btn pl-opt2" onclick="openPlayerSheet()" aria-label="Wiedergabe einstellen" aria-haspopup="dialog"><svg class="i"><use href="#i-gear"/></svg></button>
     </div>
   </div>
 </main>
@@ -1384,7 +1554,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v62 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v63 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1454,6 +1624,14 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   <div class="popup-actions">
     <button class="popup-btn-del" id="chordDeleteBtn" onclick="deleteChord()" style="display:none">L&ouml;schen</button>
     <button class="popup-btn-save" id="chordOkBtn" onclick="saveChord()" disabled>&Uuml;bernehmen</button>
+  </div>
+</div>
+
+<!-- WIEDERGABE (Einstellungen des Players) -->
+<div class="modal-overlay" id="playerSheet">
+  <div class="modal-box pl-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="playerSheetTitle">
+    <div class="pl-sheet-head"><h3 id="playerSheetTitle">Wiedergabe</h3><button type="button" class="btn-cancel" onclick="closePlayerSheet()">Fertig</button></div>
+    <div id="playerSheetBody"></div>
   </div>
 </div>
 
@@ -2297,7 +2475,7 @@ function syncInstrumentSelects() {
   const v = INSTRUMENTS[localStorage.getItem('chordsheet_instrument')] ? localStorage.getItem('chordsheet_instrument') : 'piano';
   document.querySelectorAll('.instrument-select').forEach(s => { if (!s.options.length) s.innerHTML = instrumentOptions(); s.value = v; });
 }
-function setInstrument(v) { if (!INSTRUMENTS[v]) return; localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); if(document.body.dataset.view==='viewJam')updateJamPiano();else if(document.body.dataset.view==='viewPlay'){updateCpDisplay();updateTpGripPreview();} }
+function setInstrument(v) { if (!INSTRUMENTS[v]) return; localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); if(document.body.dataset.view==='viewJam')updateJamPiano();else if(document.body.dataset.view==='viewPlay')relayoutPlayer(); }
 
 // ===== Dark Mode =====
 function setTheme(mode) {
@@ -6022,22 +6200,6 @@ function guitarDiagramMarkup(data,chordName='') {
   return (data.capo?'<div class="grip-muted">Kapodaster: Bund '+data.capo+' · Griff relativ zum Kapo</div>':'')+svg;
 }
 
-// Do not show a different fingering from the sound engine's real voicing.
-// If a stored shape is incomplete, studioVoicing uses its existing note fallback.
-function guitarPlayerPreview(chord,instrument){
-  const shape=lookupChordDiagram(chord), sounding=studioVoicing(chord,instrument);
-  const frets=shape?.frets;
-  const notes=Array.isArray(frets)&&frets.length===6?gripMidi(frets,shape.capo??0):[];
-  if(!notes.length||notes.length!==sounding.length||notes.some((n,i)=>n!==sounding[i])){
-    return '<div class="cp-guitar-unavailable">Kein passender Gitarrengriff hinterlegt.</div>';
-  }
-  const cleanShape={...shape,capo:0};
-  return '<div class="cp-guitar-preview">'+guitarDiagramMarkup(cleanShape,chord)+
-    '<div class="cp-guitar-detail"><strong>'+esc(chord)+'</strong><div aria-label="Bundpositionen von tiefer E-Saite bis hoher e-Saite">'+frets.map(f=>f<0?'×':f).join(' · ')+'</div>'+
-    (shape.capo?'<div>Kapo '+shape.capo+' · Bünde relativ zum Kapo</div>':'')+
-    '<div>'+notes.map(n=>esc(pianoLabel(n))).join(' · ')+'</div></div></div>';
-}
-
 // ===============================================
 // TRANSPOSE
 // ===============================================
@@ -6937,12 +7099,22 @@ const BPM_MIN = 40, BPM_MAX = 220;
 const METERS = { '4/4': 4, '3/4': 3, '6/8': 2 }; // Schlaege pro Takt, 6/8 in punktierten Vierteln
 const CHORD_EVERY = [['beat', '1 Schlag'], ['half', '\u00bd Takt'], ['1', '1 Takt'], ['2', '2 Takte'], ['4', '4 Takte']];
 
-let playScreenMode = 'teleprompter';
+function playerPref(key, allowed, fallback) {
+  try { const v = localStorage.getItem(key); if (allowed.includes(v)) return v; } catch (_) {}
+  return fallback;
+}
+function savePlayerPref(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
+// Mit Ton = 'chords', Nur Text = 'teleprompter'
+let playScreenMode = playerPref('songchord_player_sound', ['1', '0'], '1') === '1' ? 'chords' : 'teleprompter';
+let playerView = playerPref('songchord_player_view', ['sheet', 'stage', 'track'], 'sheet');
+let playerDiagram = playerPref('songchord_player_diagram', ['1', '0'], '1') === '1';
+// Bis v62 hiess die Einstellung songchord_tp_grip_mode; 'off' wird zu Automatisch
+let playerDiagramKind = playerPref('songchord_player_diagram_kind', ['auto', 'guitar', 'piano'], playerPref('songchord_tp_grip_mode', ['guitar', 'piano'], 'auto'));
 let playReturnToList = false;
 let cpChords = [];
 let cpIndex = 0;
 let cpIsPlaying = false;
-let cpAuto = localStorage.getItem(CP_AUTO_KEY) === '1';
+let cpAuto = playerPref(CP_AUTO_KEY, ['1', '0'], '1') === '1';
 let cpTimer = null;
 let cpSoundStart = Promise.resolve(false);
 let cpScheduleEpoch = 0;
@@ -6974,16 +7146,19 @@ function openPlayScreen() {
   byId('playSheetInner').innerHTML = song.sections.length ? renderReadonlyChordView(song)
     : '<div class="empty-state">Dieser Song hat noch keinen Text.</div>';
   byId('playSheet').scrollTop = 0;
-  byId('playSheet').style.setProperty('--fs', tpFontSizeVal + 'px');
-  syncInstrumentSelects();
+  indexPlayerSheet();
+  applyPlayerLayout();
   cpChords = collectPlaybackChords();
+  resetTpGripLayout();
   resetChordPlayer();
   updateTempoUi();
-  switchPlayMode('teleprompter'); // jeder Start beginnt im Teleprompter
+  updateScrollUi();
+  renderPlayer(true);
   requestWakeLock();
 }
 
 function exitPlayScreen() {
+  closePlayerSheet();
   stopAutoScroll();
   resetChordPlayer();
   cpChords = [];
@@ -6995,15 +7170,364 @@ function exitPlayScreen() {
 
 function switchPlayMode(mode) {
   playScreenMode = mode;
-  const chords = mode === 'chords';
   byId('viewPlay').dataset.mode = mode;
-  byId('tabChordPlayer').classList.toggle('active', chords);
-  byId('tabTeleprompter').classList.toggle('active', !chords);
-  byId('cpDock').hidden = !chords;
-  byId('tpDock').hidden = chords;
   resetTpGripLayout();
-  if (chords) stopAutoScroll();
-  else resetChordPlayer();
+  updatePlayerTempo();
+}
+
+// --- Player: Ansicht, Griffbild und Anzeige ---
+const PLAYER_VIEWS = [['sheet', 'Blatt', 'M5 4h14M5 9h14M5 14h9M5 19h14'], ['stage', 'B\u00fchne', 'M4 5h16v9H4zM7 18h10'], ['track', 'Akkordspur', 'M4 5h16M4 9h10M4 14h7v6H4zM14 14h6v6h-6z']];
+const PLAYER_INSTRUMENTS = [
+  ['Klavier', [['piano', 'Konzertfl\u00fcgel'], ['pianoWarm', 'Fl\u00fcgel weich'], ['pianoBright', 'Fl\u00fcgel brillant'], ['epiano', 'E-Piano']], 'M4 5h16v14H4zM9.3 5v14M14.7 5v14M8 5v7h2.6V5M13.4 5v7H16V5'],
+  ['Gitarre', [['guitar', 'Akustikgitarre'], ['guitarFinger', 'Gezupft'], ['guitarNylon', 'Nylon']], 'M20 4l-7 7M18 3l3 3M13 11c-1.5-1.5-4-1.5-5 .5-.6 1.2-1.5 1.5-2.5 1.8-3 1-3 4-1 6s5 2 6-1c.3-1 .6-1.9 1.8-2.5 2-1 2.2-3.3.7-4.8zM8.5 15.5h.01'],
+  ['E-Gitarre', [['guitarClean', 'Clean'], ['guitarCrunch', 'Crunch'], ['eguitar', 'Rau']], 'M13 2L5 13.5h6L10 22l9-12h-6.5z'],
+  ['Weitere', [['synth', 'Ambient-Synth'], ['xylophone', 'Xylophon']], 'M4 12h2M8 8v8M12 4v16M16 8v8M20 12h-2']
+];
+const DIAGRAM_KINDS = [['auto', 'Automatisch'], ['guitar', 'Gitarre'], ['piano', 'Klavier']];
+const playerInstrumentGroup = key => PLAYER_INSTRUMENTS.find(g => g[1].some(([k]) => k === key)) || PLAYER_INSTRUMENTS[0];
+const nextOf = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+
+// Position im Song als Index in cpChords, in beiden Betriebsarten gleich
+function playerIndex() {
+  if (!cpChords.length) return -1;
+  const i = playScreenMode === 'teleprompter' ? tpIndex : cpIsPlaying && cpIndex > 0 ? cpIndex - 1 : cpIndex;
+  return clamp(i, 0, cpChords.length - 1);
+}
+function playerGoto(i) {
+  if (!cpChords[i]) return;
+  if (playScreenMode === 'chords') playCpAt(i);
+  else tpJumpTo(i);
+}
+function playerStep(d) {
+  const i = playerIndex();
+  if (i >= 0) playerGoto(i + d);
+}
+
+function playerLayout(w = window.innerWidth, h = window.innerHeight) {
+  if (w > h && h <= 500) return 'land';
+  return w > h && w >= 900 ? 'pad' : 'phone';
+}
+const playerDiagramType = () => !playerDiagram ? 'off' : playerDiagramKind !== 'auto' ? playerDiagramKind
+  : studioIsGuitar(selectedStudioInstrument()) ? 'guitar' : 'piano';
+let playerWidth = 0;
+function applyPlayerLayout() {
+  playerWidth = window.innerWidth;
+  const root = byId('viewPlay'), layout = playerLayout();
+  const mirror = playerView === 'stage' || (playerView === 'track' && layout === 'pad');
+  Object.assign(root.dataset, { mode: playScreenMode, pview: playerView, layout, diagram: playerDiagramType(), mirror: mirror ? '1' : '0' });
+  root.style.setProperty('--z', tpFontSizeVal / 19);
+  byId('playSheet').inert = mirror;
+  byId('playSheet').setAttribute('aria-hidden', String(mirror));
+  byId('plMirror').hidden = !mirror;
+  plMirrorSong = null;
+}
+// Umbau ohne Positionsverlust: gemerkt wird die Zeile und der Anteil darin
+function relayoutPlayer(change) {
+  const sheet = byId('playSheet'), i = playerIndex(), text = playScreenMode === 'teleprompter';
+  const pos = text && (sheet.scrollTop > 0 || i > 0) ? tpPosition : null;
+  if (change) change();
+  applyPlayerLayout();
+  resetTpGripLayout();
+  if (pos) {
+    const row = tpLineRows()[pos.line];
+    if (row) setSheetScroll(tpScrollFor(row.top + pos.part * row.height));
+    syncTpPosition();
+    if (tpIndex !== i && playerIndex() >= 0 && plBadgeLine[i] === pos.line) tpJumpTo(i);
+  } else if (text) syncTpPosition();
+  else if (cpIsPlaying) highlightCurrentLine(i, 'auto');
+  renderPlayer(true);
+  updateScrollUi();
+}
+function setSheetScroll(top) {
+  const el = byId('playSheet');
+  el.scrollTop = clamp(Math.ceil(top), 0, sheetMax());
+  autoScroll.pos = el.scrollTop;
+  byId('playSheetInner').style.transform = '';
+}
+
+// Betriebsart wechseln, ohne die Stelle im Song zu verlieren
+function setPlayerSound(on) {
+  const mode = on ? 'chords' : 'teleprompter';
+  if (mode === playScreenMode) return;
+  const i = playerIndex(), started = on ? byId('playSheet').scrollTop > 0 || autoScroll.on : cpIsPlaying || i > 0;
+  savePlayerPref('songchord_player_sound', on ? '1' : '0');
+  if (on) {
+    const running = autoScroll.on;
+    stopAutoScroll();
+    switchPlayMode('chords');
+    cpIsPlaying = false;
+    cpIndex = Math.max(0, i);
+    if (running && i >= 0) { playCpAt(i); if (cpAuto) scheduleCpAuto(); }
+    else if (started && i >= 0) highlightCurrentLine(i, 'auto');
+  } else {
+    const running = !!cpTimer;
+    clearTimeout(cpTimer); cpTimer = null;
+    stopCpSustain();
+    switchPlayMode('teleprompter');
+    if (started && i >= 0) tpJumpTo(i); else setSheetScroll(0);
+    if (running) toggleAutoScroll();
+  }
+  renderPlayer(true);
+  updateScrollUi();
+}
+function onPlayerPlay() { if (playScreenMode === 'chords') onCpCta(); else toggleAutoScroll(); }
+
+function setPlayerTempo(v) { if (playScreenMode === 'chords') setTempo({ bpm: v }); else setScrollSpeed(v); }
+function nudgePlayerTempo(d) { if (playScreenMode === 'chords') nudgeBpm(d); else nudgeScrollSpeed(d); }
+function updatePlayerTempo() {
+  const song = getSong(currentSongId), sound = playScreenMode === 'chords', el = byId('plTempo');
+  const value = sound ? tempoOf(song).bpm : scrollSpeedOf(song), unit = sound ? 'BPM' : 'Zeilen/min';
+  el.min = sound ? BPM_MIN : SCROLL_MIN;
+  el.max = sound ? BPM_MAX : SCROLL_MAX;
+  el.value = value;
+  el.setAttribute('aria-label', sound ? 'Tempo in BPM' : 'Scroll-Tempo in Zeilen pro Minute');
+  el.setAttribute('aria-valuetext', value + ' ' + unit);
+  fillRange(el);
+  byId('plTempoVal').textContent = value;
+  byId('plTempoUnit').textContent = unit;
+}
+
+// Taktpunkte: reine Anzeige, der Akkordwechsel laeuft weiter ueber scheduleCpAuto
+let beatTimer = null, beatNow = 0;
+function stopBeats() { clearInterval(beatTimer); beatTimer = null; beatNow = 0; }
+function startBeats() {
+  stopBeats();
+  renderBeats();
+  const t = tempoOf(getSong(currentSongId)), total = beatsPerChord(t.meter, t.every);
+  beatTimer = setInterval(() => { if (beatNow + 1 < total) { beatNow++; renderBeats(); } }, 60000 / t.bpm);
+}
+function renderBeats() {
+  const el = byId('plBeats');
+  if (playScreenMode !== 'chords') return;
+  const t = tempoOf(getSong(currentSongId)), bar = METERS[t.meter];
+  const count = cpChords.length ? Math.max(1, Math.min(bar, beatsPerChord(t.meter, t.every))) : 0;
+  el.innerHTML = Array.from({ length: count }, (_, k) => '<i' + (k <= beatNow % bar ? ' class="on"' : '') + '></i>').join('');
+}
+
+// Griffbilder. Wie bisher nie einen anderen Griff zeigen, als tatsaechlich klingt.
+function guitarPlayerShape(chord, instrument) {
+  const shape = lookupChordDiagram(chord), sounding = studioVoicing(chord, instrument);
+  const frets = shape?.frets;
+  const notes = Array.isArray(frets) && frets.length === 6 ? gripMidi(frets, shape.capo ?? 0) : [];
+  return notes.length && notes.length === sounding.length && notes.every((n, i) => n === sounding[i]) ? shape : null;
+}
+function playerGuitar(chord) {
+  const selected = selectedStudioInstrument();
+  const shape = guitarPlayerShape(chord, studioIsGuitar(selected) ? selected : 'guitar');
+  if (!shape) return '<div class="pl-nogrip">Kein passender Gitarrengriff hinterlegt.</div>';
+  const played = shape.frets.filter(f => f > 0), max = Math.max(1, ...played);
+  let start = shape.baseFret || 1;
+  if (start === 1 && max > 5) start = Math.min(...played);
+  const rows = Math.max(5, max - start + 1), step = 105 / rows, x = s => 15 + 18 * s, y = f => 24 + step * (f - start + .5);
+  const circle = (cx, cy, r) => 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0';
+  let grid = '', open = '', dots = '', bar = '';
+  for (let r = 0; r <= rows; r++) grid += 'M15 ' + (24 + step * r) + 'H105';
+  for (let s = 0; s < 6; s++) grid += 'M' + x(s) + ' 24V129';
+  if (shape.barre != null) {
+    const on = shape.frets.map((f, s) => f === shape.barre ? s : -1).filter(s => s >= 0);
+    const from = shape.barreFrom ?? Math.min(...on), to = shape.barreTo ?? Math.max(...on);
+    if (Number.isFinite(from) && Number.isFinite(to)) bar = '<path class="bar" d="M' + x(from) + ' ' + y(shape.barre) + 'H' + x(to) + '"/>';
+  }
+  shape.frets.forEach((f, s) => {
+    if (f === 0) open += circle(x(s), 11, 4.5);
+    else if (f < 0) open += 'M' + (x(s) - 4) + ' 7l8 8m0-8l-8 8';
+    else if (!(shape.barre != null && f === shape.barre)) dots += circle(x(s), y(f), Math.min(7, step * .42));
+  });
+  return '<svg class="pl-guitar" viewBox="' + (start > 1 ? '-22 0 142 134' : '0 0 120 134') + '" role="img" aria-label="' + esc('Gitarrengriff ' + chord + ': ' + shape.frets.map(f => f < 0 ? '\u00d7' : f).join(' ') + (shape.capo ? ', Kapo ' + shape.capo : '')) + '">' +
+    '<path class="grid" d="' + grid + '"/>' + (start === 1 ? '<path class="nut" d="M14 23H106"/>' : '<text x="4" y="' + (y(start) + 5) + '" text-anchor="end">' + start + '.</text>') +
+    '<path class="open" d="' + open + '"/>' + bar + '<path class="dots" d="' + dots + '"/></svg>' +
+    (shape.capo ? '<div class="pl-capo">Kapo ' + shape.capo + '</div>' : '');
+}
+// Akkordtoene fuer die Tastatur, ohne den zusaetzlichen Basston der Wiedergabe
+function playerPianoNotes(chord) {
+  const custom = customGripFor(chord);
+  if (custom) return custom.kind === 'piano' ? custom.notes.slice() : gripMidi(custom.frets, custom.capo ?? 0);
+  return pianoTemplate(chord);
+}
+const playerNoteNames = (notes, key) => [...new Set(notes.map(n => gripNote(n, key || '')))].join(' ');
+function playerPiano(chord, key) {
+  const notes = playerPianoNotes(chord);
+  if (!notes.length) return '<div class="pl-nogrip">Keine Klavierbelegung verf\u00fcgbar.</div>';
+  const base = 12 * Math.floor(Math.min(...notes) / 12), octaves = Math.max(2, Math.floor((Math.max(...notes) - base) / 12) + 1);
+  const whites = [0, 2, 4, 5, 7, 9, 11], blacks = { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6 }, on = new Set(notes), W = 98 * octaves;
+  const cell = (x, w, h) => 'M' + x + ' 0h' + w + 'v' + h + 'h' + -w + 'z';
+  let white = '', black = '', whiteOn = '', blackOn = '', lines = '';
+  for (let n = base; n < base + 12 * octaves; n++) {
+    const o = 98 * Math.floor((n - base) / 12), pc = n % 12, w = whites.indexOf(pc);
+    if (w >= 0) { if (on.has(n)) whiteOn += cell(o + 14 * w, 14, 110); if (o + w) lines += 'M' + (o + 14 * w) + ' 0V110'; }
+    else { const k = cell(o + 14 * blacks[pc] - 4.5, 9, 66); black += k; if (on.has(n)) blackOn += k; }
+  }
+  const color = getChordColor(chord), names = playerNoteNames(notes, key);
+  return '<div class="pl-keys-box"><svg class="pl-keys" style="--pl-chord:' + esc(color) + ';--pl-mono:' + chordGrayColor(color).bg + '" viewBox="0 0 ' + W + ' 110" preserveAspectRatio="none" role="img" aria-label="' + esc('Klaviertasten ' + chord + ': ' + names) + '">' +
+    '<path class="on" d="' + whiteOn + '"/><path class="lines" d="' + lines + '"/><path class="black" d="' + black + '"/><path class="on" d="' + blackOn + '"/></svg></div>' +
+    '<div class="pl-grip-notes">' + esc(names) + '</div>';
+}
+function playerGrip(chord, type, key) {
+  return !chord || type === 'off' ? '' : type === 'guitar' ? playerGuitar(chord) : playerPiano(chord, key);
+}
+
+// Akkorde und Zeilen im Blatt nummerieren; der Spiegel uebernimmt die Nummern
+let plLines = [], plBadges = [], plBadgeLine = [];
+function indexPlayerSheet() {
+  const inner = byId('playSheetInner');
+  plLines = [...inner.querySelectorAll('.play-chord-line')];
+  plBadges = [...inner.querySelectorAll('.play-badge')];
+  plBadgeLine = plBadges.map((b, i) => { b.dataset.i = i; return plLines.indexOf(b.closest('.play-chord-line')); });
+  plLines.forEach((l, i) => { l.dataset.l = i; });
+}
+function markPlayer(root, i, line) {
+  root.querySelectorAll('.current-line, .current').forEach(el => el.classList.remove('current-line', 'current'));
+  const l = root.querySelector('[data-l="' + line + '"]'), b = root.querySelector('[data-i="' + i + '"]');
+  if (l) l.classList.add('current-line');
+  if (b) b.classList.add('current');
+  return l;
+}
+
+let plKey = '', plMirrorSong = null;
+function renderPlayer(force) {
+  if (document.body.dataset.view !== 'viewPlay') return;
+  const i = playerIndex(), type = playerDiagramType(), instrument = selectedStudioInstrument();
+  const line = playScreenMode === 'teleprompter' ? tpLine : plBadgeLine[i] ?? 0;
+  const key = [i, line, playScreenMode, playerView, type, instrument].join('|');
+  if (!force && key === plKey) return;
+  plKey = key;
+  const root = byId('viewPlay'), song = getSong(currentSongId), at = k => cpChords[k] ? cpChords[k].chord : '';
+  root.dataset.mode = playScreenMode;
+  root.dataset.diagram = type;
+  const chord = at(i), next = at(i + 1), prev = at(i - 1);
+  byId('plNow').style.cssText = chord ? chordBg(chord) : '';
+  byId('plName').textContent = chord || '\u2013';
+  byId('plNotes').textContent = chord && type === 'piano' ? playerNoteNames(playerPianoNotes(chord), song.key) : '';
+  byId('plGrip').innerHTML = playerGrip(chord, type, song.key);
+  byId('plNext').textContent = next || (cpChords.length ? 'Ende' : 'Keine Akkorde');
+  byId('plNext').classList.toggle('long', !cpChords.length);
+  byId('plNextCard').disabled = !next;
+  byId('plPrevName').textContent = prev;
+  byId('plNextName').textContent = next;
+  byId('plPrevBtn').disabled = !prev;
+  byId('plNextBtn').disabled = !next;
+  byId('plPrevBtn').setAttribute('aria-label', 'Zum vorigen Akkord' + (prev ? ' ' + prev : ''));
+  byId('plNextBtn').setAttribute('aria-label', 'Zum n\u00e4chsten Akkord' + (next ? ' ' + next : ''));
+  const sound = playScreenMode === 'chords';
+  byId('plSound').setAttribute('aria-pressed', String(sound));
+  byId('plSoundLabel').textContent = sound ? 'Mit Ton' : 'Nur Text';
+  byId('plSoundIcon').setAttribute('d', 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z' + (sound ? 'M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11' : 'M16 9.5l5 5M21 9.5l-5 5'));
+  const group = playerInstrumentGroup(instrument)[0];
+  byId('plInst').textContent = group;
+  byId('plInst').setAttribute('aria-label', 'Instrument w\u00e4hlen, aktuell ' + group);
+  markPlayer(byId('playSheetInner'), i, line);
+  const track = byId('plTrack');
+  if (playerView === 'track') {
+    track.innerHTML = cpChords.slice(i + 1, i + 7).map((c, k) => '<button type="button" class="pl-tile" data-i="' + (i + 1 + k) + '" aria-label="' + esc('Zu ' + c.chord + ' springen') + '"><b style="' + chordBg(c.chord) + '">' + esc(c.chord) + '</b>' + playerGrip(c.chord, type, song.key) + '</button>').join('');
+    track.scrollLeft = 0;
+  } else track.innerHTML = '';
+  renderPlayerMirror(i, line);
+  renderBeats();
+  updatePlayerProgress();
+  updateCpCta();
+  fitPlayerNames();
+}
+function renderPlayerMirror(i, line) {
+  const mirror = byId('plMirror'), inner = byId('playSheetInner');
+  if (mirror.hidden) { mirror.innerHTML = ''; return; }
+  if (!plLines.length) { mirror.innerHTML = inner.innerHTML; return; }
+  if (playerView === 'track') {
+    if (plMirrorSong !== currentSongId) { mirror.innerHTML = '<div class="pl-grid">' + inner.innerHTML + '</div>'; plMirrorSong = currentSongId; mirror.scrollTop = 0; }
+    const el = markPlayer(mirror, i, line);
+    if (el) {
+      const a = el.getBoundingClientRect(), b = mirror.getBoundingClientRect();
+      if (a.top < b.top + 4 || a.bottom > b.bottom - 4) mirror.scrollTop += a.top - b.top - b.height * .3;
+    }
+    return;
+  }
+  const lines = plLines.slice(line, line + (byId('viewPlay').dataset.layout === 'pad' ? 3 : window.innerHeight > 1000 ? 6 : 2)).map(l => l.outerHTML);
+  const label = plLines[line]?.closest('.play-section-block')?.querySelector('.section-badge')?.textContent || '';
+  mirror.innerHTML = '<div class="pl-sec">' + esc(label) + '</div>' + (lines[0] || '') + '<div class="pl-after">' + lines.slice(1).join('') + '</div>';
+  markPlayer(mirror, i, line);
+}
+function updatePlayerProgress() {
+  const i = playerIndex(), max = sheetMax();
+  const part = playScreenMode === 'chords' ? (i + 1) / (cpChords.length || 1) : max ? byId('playSheet').scrollTop / max : 0;
+  byId('plProgress').style.width = (clamp(part, 0, 1) * 100).toFixed(1) + '%';
+}
+// Lange Akkordnamen verkleinern statt abschneiden
+function fitText(el, room) {
+  el.style.fontSize = '';
+  const width = el.scrollWidth;
+  if (width > room && room > 0) el.style.fontSize = Math.max(9, Math.floor(parseFloat(getComputedStyle(el).fontSize) * room / width)) + 'px';
+}
+function fitPlayerNames() {
+  const now = byId('plNow'), name = byId('plName'), root = byId('viewPlay').dataset;
+  const box = getComputedStyle(now), inner = now.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+  const side = root.pview === 'sheet' && root.diagram === 'piano' && root.layout !== 'pad' ? byId('plNotes').offsetWidth + 14
+    : root.pview === 'track' && root.layout !== 'phone' && root.diagram !== 'off' ? byId('plGrip').firstElementChild?.getBoundingClientRect().width + (root.layout === 'pad' ? 28 : 18) || 0 : 0;
+  fitText(name, inner - side - (box.flexDirection === 'column' && !side ? 12 : 0));
+  const next = byId('plNext');
+  if (!next.classList.contains('long')) fitText(next, byId('plNextCard').clientWidth - (root.pview === 'sheet' && root.layout !== 'phone' ? 90 : 12)); else next.style.fontSize = '';
+  ['plPrevName', 'plNextName'].forEach(id => fitText(byId(id), byId(id).parentElement.clientWidth));
+  byId('plTrack').querySelectorAll('.pl-tile').forEach(t => {
+    const b = t.querySelector('b'), room = root.layout === 'land' ? 62 : t.clientWidth - 10;
+    b.style.maxWidth = 'none'; b.style.fontSize = '';
+    if (b.offsetWidth > room) b.style.fontSize = Math.max(9, Math.floor(parseFloat(getComputedStyle(b).fontSize) * (room - 16) / (b.offsetWidth - 16))) + 'px';
+  });
+}
+
+// --- Blatt "Wiedergabe" ---
+let playerSheetClosedAt = 0;
+function openPlayerSheet() {
+  renderPlayerSheet();
+  byId('playerSheet').classList.add('visible');
+  const box = byId('playerSheet').querySelector('.modal-box');
+  box.scrollTop = 0;
+  box.focus({ preventScroll: true });
+}
+function closePlayerSheet() {
+  if (!byId('playerSheet').classList.contains('visible')) return;
+  byId('playerSheet').classList.remove('visible');
+  playerSheetClosedAt = performance.now();
+}
+function renderPlayerSheet() {
+  const body = byId('playerSheetBody'), focus = document.activeElement?.dataset?.k;
+  const t = tempoOf(getSong(currentSongId)), instrument = selectedStudioInstrument(), group = playerInstrumentGroup(instrument);
+  const btn = (k, on, label, icon) => '<button type="button" data-k="' + k + '" aria-pressed="' + on + '" onclick="playerSet(this.dataset.k)">' + (icon ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + icon + '"/></svg>' : '') + label + '</button>';
+  const row = (k, label, value) => '<button type="button" data-k="' + k + '" onclick="playerSet(this.dataset.k)"><span>' + label + '</span>' + (value ? '<em>' + value + '</em>' : '') + '</button>';
+  const toggle = (k, label, on) => '<button type="button" role="switch" aria-checked="' + on + '" data-k="' + k + '" onclick="playerSet(this.dataset.k)"><span>' + label + '</span><span class="pl-switch"></span></button>';
+  body.innerHTML =
+    '<h4>Ansicht</h4><div class="pl-tiles">' + PLAYER_VIEWS.map(([k, l, ic]) => btn('view:' + k, k === playerView, l, ic)).join('') + '</div>' +
+    '<h4>Instrument</h4><div class="pl-tiles">' + PLAYER_INSTRUMENTS.map(g => btn('group:' + g[0], g === group, g[0], g[2])).join('') + '</div>' +
+    '<div class="pl-chips">' + group[1].map(([k, l]) => btn('inst:' + k, k === instrument, l)).join('') + '</div>' +
+    '<div class="pl-rows"><div><span>Textgr\u00f6\u00dfe</span><span class="pl-size"><button type="button" data-k="size:-2" onclick="playerSet(this.dataset.k)" aria-label="Text kleiner">A</button><em>' + Math.round(tpFontSizeVal / 19 * 100) + ' %</em><button type="button" data-k="size:2" onclick="playerSet(this.dataset.k)" aria-label="Text gr\u00f6\u00dfer">A</button></span></div>' +
+    row('meter', 'Taktart', t.meter) + row('every', 'Akkordwechsel nach', CHORD_EVERY.find(([k]) => k === t.every)[1]) +
+    toggle('auto', 'Automatisch weiter', cpAuto) + toggle('diagram', 'Griffbild zeigen', playerDiagram) +
+    (document.documentElement.requestFullscreen ? toggle('full', 'Vollbild', document.body.classList.contains('stage-focus')) : '') +
+    row('kind', 'Griffbild-Art', DIAGRAM_KINDS.find(([k]) => k === playerDiagramKind)[1]) + row('top', 'Zum Anfang springen') + '</div>';
+  if (focus) body.querySelector('[data-k="' + focus + '"]')?.focus({ preventScroll: true });
+}
+function playerSet(action) {
+  const [what, value] = action.split(':');
+  if (what === 'view') setPlayerView(value);
+  else if (what === 'group') { const g = PLAYER_INSTRUMENTS.find(x => x[0] === value); if (g !== playerInstrumentGroup(selectedStudioInstrument())) setInstrument(g[1][0][0]); }
+  else if (what === 'inst') setInstrument(value);
+  else if (what === 'size') tpChangeFontSize(+value);
+  else if (what === 'meter') setTempo({ meter: nextOf(Object.keys(METERS), tempoOf(getSong(currentSongId)).meter) }, true);
+  else if (what === 'every') { const t = tempoOf(getSong(currentSongId)); setTempo({ every: nextOf(everyOptions(t.meter).map(([k]) => k), t.every) }, true); }
+  else if (what === 'auto') setCpAuto(!cpAuto);
+  else if (what === 'diagram') { playerDiagram = !playerDiagram; savePlayerPref('songchord_player_diagram', playerDiagram ? '1' : '0'); relayoutPlayer(); }
+  else if (what === 'kind') { playerDiagramKind = nextOf(DIAGRAM_KINDS.map(([k]) => k), playerDiagramKind); savePlayerPref('songchord_player_diagram_kind', playerDiagramKind); relayoutPlayer(); }
+  else if (what === 'full') { if (document.body.classList.contains('stage-focus')) closeTeleprompter(); else openTeleprompter(); }
+  else if (what === 'top') { playerToStart(); closePlayerSheet(); return; }
+  renderPlayerSheet();
+}
+function setPlayerView(v) {
+  if (!PLAYER_VIEWS.some(([k]) => k === v) || v === playerView) return;
+  relayoutPlayer(() => { playerView = v; savePlayerPref('songchord_player_view', v); });
+}
+function playerToStart() {
+  stopAutoScroll();
+  resetChordPlayer();
+  setSheetScroll(0);
+  resetTpGripLayout();
+  renderPlayer(true);
   updateScrollUi();
 }
 
@@ -7110,22 +7634,12 @@ function nudgeBpm(d) { setTempo({ bpm: tempoOf(getSong(currentSongId)).bpm + d }
 function updateTempoUi() {
   const song = getSong(currentSongId);
   const t = tempoOf(song);
-  ['cpSpeed', 'previewTempo'].forEach(id => { const el = byId(id); el.value = t.bpm; fillRange(el); });
+  const preview = byId('previewTempo');
+  preview.value = t.bpm; fillRange(preview);
   byId('previewTempoVal').textContent = t.bpm + ' BPM';
-  byId('cpTempoLabel').textContent = cpAuto ? t.bpm + ' BPM' : 'Tempo';
-  byId('cpSpeedVal').textContent = cpAuto ? t.bpm + ' BPM im ' + t.meter + '-Takt' : '';
-  byId('cpMeter').value = t.meter;
-  byId('cpEvery').innerHTML = everyOptions(t.meter).map(([k, label]) =>
-    '<button type="button" class="' + (k === t.every ? 'active' : '') + '" aria-pressed="' + (k === t.every) + '" onclick="setTempo({ every: \'' + k + '\' }, true)">' + label + '</button>').join('');
-  byId('cpTempoRows').hidden = !cpAuto;
-  byId('cpAutoToggle').checked = cpAuto;
-  if (song) byId('playScreenSub').textContent = [song.artist, song.key, song.bpm ? song.bpm + ' BPM' : '', song.notes].filter(Boolean).join(' \u00b7 ');
-}
-
-function toggleCpPanel() {
-  const panel = byId('cpPanel');
-  panel.hidden = !panel.hidden;
-  byId('cpTempoBtn').setAttribute('aria-expanded', String(!panel.hidden));
+  updatePlayerTempo();
+  renderBeats();
+  if (song) byId('playScreenSub').textContent = [song.artist, song.key, song.notes].filter(Boolean).join(' \u00b7 ');
 }
 
 // --- Chord Player ---
@@ -7134,43 +7648,28 @@ function resetChordPlayer() {
   cpIndex = 0;
   cpIsPlaying = false;
   stopCpSustain();
-  clearCurrentLine();
-  updateCpDisplay();
+  renderPlayer(true);
   updateCpCta();
 }
 
-function updateCpDisplay() {
-  const curEl = byId('cpCurrentChord');
-  const nextEl = byId('cpNextChord');
-  const cur = cpIsPlaying && cpIndex > 0 ? cpChords[cpIndex - 1] : null;
-  const preview=byId('cpPianoPreview');
-  if(preview){
-    const instrument=selectedStudioInstrument();
-    const guitar=studioIsGuitar(instrument),piano=studioIsPiano(instrument);
-    preview.hidden=!cur||!(guitar||piano);
-    preview.innerHTML=preview.hidden?'':guitar?guitarPlayerPreview(cur.chord,instrument):pianoPreview(studioVoicing(cur.chord,instrument));
-  }
-  curEl.textContent = cur ? cur.chord : '\u2013';
-  curEl.style.cssText = cur ? chordBg(cur.chord) : '';
-  nextEl.textContent = cpIndex < cpChords.length ? cpChords[cpIndex].chord : (cpChords.length ? 'Ende' : 'Keine Akkorde');
-  byId('cpPrevBtn').disabled = !cpIsPlaying || cpIndex < 2;
-}
-
 function updateCpCta() {
-  const btn = byId('cpBottomCta');
-  btn.disabled = !cpChords.length;
-  let icon = 'play', label = 'Starten';
-  if (cpTimer) { icon = 'pause'; label = 'Pause'; }
-  else if (cpIsPlaying && cpIndex >= cpChords.length) { icon = 'top'; label = 'Von vorn'; }
-  else if (cpIsPlaying && cpAuto) label = 'Weiter';
-  else if (cpIsPlaying) { icon = 'next'; label = 'N\u00e4chster'; }
-  btn.innerHTML = ic(icon) + '<span>' + label + '</span>';
+  const btn = byId('plPlay'), sound = playScreenMode === 'chords';
+  let icon = 'play', label = 'Abspielen';
+  if (sound) {
+    if (cpTimer) { icon = 'pause'; label = 'Pause'; }
+    else if (cpIsPlaying && cpIndex >= cpChords.length) { icon = 'top'; label = 'Von vorn'; }
+    else if (cpIsPlaying && !cpAuto) label = 'N\u00e4chster Akkord';
+  } else if (autoScroll.on) { icon = 'pause'; label = 'Pause'; }
+  else if (sheetMax() > 0 && byId('playSheet').scrollTop >= sheetMax() - 2) { icon = 'top'; label = 'Von vorn'; }
+  btn.disabled = sound && !cpChords.length;
+  if (btn.dataset.icon !== icon) { btn.dataset.icon = icon; btn.innerHTML = ic(icon); }
+  btn.setAttribute('aria-label', label);
 }
 
 function setCpAuto(on) {
   cpAuto = on;
   localStorage.setItem(CP_AUTO_KEY, on ? '1' : '0');
-  if (!on) { clearTimeout(cpTimer); cpTimer = null; }
+  if (!on) { clearTimeout(cpTimer); cpTimer = null; stopBeats(); renderBeats(); }
   updateTempoUi();
   updateCpCta();
 }
@@ -7180,6 +7679,7 @@ function onCpCta() {
   if (cpTimer) { // Pause
     clearTimeout(cpTimer); cpTimer = null;
     stopCpSustain();
+    renderBeats();
     updateCpCta();
     return;
   }
@@ -7200,6 +7700,7 @@ function scheduleCpAuto() {
       playNextPlayChord();
       if(cpIsPlaying)scheduleCpAuto();
     },chordSecOf(getSong(currentSongId))*1000);
+    startBeats();
     updateCpCta();
   });
 }
@@ -7208,7 +7709,7 @@ function playNextPlayChord() {
   if (!cpChords.length) return;
   if (cpIsPlaying && cpIndex >= cpChords.length) {
     resetChordPlayer();
-    byId('playSheet').scrollTo({ top: 0, behavior: 'smooth' });
+    byId('playSheet').scrollTo({ top: 0, behavior: playerMotion() });
     return;
   }
   playCpAt(cpIndex);
@@ -7221,7 +7722,7 @@ function playCpAt(i) {
   stopCpSustain();
   playSustainedChord(cpChords[i].chord);
   if(cpTimer)scheduleCpAuto();
-  updateCpDisplay();
+  renderPlayer();
   updateCpCta();
   highlightCurrentLine(i);
 }
@@ -7236,38 +7737,25 @@ function playSustainedChord(chordName) {
   return cpSoundStart;
 }
 function stopCpSustain() {
+  stopBeats();
   cpScheduleEpoch++;
   cpSoundStart=Promise.resolve(false);
   stopStudioChannel('cp');
 }
 
-function highlightCurrentLine(chordIdx) {
-  clearCurrentLine();
-  const badge = document.querySelectorAll('#playSheetInner .play-badge')[chordIdx];
+const playerMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+function highlightCurrentLine(chordIdx, behavior) {
+  const badge = plBadges[chordIdx];
   if (!badge) return;
-  badge.classList.add('current');
-  badge.closest('.play-chord-line').classList.add('current-line');
   // Am Akkord ausrichten, nicht an der Zeile: lange Zeilen laufen ueber mehrere Reihen
   const area = byId('playSheet');
   const top = badge.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop;
-  area.scrollTo({ top: Math.max(0, top - area.clientHeight * 0.3), behavior: 'smooth' });
-}
-
-function clearCurrentLine() {
-  document.querySelectorAll('#playSheetInner .current-line, #playSheetInner .current')
-    .forEach(el => el.classList.remove('current-line', 'current'));
+  area.scrollTo({ top: Math.max(0, top - area.clientHeight * 0.3), behavior: behavior || playerMotion() });
 }
 
 // --- Teleprompter: scroll-position-driven chord diagrams ---
-const TP_GRIP_KEY='songchord_tp_grip_mode';
-let tpGripMode=localStorage.getItem(TP_GRIP_KEY)||'off';
-if(!['off','guitar','piano'].includes(tpGripMode))tpGripMode='off';
-let tpGripRows=null,tpGripActive=null,tpGripRendered='';
-function resetTpGripLayout(){
-  tpGripRows=null;
-  if(tpGripActive)tpGripActive.classList.remove('tp-current');
-  tpGripActive=null;tpGripRendered='';
-}
+let tpGripRows=null,tpLineTops=null,tpIndex=0,tpLine=0,tpPosition=null;
+function resetTpGripLayout(){tpGripRows=null;tpLineTops=null;}
 // Group chords on the same visual row, including wrapped lyric lines. All
 // coordinates are in scroll-content space, making manual and auto-scroll equivalent.
 function tpGripLayout(sheet,inner){
@@ -7287,57 +7775,71 @@ function tpGripLayout(sheet,inner){
 // Use a reading line close to the top. On rows with several chords, advance
 // through them in written order while crossing that row; hold the final chord
 // through chordless lyrics until the next chord row arrives.
+function tpGripSpan(rows,idx){
+  const row=rows[idx],distance=rows[idx+1]?rows[idx+1].top-row.top:row.height*2.4;
+  return Math.max(1,Math.min(distance,Math.max(24,row.height*2.4)));
+}
 function tpGripChordAt(rows,anchor){
   if(!rows.length)return null;
   let lo=0,hi=rows.length-1,idx=0;
   while(lo<=hi){const mid=(lo+hi)>>1;if(rows[mid].top<=anchor){idx=mid;lo=mid+1;}else hi=mid-1;}
   const row=rows[idx],count=row.badges.length;
-  const distance=rows[idx+1]?rows[idx+1].top-row.top:row.height*2.4;
-  const span=Math.max(1,Math.min(distance,Math.max(24,row.height*2.4)));
-  const step=Math.max(0,Math.min(count-1,Math.floor((anchor-row.top)/span*count)));
-  return row.badges[step].el;
+  const step=Math.max(0,Math.min(count-1,Math.floor((anchor-row.top)/tpGripSpan(rows,idx)*count)));
+  return row.badges[step];
 }
-function setTpGripMode(mode){
-  if(!['off','guitar','piano'].includes(mode))return;
-  tpGripMode=mode;localStorage.setItem(TP_GRIP_KEY,mode);
-  resetTpGripLayout();updateScrollUi();
+// Umkehrung davon: Leseposition, an der genau dieser Akkord aktuell ist
+function tpGripAnchor(rows,i){
+  const idx=rows.findIndex(row=>row.badges.some(b=>b.i===i));
+  if(idx<0)return null;
+  const row=rows[idx],count=row.badges.length,step=row.badges.findIndex(b=>b.i===i);
+  return row.top+tpGripSpan(rows,idx)*(step+(step?0.5:0.2))/count;
+}
+// Leselinie: am Songanfang nahe der Oberkante, danach so tief, dass die aktuelle Zeile ganz sichtbar bleibt
+function tpReadingLimits(){
+  const h=byId('playSheet').clientHeight,start=Math.min(40,Math.max(12,h*.075));
+  return {start,end:Math.max(start,Math.min(76,h*.4))};
+}
+function tpReadingOffset(top=byId('playSheet').scrollTop){
+  const {start,end}=tpReadingLimits();
+  return Math.min(end,start+top/2);
+}
+function tpScrollFor(anchor){
+  const {start,end}=tpReadingLimits();
+  return Math.max((anchor-start)/1.5,anchor-end);
+}
+function tpRows(){return tpGripRows||(tpGripRows=tpGripLayout(byId('playSheet'),byId('playSheetInner')));}
+function tpLineRows(){
+  if(tpLineTops)return tpLineTops;
+  const sheet=byId('playSheet'),origin=sheet.getBoundingClientRect().top+sheet.clientTop-sheet.scrollTop;
+  return tpLineTops=plLines.map(el=>{const r=el.getBoundingClientRect();return {top:r.top-origin,height:r.height};});
+}
+function tpLineAt(rows,anchor){
+  let lo=0,hi=rows.length-1,idx=0;
+  while(lo<=hi){const mid=(lo+hi)>>1;if(rows[mid].top<=anchor){idx=mid;lo=mid+1;}else hi=mid-1;}
+  return idx;
+}
+function syncTpPosition(){
+  // Beim Drehen verschiebt der Browser den Text, bevor neu aufgebaut ist: Stelle behalten
+  if(window.innerWidth!==playerWidth)return;
+  const anchor=byId('playSheet').scrollTop+tpReadingOffset(),badge=tpGripChordAt(tpRows(),anchor),rows=tpLineRows();
+  tpIndex=badge?badge.i:0;
+  tpLine=tpLineAt(rows,anchor);
+  const row=rows[tpLine];
+  tpPosition=row?{line:tpLine,part:clamp((anchor-row.top)/(row.height||1),0,1)}:null;
+}
+function tpJumpTo(i){
+  const anchor=tpGripAnchor(tpRows(),i);
+  if(anchor===null)return;
+  setSheetScroll(tpScrollFor(anchor));
+  autoScroll.touching=false;autoScroll.holdUntil=0;
+  syncTpPosition();
+  renderPlayer();updateScrollUi();
 }
 function updateTpGripPreview(){
-  const preview=byId('tpGripPreview'),pick=byId('tpGripMode');
-  if(!preview||!pick)return;
-  if(pick.value!==tpGripMode)pick.value=tpGripMode;
-  const on=document.body.dataset.view==='viewPlay'&&playScreenMode==='teleprompter'&&tpGripMode!=='off';
-  if(preview.hidden===on)preview.hidden=!on;
-  if(!on){
-    if(tpGripActive||tpGripRendered)resetTpGripLayout();
-    if(preview.innerHTML)preview.innerHTML='';
-    return;
-  }
-  if(preview.dataset.kind!==tpGripMode)preview.dataset.kind=tpGripMode;
-  const sheet=byId('playSheet'),inner=byId('playSheetInner');
-  if(!tpGripRows)tpGripRows=tpGripLayout(sheet,inner);
-  const readingOffset=Math.min(40,Math.max(12,sheet.clientHeight*.075));
-  const badge=tpGripChordAt(tpGripRows,sheet.scrollTop+readingOffset);
-  if(tpGripActive!==badge){
-    if(tpGripActive)tpGripActive.classList.remove('tp-current');
-    tpGripActive=badge;
-    if(badge)badge.classList.add('tp-current');
-  }
-  const chord=badge?.dataset.chord||'';
-  const selected=selectedStudioInstrument();
-  const instrument=tpGripMode==='guitar'?(studioIsGuitar(selected)?selected:'guitar'):(studioIsPiano(selected)?selected:'piano');
-  const key=JSON.stringify([tpGripMode,chord,instrument]);
-  if(key===tpGripRendered)return;
-  tpGripRendered=key;
-  if(!chord){preview.innerHTML='<div class="tp-grip-unavailable">Keine Akkorde im Song.</div>';return;}
-  const heading='<div class="tp-grip-heading"><strong style="'+chordBg(chord)+'">'+esc(chord)+'</strong></div>';
-  if(tpGripMode==='guitar'){
-    const graphic=guitarPlayerPreview(chord,instrument);
-    preview.innerHTML=graphic.includes('cp-guitar-preview')?graphic:heading+graphic;
-  }else {
-    const notes=studioVoicing(chord,instrument);
-    preview.innerHTML=heading+(notes.length?pianoPreview(notes):'<div class="tp-grip-unavailable">Keine Klavierbelegung verfügbar.</div>');
-  }
+  if(document.body.dataset.view!=='viewPlay'||playScreenMode!=='teleprompter')return;
+  syncTpPosition();
+  renderPlayer();
+  updatePlayerProgress();
 }
 
 // --- Teleprompter: Auto-Scroll ---
@@ -7360,23 +7862,16 @@ function setScrollSpeed(v) {
 function nudgeScrollSpeed(d) { setScrollSpeed(scrollSpeedOf(getSong(currentSongId)) + d); saveSongs(); }
 
 function updateScrollUi() {
-  const speed = scrollSpeedOf(getSong(currentSongId));
-  const slider = byId('tpSpeed');
-  slider.value = speed;
-  slider.setAttribute('aria-valuetext', speed + ' Zeilen pro Minute');
-  fillRange(slider);
-  byId('tpSpeedVal').textContent = speed + ' Z./min';
+  updatePlayerTempo();
   updateScrollRemain();
-  const ended = !autoScroll.on && sheetMax() > 0 && byId('playSheet').scrollTop >= sheetMax() - 2;
-  byId('tpCta').innerHTML = ic(autoScroll.on ? 'pause' : ended ? 'top' : 'play') +
-    '<span>' + (autoScroll.on ? 'Pause' : ended ? 'Von vorn' : 'Auto-Scroll') + '</span>';
-  byId('tpCta').setAttribute('aria-label', autoScroll.on ? 'Auto-Scroll pausieren' : 'Auto-Scroll starten');
+  updateCpCta();
   updateTpGripPreview();
 }
 function updateScrollRemain() {
+  if (playScreenMode !== 'teleprompter') return;
   const pos = autoScroll.on ? autoScroll.pos : byId('playSheet').scrollTop;
   const s = Math.max(0, Math.round((sheetMax() - pos) / scrollPxPerSec()));
-  byId('tpRemain').textContent = 'noch ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  byId('plBeats').textContent = 'noch ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
 
 function toggleAutoScroll() {
@@ -7420,14 +7915,10 @@ function autoScrollTick(now) {
   autoScroll.raf = requestAnimationFrame(autoScrollTick);
 }
 
-function scrollSheetToTop() {
-  autoScroll.holdUntil = performance.now() + 700;
-  byId('playSheet').scrollTo({ top: 0, behavior: 'smooth' });
-}
 function tpScroll(dir) {
   const el = byId('playSheet');
   autoScroll.holdUntil = performance.now() + 700;
-  el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: 'smooth' });
+  el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: playerMotion() });
 }
 
 (function wirePlaySheet() {
@@ -7446,18 +7937,30 @@ function tpScroll(dir) {
     if (playScreenMode === 'chords') { // Zeile antippen = ab hier spielen
       const badge = e.target.closest('.play-badge') || (e.target.closest('.play-chord-line') || el).querySelector('.play-badge');
       if (!badge || !e.target.closest('.play-chord-line')) return;
-      playCpAt([...document.querySelectorAll('#playSheetInner .play-badge')].indexOf(badge));
-      if (cpTimer) scheduleCpAuto();
-    } else if (autoScroll.on) stopAutoScroll();
+      playCpAt(+badge.dataset.i);
+    } else if (e.target.closest('.play-badge')) tpJumpTo(+e.target.closest('.play-badge').dataset.i);
+    else if (autoScroll.on) stopAutoScroll();
     else if (document.body.classList.contains('stage-focus')) {
       const r = el.getBoundingClientRect();
       tpScroll(e.clientY < r.top + r.height / 2 ? -1 : 1);
     }
   });
-  window.addEventListener('resize', () => { if (document.body.dataset.view === 'viewPlay') {resetTpGripLayout();updateScrollUi();} });
+  // Spiegel (Buehne, iPad-Akkordspur) und Akkordspur springen ueber die Akkordnummer
+  byId('plMirror').addEventListener('click', e => {
+    const badge = e.target.closest('.play-badge') || (playScreenMode === 'chords' && e.target.closest('.play-chord-line')?.querySelector('.play-badge'));
+    if (badge) playerGoto(+badge.dataset.i);
+  });
+  byId('plTrack').addEventListener('click', e => { const tile = e.target.closest('.pl-tile'); if (tile) playerGoto(+tile.dataset.i); });
+  window.addEventListener('resize', () => {
+    if (document.body.dataset.view !== 'viewPlay') return;
+    if (window.innerWidth !== playerWidth || playerLayout() !== byId('viewPlay').dataset.layout) relayoutPlayer();
+    else { resetTpGripLayout(); updateScrollUi(); fitPlayerNames(); }
+  });
   // Tastatur und Bluetooth-Fusspedal
   document.addEventListener('keydown', e => {
     if (document.body.dataset.view !== 'viewPlay' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (byId('playerSheet').classList.contains('visible') || (e.key === 'Escape' && performance.now() - playerSheetClosedAt < 50)) return;
+    if (e.key === ' ' && e.target.closest?.('button')) return; // Leertaste bedient den fokussierten Knopf
     const fwd = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key), back = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
     if (e.key === 'Escape') { closeTeleprompter(); return; }
     if (!fwd && !back && e.key !== ' ') return;
@@ -7482,17 +7985,14 @@ function closeTeleprompter() {
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement) document.body.classList.remove('stage-focus');
   if(document.body.dataset.view==='viewPlay'){resetTpGripLayout();updateScrollUi();}
+  if(byId('playerSheet').classList.contains('visible'))renderPlayerSheet();
 });
 
 function tpChangeFontSize(delta) {
-  const el = byId('playSheet');
-  const rel = el.scrollTop / (sheetMax() || 1);
-  tpFontSizeVal = clamp(tpFontSizeVal + delta, 14, 34);
-  localStorage.setItem(FONT_KEY, tpFontSizeVal);
-  el.style.setProperty('--fs', tpFontSizeVal + 'px');
-  el.scrollTop = rel * sheetMax(); // Leseposition halten
-  autoScroll.pos = el.scrollTop;
-  resetTpGripLayout();updateScrollUi();
+  relayoutPlayer(() => {
+    tpFontSizeVal = clamp(tpFontSizeVal + delta, 14, 34);
+    localStorage.setItem(FONT_KEY, tpFontSizeVal);
+  });
 }
 
 async function requestWakeLock() {
