@@ -44,11 +44,16 @@ ctx.cpChords=[];assert.equal(ctx.playerIndex(),-1);ctx.playerStep(1);assert.equa
 // Formate
 assert.equal(ctx.playerLayout(390,844),'phone');assert.equal(ctx.playerLayout(844,390),'land');assert.equal(ctx.playerLayout(1180,820),'pad');assert.equal(ctx.playerLayout(820,1180),'phone');assert.equal(ctx.playerLayout(700,600),'phone');
 
-// Ein Regler, zwei getrennte Tempi
-const t={playScreenMode:'chords',setTempo:c=>log.push('bpm '+c.bpm),setScrollSpeed:v=>log.push('zeilen '+v),nudgeBpm:d=>log.push('bpm'+d),nudgeScrollSpeed:d=>log.push('zeilen'+d)};
-vm.createContext(t);vm.runInContext(slice('function setPlayerTempo(','function updatePlayerTempo('),t);
-t.setPlayerTempo(120);t.nudgePlayerTempo(1);t.playScreenMode='teleprompter';t.setPlayerTempo(20);t.nudgePlayerTempo(-1);
-assert.equal(take(),'bpm 120,bpm1,zeilen 20,zeilen-1');
+// Ein Tempo fuer beide Betriebsarten, angezeigt in BPM und Takten pro Minute
+const t={clamp:ctx.clamp};vm.createContext(t);
+vm.runInContext(slice('const LINE_BARS =','function playerPref(')+slice('function beatsPerChord(','function setTempo(change, save)'),t);
+const lied=o=>({bpm:92,sections:[{lines:[{text:'a',chords:[1,2]},{text:'b',chords:[1,2]},{text:'',chords:[]}]}],...o});
+assert.equal(t.barsPerMinText(lied()),'23 Takte/min');assert.equal(t.barsPerMinText(lied({meter:'3/4'})),'30,7 Takte/min');assert.equal(t.barsPerMinText(lied({meter:'6/8'})),'46 Takte/min');
+assert.equal(t.scrollSpeedOf(lied()),11.5,'two chords per line, one bar each: same length as with sound');
+assert.equal(t.scrollSpeedOf(lied({chordEvery:'2'})),5.75);assert.equal(t.scrollSpeedOf(lied({lineBars:4})),5.75);assert.equal(t.scrollSpeedOf({bpm:80,sections:[]}),10,'no chords: two bars per line');
+const alt=lied({scrollSpeed:10});assert.equal(t.scrollSpeedOf(alt),10,'older setting keeps its pace');assert.equal(t.lineBarsChoice(alt),'own');t.keepLineBars(alt);assert.equal(alt.scrollSpeed,undefined);assert.equal(alt.lineBars,2.3);
+assert.equal(t.lineBarsChoice(lied()),'auto');assert.equal(t.lineBarsChoice(lied({lineBars:2})),'2');
+assert(!html.includes('Zeilen/min'));
 
 // Instrumentgruppen enthalten jedes vorhandene Instrument genau einmal
 const g={};vm.createContext(g);vm.runInContext(slice('const INSTRUMENTS =','const instrumentOptions')+slice('const PLAYER_INSTRUMENTS =','const DIAGRAM_KINDS'),g);
@@ -57,4 +62,4 @@ assert.deepEqual(vm.runInContext("PLAYER_INSTRUMENTS.flatMap(x=>x[1].map(y=>y[0]
 assert.match(html,/id="plAuto" onclick="setCpAuto\(!cpAuto\)" aria-label="Automatisch abspielen"/);
 assert.match(html,/\[data-mode=teleprompter\] \.pl-auto \{ display: none; \}/);
 for(const id of ['playSheet','playSheetInner','plMirror','plTrack','plTempo','plPlay','playerSheet'])assert.equal(html.split('id="'+id+'"').length,2,id);
-console.log('Player views: stored choices, migration, arrows in both modes and at both ends, repeated chords, sound/text switch, separate tempos, layouts, instrument groups.');
+console.log('Player views: stored choices, migration, arrows in both modes and at both ends, repeated chords, sound/text switch, tempo in BPM and bars, layouts, instrument groups.');

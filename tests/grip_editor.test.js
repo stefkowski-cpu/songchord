@@ -43,7 +43,7 @@ assert.equal(ctx.validGrip({name:'bad',frets:[1,1,0,1,1,1],color:'#abcdef',barre
 assert.match(html,/id="navChords"[^>]+onclick="showChordLibrary/);
 assert.match(html,/data-nav-target="navChords"/);
 assert.match(html,/if\(custom\)return gripMidi\(custom.frets,custom.capo\?\?0\)/);
-assert.match(html,/gripAttachToSong\(song,val\)/);
+assert.match(html,/gripAttachToSong\(song, chord\)/);
 // Capo changes actual MIDI pitches, not the physical finger pattern.
 const c=[-1,3,2,0,1,0];
 assert.deepEqual(json(ctx.gripMidi(c,2)),[50,54,57,62,66]);

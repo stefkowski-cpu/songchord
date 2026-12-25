@@ -215,3 +215,11 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 ### v64 – Schalter „Auto“ im Player
 
 „Automatisch abspielen“ steht bei **Mit Ton** als Schalter **Auto** direkt neben dem Tempo, in allen Ansichten und Formaten. Ausgeschaltet spielt jeder Tipp auf Play den nächsten Akkord; das Symbol zeigt das an. Die Einstellung ist dieselbe wie bisher (`chordsheet_cp_auto`).
+
+### v65 – Songseite und Editor neu
+
+- **Songseite:** zeigt Text und Akkorde, dazu **Abspielen** und **Editieren**. Die Zeile darüber klappt die Wiedergabe-Einstellungen auf, in derselben Darstellung wie im Player, ergänzt um Mit Ton/Nur Text, Tempo und Transponieren. Am großen Bildschirm und im Querformat steht alles rechts.
+- **Editor:** ein durchgehendes Dokument statt drei Reitern. Akkorde wandern beim Schreiben mit ihrem Wort. Grundton antippen setzt den Akkord, die Varianten (m, 7, maj7, sus …) stehen direkt darunter. Akkorde lassen sich ziehen. Kopierte Zeilen bringen ihre Akkorde mit. Akkordzeilen ohne Text bleiben erhalten (`_spacerChords`), das Songformat ist unverändert.
+- **Griffbild** im Editor, abschaltbar (`songchord_edit_grip`). „Griff bearbeiten“ führt zum Griff-Editor und zurück an dieselbe Stelle.
+- **Tempo:** überall BPM und Takte pro Minute. „Nur Text“ nutzt dasselbe Tempo; eine Zeile dauert so viele Takte, wie ihre Akkorde brauchen, oder fest 1/2/4/8 (`lineBars`). Ein älteres `scrollSpeed` behält sein Lauftempo und wird bei der nächsten Tempoänderung umgerechnet.
+- **Griffe:** F, Fm, F7, Fm7 und C7 korrigiert. Bei Vierklängen darf die Quinte im Gitarrengriff fehlen, damit der gezeigte Griff auch klingt.

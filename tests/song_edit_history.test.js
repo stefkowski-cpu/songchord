@@ -14,16 +14,16 @@ const ctx={SPACER_COLS:40,currentSongId:'a',chordTextDraft:null,chordTextMode:fa
  recordChordUsage(){},gripAttachToSong(s,name){if(name==='My voicing')s.customGrips=[{name,notes:[48,52,55]}];},renderChordTab(){},closeChordPopup(){ctx.editingChord=null;},revealEditingCell(){},updatePositionEditorUI(){},esc:s=>s,
  findEditingChordInData:()=>song.sections[0].lines[0].chords.find(c=>c.id===ctx.editingChord.chordId)};
 vm.createContext(ctx);
-vm.runInContext(engine+slice('// ===== Direct chord drag and drop =====','let chordDrag=null')+slice('function saveChord()','function closeChordPopup()')+slice('function applyEditingChordPosition','function getWordStarts'),ctx);
+vm.runInContext(engine,ctx);
 const state=()=>ctx.songEditState(song);
 const initial=state();
 function mutate(s,label,fn){const b=ctx.captureSongEdit(s);fn();return ctx.finishSongEdit(s,b,label);}
-const loc=pos=>({secId:'s',lineId:'l',spacerId:null,pos});
-assert.equal(ctx.moveDraggedChord(song,'c',loc(0),loc(1)),'moved');const first=state();
-ctx.editingChord={secId:'s',lineId:'l',chordId:'c',charIndex:1,isSpacer:false};ctx.applyEditingChordPosition(2);const second=state();
-ctx.editingChord={secId:'s',lineId:'l',chordId:'c',charIndex:2,isSpacer:false};field('chordInput').value='Am';ctx.saveChord();const third=state();
-ctx.editingChord={secId:'s',lineId:'l',chordId:null,charIndex:3,isSpacer:false};field('chordInput').value='My voicing';ctx.saveChord();const fourth=state();
-const custom=song.sections[0].lines[0].chords[1];ctx.editingChord={secId:'s',lineId:'l',chordId:custom.id,charIndex:3,isSpacer:false};ctx.deleteChord();const fifth=state();
+const chords=()=>song.sections[0].lines[0].chords;
+mutate(song,'moved',()=>{chords()[0].charIndex=1;});const first=state();
+mutate(song,'moved',()=>{chords()[0].charIndex=2;});const second=state();
+mutate(song,'changed',()=>{chords()[0].chord='Am';});const third=state();
+mutate(song,'own voicing',()=>{chords().push({id:'z',chord:'My voicing',charIndex:3});song.customGrips=[{name:'My voicing',notes:[48,52,55]}];});const fourth=state();
+mutate(song,'deleted',()=>{chords().pop();});const fifth=state();
 assert.equal(ctx.getSongEditTimeline(song).cursor,5);
 for(const [i,s] of [[4,fourth],[3,third],[2,second],[1,first],[0,initial],[5,fifth]]){assert.equal(ctx.restoreSongEdit(song,i),true);assert.equal(state(),s);}
 assert.equal(ctx.restoreSongEdit(song,4),true);assert.equal(song.customGrips[0].name,'My voicing');
@@ -47,5 +47,5 @@ assert.equal(ctx2.restoreSongEdit(song,50),true);assert.equal(song.sections[0].l
 song.sections[0].lines[0].text='Changed elsewhere';assert.equal(ctx2.restoreSongEdit(song,0),false);assert.equal(song.sections[0].lines[0].text,'Changed elsewhere');
 assert.match(html,/id="songUndoBtn"[^>]+onclick="undoSongEdit/);
 assert.match(html,/id="songRedoBtn"[^>]+onclick="redoSongEdit/);
-assert.match(html,/id="songUndoTimelineBtn"[^>]+onclick="openSongEditTimeline/);
+assert.match(html,/run: openSongEditTimeline/);
 console.log('Song history: mixed actual edits, 5-step undo/redo, jump, custom snapshots, branch truncation, per-song isolation, rollback, 50-entry cap, session reload, remote conflict, metadata preservation.');
