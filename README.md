@@ -211,3 +211,7 @@ Im Teleprompter lässt sich unten unter **Akkord-Griffanzeige** zwischen Aus, Gi
 Teleprompter und Chord Player sind zu einem Player zusammengefasst. Unter **Wiedergabe** (Regler-Symbol) stehen die Ansichten **Blatt** (ganzer Text), **Bühne** (großer Akkord) und **Akkordspur** (die nächsten Akkorde mit Griffbild) zur Wahl, jeweils mit eigenem Aufbau für iPhone hoch, iPhone quer und iPad quer. **Mit Ton** entspricht dem bisherigen Chord Player, **Nur Text** dem stummen Auto-Scroll; beim Umschalten bleibt die Stelle im Song erhalten. Der Regler steuert je nach Betriebsart BPM oder Zeilen pro Minute, beide Werte bleiben getrennt am Song gespeichert. Die Pfeile springen in beiden Betriebsarten zum vorigen oder nächsten Akkord. Ohne gespeicherte Auswahl startet der Player mit Ton und „Automatisch weiter“.
 
 Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `#playSheet` bleibt dort unsichtbarer Taktgeber für Auto-Scroll und Leseposition. Die Griffanzeige folgt dem Instrument oder der festen **Griffbild-Art**; `songchord_tp_grip_mode` wird übernommen. Ansicht, Betriebsart und Griffbild werden nur lokal gespeichert. Songdaten, Audio-Engine, NAS-Backend und Synchronisation sind unverändert.
+
+### v64 – Schalter „Auto“ im Player
+
+„Automatisch abspielen“ steht bei **Mit Ton** als Schalter **Auto** direkt neben dem Tempo, in allen Ansichten und Formaten. Ausgeschaltet spielt jeder Tipp auf Play den nächsten Akkord; das Symbol zeigt das an. Die Einstellung ist dieselbe wie bisher (`chordsheet_cp_auto`).

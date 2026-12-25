@@ -531,8 +531,12 @@ body.chord-open { padding-bottom: 72dvh; }
 .pl-progress { grid-area: prog; display: none; height: 4px; border-radius: 2px; background: var(--line); }
 .pl-progress i { display: block; height: 4px; width: 0; border-radius: 2px; background: var(--ink); }
 
-.pl-bar { grid-area: bar; display: grid; align-items: center; gap: 10px 0; grid-template: "tempo tempo tempo" 44px "sound core inst" auto / auto minmax(0,1fr) auto; }
-.pl-tempo { grid-area: tempo; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.pl-bar { grid-area: bar; display: grid; align-items: center; gap: 10px 0; grid-template: "top top top" 44px "sound core inst" auto / auto minmax(0,1fr) auto; --autow: 62px; }
+[data-mode=teleprompter] .pl-bar { --autow: 0px; }
+[data-mode=teleprompter] .pl-auto { display: none; }
+.pl-auto { grid-area: top; justify-self: start; width: 56px; height: 44px; border-radius: 22px; font-weight: 700; }
+.pl-auto[aria-pressed=true], .pl-sound[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.pl-tempo { grid-area: top; margin-left: var(--autow); min-width: 0; display: flex; align-items: center; gap: 4px; }
 .pl-tempo button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; }
 .pl-tempo button:active, .pl-jump:active { background: var(--surface-2); }
 .pl-tempo input { flex: 1; min-width: 0; }
@@ -544,7 +548,6 @@ body.chord-open { padding-bottom: 72dvh; }
 .pl-pill { height: 48px; border-radius: 24px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .pl-sound { grid-area: sound; width: 96px; font-size: 13px; font-weight: 700; }
 .pl-sound .i { width: 20px; height: 20px; }
-.pl-sound[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .pl-inst { grid-area: inst; width: 84px; }
 .pl-core { grid-area: core; display: flex; align-items: center; justify-content: center; gap: 2px; }
 .pl-jump { flex: none; width: 44px; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -613,15 +616,17 @@ body.chord-open { padding-bottom: 72dvh; }
 [data-layout=land] .pl-play { width: 60px; height: 60px; }
 [data-layout=land] #playSheetInner { padding: 20px 20px 0 calc(var(--l) + 28px); }
 
-#viewPlay.active[data-pview=sheet][data-layout=land] { --fsb: 20px; --chip: .75; --grip: 112px; grid-template: "text panel" minmax(0,1fr) / minmax(0,1fr) calc(272px + var(--r2)); }
+#viewPlay.active[data-pview=sheet][data-layout=land] { --fsb: 20px; --chip: .75; --grip: 112px; grid-template: "text panel" minmax(0,1fr) / minmax(0,1fr) calc(296px + var(--r2)); }
 [data-pview=sheet][data-layout=land] .pl-panel { padding: 14px var(--r2) var(--b) 14px; gap: 8px 12px; grid-template: "now grip" minmax(0,1fr) "next next" 46px "bar bar" auto / 112px minmax(0,1fr); }
 [data-pview=sheet][data-layout=land] .pl-now { align-self: center; height: min(150px, 100%); }
 [data-pview=sheet][data-layout=land] .pl-name { font-size: 50px; }
 [data-pview=sheet]:is([data-layout=land], [data-layout=pad]) .pl-next { flex-direction: row; gap: 14px; }
 [data-pview=sheet][data-layout=land] .pl-next b { font-size: 24px; }
-[data-pview=sheet][data-layout=land] .pl-bar { gap: 8px 0; grid-template: "tempo tempo tempo" 44px "sound core opt" auto / auto minmax(0,1fr) auto; }
-[data-pview=sheet][data-layout=land] .pl-sound { width: 48px; }
-[data-pview=sheet][data-layout=land] .pl-sound span, [data-pview=sheet][data-layout=land] .pl-inst { display: none; }
+[data-pview=sheet][data-layout=land] .pl-bar { gap: 8px 0; grid-template: "top top top" 44px "sound core opt" auto / auto minmax(0,1fr) auto; }
+[data-layout=land] .pl-sound { width: 48px; }
+[data-layout=land] .pl-sound span, [data-pview=sheet][data-layout=land] .pl-inst { display: none; }
+[data-layout=land] .pl-tempo { gap: 2px; }
+[data-layout=land] .pl-tempo-val { width: 58px; font-size: 11px; }
 [data-pview=sheet][data-diagram=piano][data-layout=land] .pl-panel { grid-template: "now" 58px "grip" minmax(0,1fr) "next" 46px "bar" auto / minmax(0,1fr); }
 [data-pview=sheet][data-diagram=piano][data-layout=land] .pl-now { align-self: stretch; height: auto; }
 [data-pview=sheet][data-diagram=piano][data-layout=land] .pl-name { font-size: 36px; }
@@ -638,8 +643,8 @@ body.chord-open { padding-bottom: 72dvh; }
 [data-pview=sheet][data-layout=pad][data-diagram=piano] .pl-grip-notes { display: block; margin-top: 16px; font-size: 24px; font-weight: 700; line-height: 1.2; word-spacing: .25em; }
 
 /* Breite Bedienleiste: Tempo | Wiedergabe | Ton und Instrument */
-:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-bar { --o: 0px; gap: 0 24px; grid-template: "tempo core right" auto / minmax(0,1fr) auto minmax(0,1fr); }
-:is([data-pview=stage], [data-pview=track])[data-layout=land] .pl-bar { --o: 54px; }
+:is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-bar { --o: 0px; gap: 0 24px; grid-template: "top core right" auto / minmax(0,1fr) auto minmax(0,1fr); }
+:is([data-pview=stage], [data-pview=track])[data-layout=land] .pl-bar { --o: 54px; gap: 0 16px; grid-template-columns: minmax(0,1fr) auto auto; }
 :is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-tempo { max-width: 380px; }
 :is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) :is(.pl-sound, .pl-inst, .pl-opt2) { grid-area: right; justify-self: end; }
 :is([data-pview=stage], [data-pview=track]):is([data-layout=land], [data-layout=pad]) .pl-sound { margin-right: calc(94px + var(--o)); }
@@ -1111,6 +1116,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-step" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5v14l10-7zM16.5 5H19v14h-2.5z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h2.5v14H7zM14.5 5H17v14h-2.5z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v10H7z"/></symbol>
   <symbol id="i-top" viewBox="0 0 24 24"><path d="M5 4h14M12 20V9M7 13.5L12 8.5l5 5"/></symbol>
@@ -1318,6 +1324,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
     <div class="pl-track" id="plTrack"></div>
     <div class="pl-progress" aria-hidden="true"><i id="plProgress"></i></div>
     <div class="pl-bar">
+      <button type="button" class="pl-pill pl-auto" id="plAuto" onclick="setCpAuto(!cpAuto)" aria-label="Automatisch abspielen">Auto</button>
       <div class="pl-tempo">
         <button type="button" onclick="nudgePlayerTempo(-1)" aria-label="Langsamer"><svg class="i"><use href="#i-minus"/></svg></button>
         <input type="range" id="plTempo" min="40" max="220" step="1" aria-label="Tempo in BPM" oninput="setPlayerTempo(+this.value)" onchange="saveSongs()">
@@ -1554,7 +1561,7 @@ body.chord-grayscale [style*="--chord-mono-bg"] { background-color:var(--chord-m
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v63 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v64 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -7498,7 +7505,7 @@ function renderPlayerSheet() {
     '<div class="pl-chips">' + group[1].map(([k, l]) => btn('inst:' + k, k === instrument, l)).join('') + '</div>' +
     '<div class="pl-rows"><div><span>Textgr\u00f6\u00dfe</span><span class="pl-size"><button type="button" data-k="size:-2" onclick="playerSet(this.dataset.k)" aria-label="Text kleiner">A</button><em>' + Math.round(tpFontSizeVal / 19 * 100) + ' %</em><button type="button" data-k="size:2" onclick="playerSet(this.dataset.k)" aria-label="Text gr\u00f6\u00dfer">A</button></span></div>' +
     row('meter', 'Taktart', t.meter) + row('every', 'Akkordwechsel nach', CHORD_EVERY.find(([k]) => k === t.every)[1]) +
-    toggle('auto', 'Automatisch weiter', cpAuto) + toggle('diagram', 'Griffbild zeigen', playerDiagram) +
+    toggle('auto', 'Automatisch abspielen', cpAuto) + toggle('diagram', 'Griffbild zeigen', playerDiagram) +
     (document.documentElement.requestFullscreen ? toggle('full', 'Vollbild', document.body.classList.contains('stage-focus')) : '') +
     row('kind', 'Griffbild-Art', DIAGRAM_KINDS.find(([k]) => k === playerDiagramKind)[1]) + row('top', 'Zum Anfang springen') + '</div>';
   if (focus) body.querySelector('[data-k="' + focus + '"]')?.focus({ preventScroll: true });
@@ -7654,11 +7661,12 @@ function resetChordPlayer() {
 
 function updateCpCta() {
   const btn = byId('plPlay'), sound = playScreenMode === 'chords';
+  byId('plAuto').setAttribute('aria-pressed', String(cpAuto));
   let icon = 'play', label = 'Abspielen';
   if (sound) {
     if (cpTimer) { icon = 'pause'; label = 'Pause'; }
     else if (cpIsPlaying && cpIndex >= cpChords.length) { icon = 'top'; label = 'Von vorn'; }
-    else if (cpIsPlaying && !cpAuto) label = 'N\u00e4chster Akkord';
+    else if (!cpAuto) { icon = 'step'; label = cpIsPlaying ? 'N\u00e4chster Akkord' : 'Ersten Akkord spielen'; }
   } else if (autoScroll.on) { icon = 'pause'; label = 'Pause'; }
   else if (sheetMax() > 0 && byId('playSheet').scrollTop >= sheetMax() - 2) { icon = 'top'; label = 'Von vorn'; }
   btn.disabled = sound && !cpChords.length;
@@ -7672,6 +7680,7 @@ function setCpAuto(on) {
   if (!on) { clearTimeout(cpTimer); cpTimer = null; stopBeats(); renderBeats(); }
   updateTempoUi();
   updateCpCta();
+  toast(on ? 'Automatisch abspielen ist an' : 'Aus: Jeder Tipp auf Play spielt den n\u00e4chsten Akkord');
 }
 
 function onCpCta() {

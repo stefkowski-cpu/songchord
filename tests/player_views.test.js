@@ -53,5 +53,8 @@ assert.equal(take(),'bpm 120,bpm1,zeilen 20,zeilen-1');
 // Instrumentgruppen enthalten jedes vorhandene Instrument genau einmal
 const g={};vm.createContext(g);vm.runInContext(slice('const INSTRUMENTS =','const instrumentOptions')+slice('const PLAYER_INSTRUMENTS =','const DIAGRAM_KINDS'),g);
 assert.deepEqual(vm.runInContext("PLAYER_INSTRUMENTS.flatMap(x=>x[1].map(y=>y[0])).sort().join()",g),vm.runInContext("Object.keys(INSTRUMENTS).sort().join()",g));
+// Sichtbarer Schalter fuer das automatische Abspielen, nur im Betrieb mit Ton
+assert.match(html,/id="plAuto" onclick="setCpAuto\(!cpAuto\)" aria-label="Automatisch abspielen"/);
+assert.match(html,/\[data-mode=teleprompter\] \.pl-auto \{ display: none; \}/);
 for(const id of ['playSheet','playSheetInner','plMirror','plTrack','plTempo','plPlay','playerSheet'])assert.equal(html.split('id="'+id+'"').length,2,id);
 console.log('Player views: stored choices, migration, arrows in both modes and at both ends, repeated chords, sound/text switch, separate tempos, layouts, instrument groups.');
