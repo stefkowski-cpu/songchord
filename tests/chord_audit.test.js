@@ -52,3 +52,11 @@ const names=c=>[...ctx.chordSpelling(c).values()].join(' ');
 for(const [c,w] of Object.entries({Cm:'C Eb G',C7:'C E G Bb','D#m':'D# F# A#',Ebm:'Eb Gb Bb',Fm:'F Ab C',A:'A C# E',E7:'E G# B D','F#':'F# A# C#',Bbm:'Bb Db F','C#':'C# E# G#',Gdim:'G Bb Db',Caug:'C E G#',Cdim7:'C Eb Gb A',C9:'C E G Bb D',Dsus4:'D G A',Hm:'H D F#','E7#9':'E G# B D G'}))assert.equal(names(c),w,c);
 for(const name of get('allChords'))for(const [pc,label] of ctx.chordSpelling(name)){const v={...ROOT,'E#':5,'B#':0,Cb:11,Fb:4}[label];assert.equal(v,pc,name+' '+label);}
 console.log('Chord audit: '+shapes+' guitar shapes and '+count+' piano chords match the theory tables (notes, bass, barre, fingers, sound, names, spellings, transposition).');
+
+// Klaviereditor: der erste Ausschnitt zeigt immer alle Toene
+{vm.runInContext(slice('function pianoPos(','function pianoHidden(')+slice('function pianoInversion(','function pianoInvert('),ctx);const pos=n=>ctx.pianoPos(n);let inv=0;
+for(const name of get('allChords')){let notes=[...ctx.pianoTemplate(name)];
+  for(let i=0;i<notes.length;i++){const f=ctx.pianoFit(notes);assert(f.start>=0&&f.start+f.span<=42&&notes.every(n=>Math.floor(pos(n))>=f.start&&Math.ceil(pos(n))<f.start+f.span),name+' Umkehrung '+i+' '+notes);
+    if(!i)assert.equal(f.span,14,name);inv++;notes=[...ctx.pianoInversion(notes)];}}
+assert.deepEqual({...ctx.pianoFit([39,48,55])},{start:7,span:14});assert.deepEqual({...ctx.pianoFit([55,59,62,65,69,76])},{start:18,span:14});
+console.log(inv+' piano voicings fit the opening view.');}

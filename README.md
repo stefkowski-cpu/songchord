@@ -242,3 +242,9 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - `getChordIntervals` liest die Schreibweise jetzt wirklich (CM7, Csus, C9sus4, C7b9, Cm13 …). Vorher galt Unbekanntes als Dur und CM7 als Cm7.
 - Notennamen folgen dem Akkord (Cm = C Eb G). Bei Slash-Akkorden liegt der Basston auch im Gitarrenklang unten.
 - `tests/chord_audit.test.js` prüft jeden hinterlegten Griff und jeden auswählbaren Akkord dauerhaft.
+
+### v69 – Klaviereditor: alle Tasten im Blick
+
+- Die große Tastatur lässt sich von C1 bis B6 wischen. Beim Öffnen, bei Umkehrungen und beim Zurücksetzen steht der Ausschnitt so, dass alle Töne zu sehen sind; sehr weite Akkorde zeigen bis zu 21 statt 14 weiße Tasten.
+- Darunter liegt die ganze Tastatur als Miniatur mit Rahmen um den Ausschnitt (antippen oder ziehen). Liegt nach dem Verschieben ein Ton außerhalb, führt ein Knopf wie „‹ Eb2“ zurück. Die Oktavtasten entfallen.
+- Akkorderkennung benennt den Basston passend zum Akkord (Cm/Eb statt Cm/D#).

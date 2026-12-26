@@ -1123,6 +1123,19 @@ button.ed-grip { position: relative; }
 .piano-switch button[aria-pressed=true]{background:#cf294d;color:#fff;border-color:#cf294d}
 .piano-keyboard{height:116px;position:relative;width:100%;margin:8px 0 4px;box-sizing:border-box;overflow:hidden;border-radius:6px;border:1px solid #444;background:#ddd}
 .piano-keyboard.editable{height:174px}
+.piano-jump{display:flex;align-items:center;gap:10px;min-height:44px;margin:10px 0 8px;font-size:14px}
+.piano-jump button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#c3223f;color:#fff;font-size:15px;font-weight:700}
+.piano-jump button[hidden]{display:none}.piano-jump #pianoRight{margin-left:auto}
+.piano-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;border:1px solid #444;border-radius:8px;background:#ddd}
+.piano-scroll::-webkit-scrollbar{display:none}
+.piano-scroll .piano-keyboard.editable{margin:0;border:0;border-radius:0}
+.piano-mini{position:relative;height:44px;margin:6px 0 10px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#pianoMiniKeys{position:absolute;inset:7px 0;border-radius:5px;overflow:hidden;background:#faf9f4;box-shadow:inset 0 0 0 1px #9a9aa0}
+#pianoMiniKeys i{position:absolute;top:0;height:100%;box-sizing:border-box;border-right:1px solid #d0cec5}
+#pianoMiniKeys i.b{height:62%;background:#54566e;border:0;z-index:1}
+#pianoMiniKeys i.on{background:#d32e55}#pianoMiniKeys i.b.on{z-index:2}
+#pianoFrame{position:absolute;top:2px;bottom:2px;box-sizing:border-box;border:2.5px solid #1b1c2e;border-radius:8px;box-shadow:0 0 0 1.5px #faf9f4;pointer-events:none;z-index:3}
+.piano-mini:focus-visible{outline:2px solid #16a0ff;outline-offset:2px;border-radius:8px}
 .piano-key{position:absolute;top:0;padding:0;border:1px solid #9a9aa0;border-radius:0 0 5px 5px;display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;font:600 10px system-ui;user-select:none;touch-action:manipulation}
 .piano-key.white{height:100%;background:#faf9f4;color:#252535;z-index:1}
 .piano-key.black{height:60%;background:#242433;color:#fff;border:1px solid #0e0e16;z-index:2}
@@ -1557,7 +1570,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v68 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v69 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1581,7 +1594,7 @@ button.ed-grip { position: relative; }
     <div id="gripGuitarControls"><div class="grip-controls"><button id="gripFingerMode" aria-pressed="true" onclick="gripSetMode('finger')">Finger</button><button id="gripBarreMode" aria-pressed="false" onclick="gripSetMode('barre')">Barré</button><button id="gripClearBarre" onclick="gripClearBarre()" hidden>Barré lösen</button></div>
     <p id="gripHint" class="grip-muted"></p>
     <div class="grip-range"><button class="btn quiet" onclick="gripShift(-1)" aria-label="Tiefere Bünde">−</button><span id="gripFretRange"></span><button class="btn quiet" onclick="gripShift(1)" aria-label="Höhere Bünde">+</button></div>
-    <div id="gripBoard" class="grip-board" aria-label="Gitarrengriffbrett"></div></div><div id="gripPianoControls" hidden><div class="grip-range"><button class="btn quiet" onclick="pianoShift(-1)" aria-label="Tiefere Oktave">−</button><span id="pianoRange"></span><button class="btn quiet" onclick="pianoShift(1)" aria-label="Höhere Oktave">+</button></div><div id="pianoBoard"></div><div class="grip-controls"><button onclick="pianoInvert()" id="pianoInvertBtn">Nächste Umkehrung</button><button onclick="pianoRestore()" id="pianoRestoreBtn">Vorlage zurücksetzen</button></div></div><p id="gripScaleLegend" class="grip-muted" hidden>Grüne Punkte: leitereigene Töne (bei Moll: natürliches Moll).</p>
+    <div id="gripBoard" class="grip-board" aria-label="Gitarrengriffbrett"></div></div><div id="gripPianoControls" hidden><div class="piano-jump"><button id="pianoLeft" onclick="pianoJump(-1)" hidden></button><span id="pianoRange"></span><button id="pianoRight" onclick="pianoJump(1)" hidden></button></div><div id="pianoScroll" class="piano-scroll" onscroll="pianoScrolled()"><div id="pianoBoard" onkeydown="pianoKeydown(event)"></div></div><div id="pianoMini" class="piano-mini" role="slider" tabindex="0" aria-label="Sichtbarer Ausschnitt der Tastatur" aria-valuemin="0" onpointerdown="pianoMiniDown(event)" onpointermove="pianoMiniMove(event)" onpointerup="pianoMiniUp(event)" onpointercancel="pianoDrag=null" onkeydown="pianoMiniKey(event)"><div id="pianoMiniKeys" aria-hidden="true"></div><span id="pianoFrame"></span></div><div class="grip-controls"><button onclick="pianoInvert()" id="pianoInvertBtn">Nächste Umkehrung</button><button onclick="pianoRestore()" id="pianoRestoreBtn">Vorlage zurücksetzen</button></div></div><p id="gripScaleLegend" class="grip-muted" hidden>Grüne Punkte: leitereigene Töne (bei Moll: natürliches Moll).</p>
     <div class="grip-audio"><select id="gripInstrument" aria-label="Gitarrenklang" onchange="preloadStudioInstrument(this.value)"><option value="guitar">Akustikgitarre</option><option value="eguitar">E-Gitarre · rau</option></select><button class="btn primary" id="gripPlayBtn" onclick="gripPlay()">▶ Griff abspielen</button></div>
     <label class="grip-auto"><input type="checkbox" id="gripAuto" checked> Bei Änderungen automatisch abspielen</label>
     <p id="gripReturnHint" class="grip-muted" hidden></p><div class="grip-save"><label for="gripName" id="gripNameLabel">Name des eigenen Griffs</label><input id="gripName" type="text" maxlength="48" placeholder="Automatischer Namensvorschlag"><small id="gripSuggestion"></small><label class="grip-color-label">Farbe <input type="color" id="gripColor" value="#ab527c" onchange="gripColorChanged()"></label><button class="btn primary" id="gripSaveBtn" onclick="gripSave()">Eigenen Griff speichern</button><button class="btn quiet" id="gripCopyBtn" onclick="gripSave(true)" hidden>Als neuen Griff speichern</button><button class="btn quiet" id="gripDeleteBtn" onclick="gripDelete()" hidden>Eigenen Griff löschen</button><small>Eigene Griffe werden auf diesem Gerät gespeichert. In einen Song eingefügte Griffe werden mit dem Song gespeichert.</small></div>
@@ -6779,7 +6792,7 @@ function gripAttachToSong(song,name) {
   song.customGrips.push(JSON.parse(JSON.stringify(g)));
 }
 let gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null,capo:0};
-let pianoEditor={notes:[],base:48,source:'',savedName:'',color:GRIP_COLOR};
+let pianoEditor={notes:[],start:14,span:14,source:'',savedName:'',color:GRIP_COLOR};
 let chordKind='guitar',gripAudioKind='';
 try{if(localStorage.getItem('songchord_chord_kind')==='piano')chordKind='piano';}catch(_){}
 function getChordKind(){return chordKind;}
@@ -6801,15 +6814,23 @@ function pianoTemplate(name){
   if(slash){const pc=noteToSemitone(slash[1]);if(pc!==undefined){const idx=notes.findIndex(n=>n%12===pc);if(idx>=0)notes.splice(idx,1);notes.push(top-((root-pc+12)%12||12));}}
   return [...new Set(notes)].sort((a,b)=>a-b);
 }
-function pianoFit(notes){return notes.length?Math.max(24,Math.min(72,12*Math.floor(Math.min(...notes)/12))):48;}
+// Ausschnitt in weissen Tasten ab C1 (42 insgesamt). Beginnt moeglichst bei C, sonst dort, wo alle Toene hineinpassen.
+const PIANO_WHITES=42;
+function pianoPos(n){return 7*(Math.floor(n/12)-2)+[0,.5,1,1.5,2,3,3.5,4,4.5,5,5.5,6][n%12];}
+function pianoFit(notes){
+  if(!notes.length)return {start:14,span:14};
+  const low=Math.floor(pianoPos(Math.min(...notes))),high=Math.ceil(pianoPos(Math.max(...notes))),need=high-low+1,span=Math.max(14,Math.min(21,need)),octave=7*Math.floor(low/7);
+  return {start:Math.max(0,Math.min(PIANO_WHITES-span,high<octave+span?octave:low)),span};
+}
+function pianoHidden(){const {start,span,notes}=pianoEditor;return {left:notes.filter(n=>Math.floor(pianoPos(n))<start-.2),right:notes.filter(n=>Math.ceil(pianoPos(n))+1>start+span+.2)};}
 function pianoKeyboard(notes,base=48,editable=false,key='',octaves=2,spell){
-  const whites=[0,2,4,5,7,9,11], blacks=[[1,1],[3,2],[6,4],[8,5],[10,6]], selected=new Set(notes), scale=gripScale(key), w=100/(7*octaves);
+  const whites=[0,2,4,5,7,9,11], blacks=[[1,1],[3,2],[6,4],[8,5],[10,6]], selected=new Set(notes), scale=gripScale(key), w=100/(7*octaves), tab=notes.length?notes[0]:48;
   let html='<div class="piano-keyboard'+(editable?' editable':'')+'" aria-label="Klaviertastatur">';
   function cell(n,left,width,black){
     const on=selected.has(n), label=pianoLabel(n,key,on?spell:null), cls='piano-key '+(black?'black':'white')+(on?' selected':'')+(scale.has(n%12)?' in-key':'');
     const attr=' class="'+cls+'" style="left:'+left+'%;width:'+width+'%" aria-label="'+esc(label)+'"';
-    const body='<span>'+esc(on||!black&&n%12===0?label:'')+'</span>';
-    return editable?'<button type="button"'+attr+' aria-pressed="'+on+'" onclick="pianoToggle('+n+')">'+body+'</button>':'<span'+attr+'>'+body+'</span>';
+    const body='<span>'+esc(on||!black&&n%12===0?(editable&&black?label.replace(/\d+$/,''):label):'')+'</span>';
+    return editable?'<button type="button" tabindex="'+(n===tab?0:-1)+'" data-n="'+n+'"'+attr+' aria-pressed="'+on+'" onclick="pianoToggle('+n+')">'+body+'</button>':'<span'+attr+'>'+body+'</span>';
   }
   for(let o=0;o<octaves;o++)whites.forEach((v,i)=>{html+=cell(base+12*o+v,(7*o+i)*w,w,false);});
   for(let o=0;o<octaves;o++)blacks.forEach(([v,i])=>{html+=cell(base+12*o+v,(7*o+i-.31)*w,.62*w,true);});
@@ -6822,10 +6843,46 @@ function pianoPreview(notes,name=''){
   return pianoKeyboard(notes,base,false,'',octaves,spell)+'<small class="grip-muted">'+notes.map(n=>pianoLabel(n,'',spell)).join(' · ')+'</small>';
 }
 function pianoToggle(n){const s=pianoEditor;if(s.notes.includes(n))s.notes=s.notes.filter(x=>x!==n);else if(s.notes.length<16)s.notes=[...s.notes,n].sort((a,b)=>a-b);else{toast('Maximal 16 Töne.');return;}renderGripEditor(true);}
-function pianoShift(step){pianoEditor.base=Math.max(24,Math.min(72,pianoEditor.base+step*12));renderGripEditor(false);}
+let pianoDrag=null,pianoWidth=0,pianoWatch=null;
+// Grosse Tastatur auf den gemerkten Ausschnitt stellen; unsichtbar geht das nicht, dann holt es der ResizeObserver nach.
+function pianoPlace(smooth){
+  const box=byId('pianoScroll'),w=box.clientWidth;
+  if(w){pianoWidth=w;const left=pianoEditor.start*w/pianoEditor.span;if(smooth&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)box.scrollTo({left,behavior:'smooth'});else box.scrollLeft=left;}
+  if(!smooth)renderPianoView();
+}
+function pianoScrolled(){const box=byId('pianoScroll'),w=box.clientWidth;if(!w||w!==pianoWidth)return;pianoEditor.start=Math.max(0,Math.min(PIANO_WHITES-pianoEditor.span,box.scrollLeft*pianoEditor.span/w));renderPianoView();}
+function pianoMove(start,smooth){pianoEditor.start=Math.max(0,Math.min(PIANO_WHITES-pianoEditor.span,start));pianoPlace(smooth);}
+function pianoJump(dir){
+  const s=pianoEditor,fit=pianoFit(s.notes),{left,right}=pianoHidden(),near=dir<0?left.at(-1):right[0];if(near===undefined)return;
+  const all=s.notes.every(n=>pianoPos(n)>=fit.start&&Math.ceil(pianoPos(n))+1<=fit.start+fit.span);
+  if(!all){pianoMove(dir<0?Math.floor(pianoPos(near)):Math.ceil(pianoPos(near))+1-s.span,true);return;}
+  if(fit.span!==s.span){Object.assign(s,fit);renderGripEditor(false);pianoPlace();}else pianoMove(fit.start,true);
+}
+function renderPianoView(){
+  const s=pianoEditor,{left,right}=pianoHidden(),white=i=>12*(2+Math.floor(i/7))+[0,2,4,5,7,9,11][i%7],first=Math.round(s.start),spell=s.spell;
+  const range=pianoLabel(white(first))+' bis '+pianoLabel(white(first+s.span-1)),names=a=>a.length>3?a.length+' Töne':a.map(n=>pianoLabel(n,gripKey,spell)).join(' ');
+  for(const [id,list,pre,post] of [['pianoLeft',left,'‹ ',''],['pianoRight',right,'',' ›']]){const b=byId(id);b.hidden=!list.length;b.textContent=pre+names(list)+post;b.setAttribute('aria-label',list.length?'Zeigen: '+names(list):'');}
+  byId('pianoRange').textContent=!s.notes.length?'Ausschnitt '+range:left.length||right.length?'':'Alle Töne sichtbar';
+  const f=byId('pianoFrame'),m=byId('pianoMini');f.style.left=s.start/PIANO_WHITES*100+'%';f.style.width=s.span/PIANO_WHITES*100+'%';
+  m.setAttribute('aria-valuemax',PIANO_WHITES-s.span);m.setAttribute('aria-valuenow',first);m.setAttribute('aria-valuetext',range);
+}
+function pianoMiniKeys(notes){
+  let html='';const w=100/PIANO_WHITES;
+  for(let n=24;n<96;n++){const x=pianoPos(n),black=x%1>0;html+='<i class="'+(black?'b':'')+(notes.includes(n)?' on':'')+'" style="left:'+(black?x+.19:x)*w+'%;width:'+(black?.62:1)*w+'%"></i>';}
+  return html;
+}
+function pianoMiniAt(e){const r=byId('pianoMini').getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*PIANO_WHITES,key:r.width/PIANO_WHITES};}
+function pianoMiniDown(e){if(e.button)return;const {x}=pianoMiniAt(e),s=pianoEditor,inside=x>=s.start&&x<=s.start+s.span;pianoDrag={x,start:inside?s.start:x-s.span/2,inside,moved:false};e.currentTarget.setPointerCapture?.(e.pointerId);}
+function pianoMiniMove(e){const d=pianoDrag;if(!d)return;const {x,key}=pianoMiniAt(e);if(!d.moved&&Math.abs(x-d.x)*key<4)return;d.moved=true;pianoMove(d.start+x-d.x);}
+function pianoMiniUp(){const d=pianoDrag;pianoDrag=null;if(d&&!d.moved&&!d.inside)pianoMove(Math.round(d.start),true);}
+function pianoMiniKey(e){const s=pianoEditor,to={ArrowLeft:s.start-1,ArrowRight:s.start+1,PageDown:s.start-7,PageUp:s.start+7,Home:0,End:PIANO_WHITES}[e.key];if(to===undefined)return;e.preventDefault();pianoMove(Math.round(to));}
+function pianoKeydown(e){
+  const step={ArrowLeft:-1,ArrowRight:1}[e.key],keys=[...byId('pianoBoard').querySelectorAll('button')].sort((a,b)=>a.dataset.n-b.dataset.n),i=keys.indexOf(e.target);if(!step||i<0||!keys[i+step])return;
+  e.preventDefault();e.target.tabIndex=-1;keys[i+step].tabIndex=0;keys[i+step].focus();
+}
 function pianoInversion(notes){const sorted=notes.slice().sort((a,b)=>a-b);if(sorted.length<2)return sorted;let low=sorted.shift();while(low<=sorted.at(-1))low+=12;return low<=95?[...sorted,low]:notes.slice();}
-function pianoInvert(){pianoEditor.notes=pianoInversion(pianoEditor.notes);pianoEditor.base=pianoFit(pianoEditor.notes);renderGripEditor(true);}
-function pianoRestore(){if(!pianoEditor.source)return;const custom=gripCatalogueCustoms().find(g=>g.kind==='piano'&&g.name===pianoEditor.source);pianoEditor.notes=custom?custom.notes.slice():pianoTemplate(pianoEditor.source);pianoEditor.base=pianoFit(pianoEditor.notes);renderGripEditor(true);}
+function pianoInvert(){pianoEditor.notes=pianoInversion(pianoEditor.notes);Object.assign(pianoEditor,pianoFit(pianoEditor.notes));renderGripEditor(true);pianoPlace();}
+function pianoRestore(){if(!pianoEditor.source)return;const custom=gripCatalogueCustoms().find(g=>g.kind==='piano'&&g.name===pianoEditor.source);pianoEditor.notes=custom?custom.notes.slice():pianoTemplate(pianoEditor.source);Object.assign(pianoEditor,pianoFit(pianoEditor.notes));renderGripEditor(true);pianoPlace();}
 function renderPianoEditor(sound){
   const s=pianoEditor,a=identifyNoteSet(s.notes,gripKey),scale=gripScale(gripKey),out=s.notes.filter(n=>!scale.has(n%12)),own=chordSpelling(s.source||''),spell=s.notes.length&&s.notes.every(n=>own.has(n%12))?own:chordSpelling(a.known?a.matches[0]:'');
   byId('gripKey').value=gripKey;byId('gripKeyFilter').disabled=!scale.size;
@@ -6841,8 +6898,11 @@ function renderPianoEditor(sound){
   byId('gripSaveBtn').textContent=s.savedName?'Änderungen speichern':'Eigenen Klavierakkord speichern';
   byId('gripCopyBtn').hidden=!s.savedName;byId('gripDeleteBtn').hidden=!s.savedName;
   byId('pianoInvertBtn').disabled=s.notes.length<2;byId('pianoRestoreBtn').disabled=!s.source;
-  byId('pianoRange').textContent=pianoLabel(s.base)+' – '+pianoLabel(s.base+23);
-  byId('pianoBoard').innerHTML=pianoKeyboard(s.notes,s.base,true,gripKey,2,spell);
+  const board=byId('pianoBoard'),focus=document.activeElement?.closest?.('#pianoBoard')&&document.activeElement.dataset.n;
+  s.spell=spell;board.style.width=PIANO_WHITES/s.span*100+'%';board.innerHTML=pianoKeyboard(s.notes,24,true,gripKey,6,spell);byId('pianoMiniKeys').innerHTML=pianoMiniKeys(s.notes);
+  if(focus){const b=board.querySelector('[data-n="'+focus+'"]');if(b){board.querySelector('[tabindex="0"]').tabIndex=-1;b.tabIndex=0;b.focus({preventScroll:true});}}
+  if(!pianoWatch&&typeof ResizeObserver!=='undefined'){pianoWatch=new ResizeObserver(()=>{const w=byId('pianoScroll').clientWidth;if(w&&w!==pianoWidth)pianoPlace();else if(!w)pianoWidth=0;});pianoWatch.observe(byId('pianoScroll'));}
+  renderPianoView();
   if(sound){if(byId('gripAuto').checked)gripPlay();else stopStudioChannel('grip');}
 }
 function renderPianoLibrary(){
@@ -6866,7 +6926,7 @@ function showChordLibrary() {
   syncChordKind();renderGripLibrary();renderGripEditor(false);
 }
 function gripNew() {
-  if(chordKind==='piano'){pianoEditor={notes:[],base:pianoEditor.base,source:'',savedName:'',color:GRIP_COLOR};byId('gripName').value='';renderGripEditor(false);stopStudioChannel('grip');byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});return;}
+  if(chordKind==='piano'){pianoEditor={notes:[],start:pianoEditor.start,span:14,source:'',savedName:'',color:GRIP_COLOR};byId('gripName').value='';renderGripEditor(false);pianoPlace();stopStudioChannel('grip');byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});return;}
   gripEditor={frets:Array(6).fill(-1),barre:null,base:1,source:'',savedName:'',color:GRIP_COLOR,mode:'finger',anchor:null,capo:gripEditor.capo};
   byId('gripName').value='';renderGripEditor(false);stopStudioChannel('grip');
   byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});
@@ -6875,8 +6935,8 @@ function gripLoad(name,custom) {
   const g=custom?gripCatalogueCustoms().find(x=>x.name===name):null;
   if(chordKind==='piano'){
     const notes=g?.kind==='piano'?g.notes.slice():pianoTemplate(name);if(!notes.length)return;
-    pianoEditor={notes,base:pianoFit(notes),source:name,savedName:g&&readCustomGrips().some(x=>x.name===name)?name:'',color:g?.color||GRIP_COLOR};
-    byId('gripName').value=pianoEditor.savedName;renderGripEditor(true);renderGripLibrary();byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});return;
+    pianoEditor={notes,...pianoFit(notes),source:name,savedName:g&&readCustomGrips().some(x=>x.name===name)?name:'',color:g?.color||GRIP_COLOR};
+    byId('gripName').value=pianoEditor.savedName;renderGripEditor(true);pianoPlace();renderGripLibrary();byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});return;
   }
   const d=g?gripDiagram(g):standardShape(name);
   if(!d)return;
