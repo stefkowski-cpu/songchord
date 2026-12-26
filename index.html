@@ -939,6 +939,7 @@ button.ed-grip { position: relative; }
 #importModal.directory-source .nas-query-form, #importModal.directory-source #nasOtherImportDetails, #importModal.directory-auto .nas-browser-search { display:none !important; }
 .hit-text b { font-weight:600; }
 .hit-text small { color:var(--ink-2); font-size:13px; margin-top:2px; }
+.hit-retry { min-height: 44px; margin: 0 4px 8px; }
 .hit-note { padding:12px 4px; color:var(--ink-2); font-size:14px; }
 #importModal.files-only .nas-query-form, #importModal.files-only .nas-search-status, #importModal.files-only summary, #importModal.files-only .nas-browser-search { display:none; }
 .new-song-panel .row-btn { min-height:70px; padding:14px; }
@@ -4330,9 +4331,10 @@ function searchWeb(title, artist) {
   byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
 }
 // ===== Songsuche beim Tippen =====
-// Titel und Interpreten kommen aus dem oeffentlichen Deezer-Verzeichnis. Deezer erlaubt aus dem
-// Browser nur Skript-Antworten (JSONP). Diese laufen in einem abgeschotteten Rahmen ohne Zugriff
-// auf Songs, NAS-Zugang oder die Seite; heraus kommen nur Textdaten.
+// Titel und Interpreten kommen aus oeffentlichen Verzeichnissen: zuerst Deezer, ersatzweise iTunes,
+// zuletzt MusicBrainz. Werbeblocker, DNS-Filter oder Stoerungen sperren einzelne davon.
+// Deezer und iTunes antworten dem Browser nur als Skript (JSONP). Diese laufen in einem abgeschotteten
+// Rahmen ohne Zugriff auf Songs, NAS-Zugang oder die Seite; heraus kommen nur Textdaten.
 let songDirectory = null, directorySeq = 0;
 const directoryWaiting = new Map();
 function directoryFrame() {
@@ -4344,9 +4346,9 @@ function directoryFrame() {
   frame.srcdoc = '<meta name="referrer" content="no-referrer"><script>' +
     'onmessage=function(e){if(e.source!==parent)return;var d=e.data,s=document.createElement("script"),n="cb"+d.id;' +
     'function end(r){delete window[n];s.remove();parent.postMessage({id:d.id,result:r},"*")}' +
-    'window[n]=function(r){end(r&&Array.isArray(r.data)?r.data.map(function(x){return{title:x.title,artist:x.artist&&x.artist.name,cover:x.album&&x.album.cover_small}}):null)};' +
+    'var z=d.from==="itunes";window[n]=function(r){var a=r&&(z?r.results:r.data);end(Array.isArray(a)?a.map(function(x){return z?{title:x.trackName,artist:x.artistName,cover:x.artworkUrl60}:{title:x.title,artist:x.artist&&x.artist.name,cover:x.album&&x.album.cover_small}}):null)};' +
     's.onerror=function(){end(null)};' +
-    's.src="https://api.deezer.com/search?limit=30&output=jsonp&callback="+n+"&q="+encodeURIComponent(d.q);document.head.append(s)}<\/script>';
+    's.src=(z?"https://itunes.apple.com/search?media=music&entity=song&limit=30&country=DE&callback="+n+"&term=":"https://api.deezer.com/search?limit=30&output=jsonp&callback="+n+"&q=")+encodeURIComponent(d.q);document.head.append(s)}<\/script>';
   window.addEventListener('message', e => {
     if (e.source !== frame.contentWindow || !e.data) return;
     const done = directoryWaiting.get(e.data.id);
@@ -4375,18 +4377,42 @@ function normalizeDirectoryResults(raw, q) {
   return raw.filter(r => r && typeof r.title === 'string' && typeof r.artist === 'string' &&
     r.title.trim() && r.artist.trim() && (!copies.test(r.title + ' ' + r.artist) || copies.test(q))).map(r => ({
     title:plainTitle(r.title.slice(0,200)), artist:r.artist.slice(0,200),
-    cover:typeof r.cover === 'string' && /^https:\/\/[a-z0-9.-]+\.dzcdn\.net\/[^"'<>\s]+$/.test(r.cover) ? r.cover : ''
+    cover:typeof r.cover === 'string' && /^https:\/\/[a-z0-9.-]+\.(?:dzcdn\.net|mzstatic\.com)\/[^"'<>\s]+$/.test(r.cover) ? r.cover : ''
   })).filter(r => { const key = directorySongKey(r.title,r.artist); return !seen.has(key) && seen.add(key); }).slice(0,10);
 }
-async function searchDirectory(q) {
+async function askDirectoryFrame(from, q, wait) {
   const frame = await directoryFrame(), id = ++directorySeq;
   const raw = await new Promise(resolve => {
     directoryWaiting.set(id, resolve);
-    setTimeout(resolve, 8000, null);
-    frame.contentWindow.postMessage({id, q}, '*');
+    setTimeout(resolve, wait, null);
+    frame.contentWindow.postMessage({id, q, from}, '*');
   });
   directoryWaiting.delete(id);
-  return normalizeDirectoryResults(raw,q);
+  return raw;
+}
+async function askMusicBrainz(q, wait) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait);
+  try {
+    const res = await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&dismax=true&limit=30&query=' + encodeURIComponent(q), {credentials:'omit', referrerPolicy:'no-referrer', signal:stop.signal});
+    const data = res.ok ? await res.json() : null;
+    return Array.isArray(data?.recordings) ? data.recordings.map(x => ({title:x.title, artist:(x['artist-credit'] || []).map(a => a.name + (a.joinphrase || '')).join('')})) : null;
+  } catch (_) { return null; } finally { clearTimeout(timer); }
+}
+const DIRECTORIES = [
+  ['deezer', q => askDirectoryFrame('deezer', q, 3000)],
+  ['itunes', q => askDirectoryFrame('itunes', q, 4000)],
+  ['musicbrainz', q => askMusicBrainz(q, 6000)]
+];
+const directoryDown = new Map(); // gerade nicht erreichbare Verzeichnisse eine Minute lang hintanstellen
+async function searchDirectory(q, current = () => true) {
+  const late = ([name]) => (directoryDown.get(name) || 0) > Date.now() ? 1 : 0;
+  for (const [name, ask] of [...DIRECTORIES].sort((a, b) => late(a) - late(b))) {
+    if (!current()) return null;
+    const raw = await ask(q).catch(() => null);
+    if (Array.isArray(raw)) { directoryDown.delete(name); return normalizeDirectoryResults(raw, q); }
+    directoryDown.set(name, Date.now() + 60000);
+  }
+  return null;
 }
 let newSongTimer, newSongSeq = 0, newSongHits = [];
 function onNewSongQuery() {
@@ -4399,10 +4425,10 @@ function onNewSongQuery() {
   renderNewSongHits(q, 'Suche …');
   newSongTimer = setTimeout(async () => {
     let hits = null;
-    try { hits = await searchDirectory(q); } catch (_) {}
+    try { hits = await searchDirectory(q, () => seq === newSongSeq); } catch (_) {}
     if (seq !== newSongSeq) return;
     newSongHits = hits || [];
-    renderNewSongHits(q, hits ? 'Kein passender Song gefunden.' : 'Songverzeichnis gerade nicht erreichbar.');
+    renderNewSongHits(q, hits ? 'Kein passender Song gefunden.' : 'Keine Vorschl\u00e4ge: Deezer, iTunes und MusicBrainz sind nicht erreichbar. Pr\u00fcfe Internetverbindung oder Werbeblocker.', !hits);
   }, 250);
 }
 function clearNewSongQuery() {
@@ -4410,7 +4436,7 @@ function clearNewSongQuery() {
   onNewSongQuery();
   byId('newSongQuery').focus();
 }
-function renderNewSongHits(q, emptyText) {
+function renderNewSongHits(q, emptyText, retry) {
   const icon = name => '<span class="hit-cover">' + ic(name) + '</span>';
   const row = (i, title, sub, cover) =>
     '<div class="hit">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
@@ -4418,7 +4444,7 @@ function renderNewSongHits(q, emptyText) {
     'Selbst suchen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">KI-Import</button></div></div>';
   byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h,i) => row(i,h.title,h.artist,
     h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : icon('songs'))).join('')
-    : '<p class="hit-note">' + esc(emptyText || '') + '</p>') +
+    : '<p class="hit-note">' + esc(emptyText || '') + '</p>' + (retry ? '<button type="button" class="btn quiet hit-retry" onclick="onNewSongQuery()">Erneut versuchen</button>' : '')) +
     row(-1,'„' + q + '“','Genau diese Eingabe verwenden',icon('search'));
   byId('newSongHits').hidden = false;
 }

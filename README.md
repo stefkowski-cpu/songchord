@@ -230,3 +230,4 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - Der Editor hat den Umschalter **Passend / Im Song / Alle** (`songchord_edit_palette`). „Passend“ schlägt zum vorherigen Akkord übliche Folgeakkorde der Tonart vor, dazu Farbakkorde. Passt die eingetragene Tonart überwiegend nicht zu den Akkorden, wird eine passendere angenommen und angezeigt; gespeichert wird sie nicht.
 - Auf einem freien Wort setzt der Vorschlag sofort. Steht dort schon ein Akkord, wird er mit dem nächsten Tipp in den Text gesetzt.
 - „Griff bearbeiten“ ist jetzt ein Stift-Symbol am Griffbild.
+- **Songsuche beim Tippen:** Antwortet Deezer nicht (Werbeblocker, DNS-Filter, Störung), springen iTunes und danach MusicBrainz ein. Erst wenn alle drei ausfallen, erscheint ein Hinweis mit „Erneut versuchen“.

@@ -35,6 +35,7 @@ assert.equal(result.length,3);
 assert.equal(result[0].title,'Hey Jude');assert.equal(result[0].artist,'The Beatles');assert.equal(result[0].cover,cover);
 assert.equal(result[1].cover,'');assert.equal(result[2].title,'(I Can’t Get No) Satisfaction');
 assert.equal(ctx.normalizeDirectoryResults(null,'x'),null);
+const realSearch=ctx.searchDirectory;
 ctx.searchDirectory=q=>new Promise(resolve=>{calls.push(q);resolves.push(resolve);});
 (async()=>{
   query.value='be';ctx.onNewSongQuery();
@@ -58,5 +59,15 @@ ctx.searchDirectory=q=>new Promise(resolve=>{calls.push(q);resolves.push(resolve
   assert.equal(hits.innerHTML,before,'late search cannot replace current results');
   query.value='';ctx.onNewSongQuery();
   assert.equal(hits.hidden,true);assert.equal(hits.innerHTML,'');
+  // Ersatzverzeichnisse: der Reihe nach, Ausfall merken, veraltete Suche abbrechen
+  assert.equal(ctx.normalizeDirectoryResults([{title:'a',artist:'b',cover:'https://is1-ssl.mzstatic.com/x/60x60bb.jpg'}],'a')[0].cover.length>0,true);
+  assert.equal(ctx.normalizeDirectoryResults([{title:'a',artist:'b',cover:'https://mzstatic.com.evil.de/x.jpg'}],'a')[0].cover,'');
+  const asked=[];ctx.Date=Date;ctx.asked=asked;ctx.answers={deezer:null,itunes:[{title:'vampire',artist:'Olivia Rodrigo'}],musicbrainz:[]};
+  vm.runInContext("DIRECTORIES.forEach(d=>{const n=d[0];d[1]=async()=>{asked.push(n);const a=answers[n];if(a==='boom')throw Error('x');return a;};})",ctx);
+  assert.equal((await realSearch('vampire'))[0].title,'vampire');assert.equal(asked.splice(0).join(),'deezer,itunes');
+  await realSearch('vampire');assert.equal(asked.splice(0).join(),'itunes','unreachable directory is skipped for a while');
+  ctx.answers.itunes='boom';assert.equal((await realSearch('x')).length,0);assert.equal(asked.splice(0).join(),'itunes,musicbrainz');
+  ctx.answers.musicbrainz=null;assert.equal(await realSearch('x'),null);assert.equal(asked.splice(0).join(),'musicbrainz,deezer,itunes');
+  assert.equal(await realSearch('x',()=>false),null);assert.equal(asked.length,0);
   console.log('Live directory tests passed (debounce, stale results, safe cover, deduplication, two actions, exact text fallback).');
 })().catch(err=>{console.error(err);process.exitCode=1;});
