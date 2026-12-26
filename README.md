@@ -256,3 +256,7 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - Jeder Song hat ein Akkord-Cover aus den Farben seiner Akkorde. Eigene Bilder (`song.image`) bleiben zusätzlich gespeichert; der Schalter „Akkordfarben / Bilder“ gilt für die ganze Übersicht. Neue Bilder werden mit 320 statt 192 px gesichert.
 - „Kann ich / Kann ich nicht“: aufklappbare Akkordauswahl, beim Start zu. Gleich klingende Akkorde zählen als einer, der Basston zählt nicht. Für Gitarre wird bis Bund 7 ein Kapo gesucht, mit dem nur leichte offene Griffe übrig bleiben.
 - Der NAS-Status steht als Punkt im Kopf; antippen öffnet den Abgleich.
+
+### v71 – Vorschau mit Text und Akkorden
+
+- Die Vorschau neben der Übersicht zeigt Text und Akkorde zum Scrollen statt des großen Covers. Leere Songs bieten dort „Text eingeben“ an.

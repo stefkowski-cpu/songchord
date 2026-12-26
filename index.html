@@ -248,14 +248,19 @@ body[data-view=listView] #nasChip { display: flex; }
 @media (min-width: 640px) { .wall { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 22px 16px; } }
 @media (min-width: 940px) {
   #listView { max-width: 1480px; padding-inline: max(24px, var(--gx)); }
-  #catalogPanel { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+  #catalogPanel { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 420px); gap: 32px; align-items: start; }
   #catalogPreview { position: sticky; top: calc(var(--head-h) + 14px); display: flex; flex-direction: column; max-height: calc(100dvh - var(--head-h) - var(--nav-h) - 30px); overflow-y: auto; padding: 20px; border-radius: 22px; background: var(--surface); }
   #catalogPreview:empty { display: none; }
-  #catalogPreview .key-tile { width: 100%; height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 120px; max-height: 38vh; border-radius: 16px; font-size: 54px; }
-  #catalogPreview h2 { margin-top: 16px; font-size: 25px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
-  #catalogPreview p { margin-top: 4px; font-size: 15px; color: var(--ink-2); }
-  #catalogPreview .chips { margin: 12px 0 18px; gap: 6px; } #catalogPreview .chips i { font-size: 15px; line-height: 27px; padding: 0 10px; }
+  .preview-head { flex: none; display: flex; align-items: center; gap: 14px; } .preview-head > div { min-width: 0; }
+  #catalogPreview .key-tile { width: 72px; height: 72px; border-radius: 12px; font-size: 24px; }
+  #catalogPreview h2 { font-size: 20px; font-weight: 750; letter-spacing: -.015em; line-height: 1.2; overflow-wrap: anywhere; }
+  #catalogPreview p { margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+  .preview-sheet { flex: 0 1 auto; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; margin: 16px -20px 0; padding: 14px 20px 26px; border-top: 1px solid var(--line); font-size: 15px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+  .preview-sheet:focus-visible { outline-offset: -3px; }
+  #catalogPreview .play-section-block { margin: 0 0 14px; padding: 0; background: none; } #catalogPreview .section-badge { padding: 0; background: none; color: var(--accent); font-size: 14px; }
+  #catalogPreview .preview-empty { margin: 26px 0; font-size: 15px; } .preview-sheet + .btn { margin-top: 6px; }
   #catalogPreview .btn { flex: none; width: 100%; } .preview-row { display: flex; gap: 8px; margin-top: 8px; } #catalogPreview .preview-row .btn { flex: 1; width: auto; } .preview-row .icon-btn { width: 48px; height: 48px; background: var(--surface-2); }
+  .wall-item.on .wall-open { outline: none; } /* der Auswahlrahmen genuegt */
   .wall-item.on .key-tile { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
 }
 .hits-back { display: flex; align-items: center; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r); }
@@ -1635,7 +1640,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v70 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v71 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2823,10 +2828,14 @@ function renderCatalogPreview() {
   const box = byId('catalogPreview');
   if (!box) return;
   const s = getSong(previewId());
-  box.innerHTML = !s ? '' : songTile(s) + '<h2>' + esc(s.title) + '</h2>' + (s.artist ? '<p>' + esc(s.artist) + '</p>' : '') + '<p>' + esc(songFacts(s)) + '</p>' +
-    chordChips([...new Set(sectionChords(s).flat())]) +
-    '<button class="btn" onclick="playFromList(previewId())">' + ic('play') + 'Abspielen</button>' +
-    '<div class="preview-row"><button class="btn quiet" onclick="showSong(previewId())">Text und Akkorde</button><button class="icon-btn" onclick="openSongMenu(previewId())" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button></div>';
+  if (!s) { box.innerHTML = ''; return; }
+  const filled = s.sections.some(sec => sec.lines.some(l => (l.text || '').trim())) || sectionChords(s).length;
+  box.innerHTML = '<div class="preview-head">' + songTile(s) + '<div><h2>' + esc(s.title) + '</h2>' + (s.artist ? '<p>' + esc(s.artist) + '</p>' : '') + '<p>' + esc(songFacts(s)) + '</p></div></div>' +
+    (filled ? '<div class="preview-sheet" tabindex="0" role="region" aria-label="Text und Akkorde von ' + esc(s.title) + '">' + renderReadonlyChordView(s) + '</div>'
+      : '<p class="preview-empty">Noch kein Text und keine Akkorde.</p>') +
+    (filled ? '<button class="btn" onclick="playFromList(previewId())">' + ic('play') + 'Abspielen</button>'
+      : '<button class="btn" onclick="showSong(previewId());startSongEditing(true)">' + ic('pencil') + 'Text eingeben</button>') +
+    '<div class="preview-row"><button class="btn quiet" onclick="showSong(previewId())">Song \u00f6ffnen</button><button class="icon-btn" onclick="openSongMenu(previewId())" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button></div>';
 }
 
 // --- Kann ich / Kann ich nicht ---
