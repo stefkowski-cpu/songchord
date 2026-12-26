@@ -97,3 +97,4 @@ assert.match(html,/custom\?\.kind==='piano'\)return custom.notes.slice\(\)/);
 console.log('Piano: keyboard, slash bass, inversion, restore, live chord recognition, custom MIDI voicing, snapshots, guitar separation.');
 
 assert.equal(ctx.identifyNoteSet([39,48,55]).name,'Cm/Eb');assert.equal(ctx.identifyNoteSet([42,50,57]).name,'D/F#');
+assert(ctx.identifyNoteSet([39,48,55]).matches.includes('Eb6'));assert(!ctx.identifyNoteSet([39,48,55]).matches.includes('D#6'));
