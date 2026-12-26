@@ -231,3 +231,7 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - Auf einem freien Wort setzt der Vorschlag sofort. Steht dort schon ein Akkord, wird er mit dem nächsten Tipp in den Text gesetzt.
 - „Griff bearbeiten“ ist jetzt ein Stift-Symbol am Griffbild.
 - **Songsuche beim Tippen:** Antwortet Deezer nicht (Werbeblocker, DNS-Filter, Störung), springen iTunes und danach MusicBrainz ein. Erst wenn alle drei ausfallen, erscheint ein Hinweis mit „Erneut versuchen“.
+
+### v67 – Nach dem Import direkt weiter
+
+- „Speichern“ öffnet den importierten Song, „Speichern & editieren“ öffnet ihn gleich im Editor. Gespeichert wird in beiden Fällen zuerst; „Abbrechen“ im Editor verwirft nur die Änderungen danach.

@@ -222,7 +222,7 @@ assert.match(status.textContent,/abgebrochen. Nichts gespeichert/);
 // A failed draft returns to the same search and rejects only its source.
 rows=[row('draft',true,false),row('next',true,false)];setRows(rows);update();
 const discardStart=html.indexOf('function discardReview() {');
-const discardEnd=html.indexOf('function saveReview() {',discardStart);
+const discardEnd=html.indexOf('function saveReview(',discardStart);
 vm.runInContext('let rv={searchSelection:{url:"https://example.com/draft",query:"the smiths"}};'+html.slice(discardStart,discardEnd),compat);
 modal.classList.remove('visible');
 compat.discardReview();

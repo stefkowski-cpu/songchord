@@ -8,7 +8,7 @@ fields.rvTitle.value='Own test song';fields.rvArtist.value='Own artist';fields.r
 const ctx={uid:()=>String(++id), byId:id=>fields[id], document:{getElementById:id=>fields[id]},
   renderReview(){renders++}, commitReviewEdit(){}, esc:s=>s, unifyArtist:s=>s,
   songs:[], addHistory(){}, saveSongs(){ctx.persisted=JSON.parse(JSON.stringify(ctx.songs));}, rememberSong(){},
-  onSongSearch(){},showSongList(){},toast(){},rv:null};
+  onSongSearch(){},currentSongId:"neu",showSong(id){ctx.shown=(ctx.shown||[]).concat(id);},startSongEditing(){ctx.edited=(ctx.edited||0)+1;},toast(){},rv:null};
 fields.songSearch={value:''};
 vm.createContext(ctx);
 const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
@@ -18,7 +18,7 @@ vm.runInContext(
   slice('const CHORD_RE =','function importChordJson(')+
   slice('function reviewKeySemitone(','function renderReview()')+
   slice('function reviewMeta()','// Zurueck zum Textfeld')+
-  slice('function saveReview()','// Chord-over-lyrics parser'),ctx);
+  slice('function saveReview(','// Chord-over-lyrics parser'),ctx);
 function draft(raw, declared=''){
   const source=ctx.cleanChordSource(raw,true);
   ctx.rv={items:ctx.itemizeSong(source.text,source.adsAt),image:'',sourceUrl:'https://example.com/song'};
@@ -100,6 +100,9 @@ fields.rvEdit={value:'Cmaj7   F\nEdited text'};
 ctx.changeReviewKey('D');
 assert.deepEqual(names(),['Dmaj7','G']);
 assert.deepEqual(words(),['Edited text']);
+assert(ctx.shown.length===1&&ctx.shown[0]==="neu"&&!ctx.edited,'saving opens the song');
+draft('[C]Noch ein [G]Song');ctx.saveReview(true);assert.equal(ctx.edited,1,'save and edit opens the editor');assert.equal(ctx.rv,null);
+assert.match(html,/onclick="saveReview\(true\)">Speichern &amp; editieren</);
 console.log('Review transposition tests passed (immediate preview, persisted chords and key, root and slash bass, correctable estimate, minor mode, lyrics and repeats, round-trip positions).');
 
 // Inline markers must become real chord tags before transposition and saving.

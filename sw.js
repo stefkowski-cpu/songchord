@@ -1,4 +1,4 @@
-const CACHE_NAME = 'songchord-v66-passend';
+const CACHE_NAME = 'songchord-v67-import';
 const CACHE_PREFIX = 'songchord-';
 const ASSETS = ['./', './index.html', './songchord-nas.js?v=45', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
 

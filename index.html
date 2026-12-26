@@ -333,7 +333,13 @@ button.rv-status:active { background: var(--surface-2); }
 .rv-edit p { font-size: 13px; color: var(--ink-2); padding: 4px 2px 0; }
 .rv-bar { position: fixed; z-index: 100; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px var(--gx) max(10px, calc(var(--sab) - 8px)); background: var(--surface); border-top: 1px solid var(--line); }
 .rv-bar .btn { flex: 1; min-width:0; }
-@media (max-width:520px) { .rv-bar .btn { font-size:13px; padding:9px 5px; } }
+@media (max-width:640px) {
+  .rv-bar { display: grid; grid-template-columns: 1fr 1fr; }
+  .rv-bar .btn { font-size: 15px; padding: 9px 5px; }
+  #rvReject, #rvNext { min-height: 44px; font-size: 14px; background: none; color: var(--ink-2); }
+  #rvReject:has(+ [hidden]) { grid-column: 1 / -1; }
+  body[data-view=reviewView] { padding-bottom: calc(150px + var(--sab)); }
+}
 
 /* ===== AKKORD-AUSWAHL ===== */
 #chordPopup {
@@ -1264,7 +1270,8 @@ button.ed-grip { position: relative; }
   <div class="rv-bar">
     <button class="btn quiet" type="button" onclick="discardReview()" id="rvReject">Verwerfen</button>
     <button class="btn quiet" onclick="reviewNextDoubt()" id="rvNext">N&auml;chste Stelle</button>
-    <button class="btn" onclick="saveReview()">Song speichern</button>
+    <button class="btn quiet rv-edit-save" type="button" onclick="saveReview(true)">Speichern &amp; editieren</button>
+    <button class="btn" type="button" onclick="saveReview()">Speichern</button>
   </div>
 </main>
 
@@ -1550,7 +1557,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v66 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v67 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -5042,11 +5049,15 @@ function discardReview() {
   }
   showSongList();
 }
-function saveReview() {
+// Nach dem Speichern zum neuen Song, auf Wunsch gleich in den Editor
+function saveReview(edit) {
   commitReviewEdit();
   const meta = reviewMeta();
   const sections = sectionsFromItems(rv.items);
-  if (createImportedSong(meta, sections)) rv = null;
+  if (!createImportedSong(meta, sections)) return;
+  rv = null;
+  showSong(currentSongId);
+  if (edit === true) startSongEditing();
 }
 
 // Chord-over-lyrics parser
@@ -5383,14 +5394,13 @@ function createImportedSong(meta, sections) {
   songs.unshift(song);
   try { saveSongs(); }
   catch { songs.shift(); toast('Lokaler Speicher voll. Bitte Bild entfernen oder zuerst ein Backup erstellen.'); return false; }
-  // Zurueck zur Uebersicht: Suche und Filter aufheben, neuer Song steht oben
+  // Uebersicht vorbereiten: Suche und Filter aufheben, neuer Song steht oben
   rememberSong(song.id);
   justImported = song.id;
   artistFilter = '';
   byId('songSearch').value = '';
   onSongSearch('');
   listScrollY = 0;
-  showSongList();
   toast('Song gespeichert');
   return true;
 }
