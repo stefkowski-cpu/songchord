@@ -95,3 +95,5 @@ ctx.gripNew();ctx.gripLoad(piano.name,true);assert.equal(field('gripRecognized')
 ctx.setChordKind('guitar');assert.equal(field('gripCapoLabel').hidden,false);assert.doesNotMatch(field('gripLibraryList').innerHTML,/Klavier/);
 assert.match(html,/custom\?\.kind==='piano'\)return custom.notes.slice\(\)/);
 console.log('Piano: keyboard, slash bass, inversion, restore, live chord recognition, custom MIDI voicing, snapshots, guitar separation.');
+
+assert.equal(ctx.identifyNoteSet([39,48,55]).name,'Cm/Eb');assert.equal(ctx.identifyNoteSet([42,50,57]).name,'D/F#');

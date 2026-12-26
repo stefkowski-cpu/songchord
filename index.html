@@ -6760,7 +6760,7 @@ function identifyNoteSet(pitches,key='') {
     const fifth=(root+7)%12;
     const short=!exact&&expected.length>=4&&chordTonesFit(pcs,root,mod), omittedFifth=short&&expected.includes(fifth)&&!pcs.includes(fifth)&&expected.length===pcs.length+1;
     if(exact||short) {
-      const label=gripNote(root,key)+mod+(root===bass?'':'/'+gripNote(bass,key));
+      const base=gripNote(root,key)+mod, label=base+(root===bass?'':'/'+((!key&&chordSpelling(base).get(bass))||gripNote(bass,key)));
       matches.push({name:label,score:(exact?0:100+20*(expected.length-pcs.length-1))+(root===bass?0:50)+rank,omittedFifth,short});
     }
   }
