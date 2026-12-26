@@ -249,3 +249,10 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - Darunter liegt die ganze Tastatur als Miniatur mit Rahmen um den Ausschnitt (antippen oder ziehen). Liegt nach dem Verschieben ein Ton außerhalb, führt ein Knopf wie „‹ Eb2“ zurück. Die Oktavtasten entfallen.
 - Akkorderkennung benennt den Basston passend zum Akkord (Cm/Eb statt Cm/D#).
 - „Nächste Umkehrung“ heißt jetzt „Tiefsten Ton nach oben“.
+
+### v70 – Songkatalog als Plattenwand
+
+- Kacheln statt Liste, sortiert nach „Zuletzt“, „A–Z“ oder „Interpret“, dazu „Kann ich“ und „Ordner“. Am iPhone liegt die Suche unten, ab 940 px Breite steht rechts eine Vorschau. „Zuletzt“ merkt sich jedes Gerät für sich (`chordsheet_recent`).
+- Jeder Song hat ein Akkord-Cover aus den Farben seiner Akkorde. Eigene Bilder (`song.image`) bleiben zusätzlich gespeichert; der Schalter „Akkordfarben / Bilder“ gilt für die ganze Übersicht. Neue Bilder werden mit 320 statt 192 px gesichert.
+- „Kann ich / Kann ich nicht“: aufklappbare Akkordauswahl, beim Start zu. Gleich klingende Akkorde zählen als einer, der Basston zählt nicht. Für Gitarre wird bis Bund 7 ein Kapo gesucht, mit dem nur leichte offene Griffe übrig bleiben.
+- Der NAS-Status steht als Punkt im Kopf; antippen öffnet den Abgleich.

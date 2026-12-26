@@ -91,6 +91,12 @@
     else if (state === 'error') msg = label + detail;
     else msg = label + (detail || 'Nur im H15-WLAN möglich. Lokal gespeichert; NAS derzeit nicht erreichbar.');
     ['nasStatus', 'nasPrefsStatus'].forEach(id => { if (el(id)) el(id).textContent = msg; });
+    const chip = el('nasChip');
+    if (chip && chip.dataset) {
+      chip.dataset.state = !ready() ? 'off' : busy ? 'busy' : state === 'error' ? 'error' : pending ? 'pending' : state === 'online' ? 'ok' : 'off';
+      chip.setAttribute('aria-label', msg);
+      if (el('nasChipText')) el('nasChipText').textContent = ready() && pending ? 'NAS · ' + pending : 'NAS';
+    }
     if (el('nasLastSync')) el('nasLastSync').textContent = baseline.at ? 'Letzter Abgleich: ' + new Date(baseline.at).toLocaleString('de-DE') : 'Noch kein erfolgreicher Abgleich';
     ['nasSyncBtn','nasPrefsSyncBtn'].forEach(id => {
       const b = el(id); if (!b) return; b.disabled = busy || importBusy || pairBusy;

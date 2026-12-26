@@ -175,31 +175,93 @@ body[data-view=reviewView] .header-nav { display:none; }
 .song-meta { font-size: 13px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-actions { display: flex; flex: none; }
 .song-card .icon-btn:last-child { color: var(--ink-2); }
-.resume { border: 1px solid var(--line); background: none; margin-bottom: 14px; }
 
 .empty-state { text-align: center; color: var(--ink-2); padding: 48px 16px; font-size: 16px; line-height: 1.55; }
 .empty-state .big { display: flex; justify-content: center; margin-bottom: 12px; color: var(--accent); }
 .empty-state .big .i { width: 48px; height: 48px; stroke-width: 1.5; }
 
-/* Katalog: Ansichten und Interpreten-Gruppen */
-.catalog-views { margin: 0 0 12px; }
-.catalog-views[hidden] { display: none; }
+/* Katalog: Plattenwand, Akkordfilter, Vorschau */
+.catalog-views { display: flex; gap: 8px; margin: 0 calc(-1 * var(--gx)) 6px; padding: 2px var(--gx); overflow-x: auto; scrollbar-width: none; }
+.catalog-views::-webkit-scrollbar { display: none; }
+.catalog-views button { flex: none; min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--surface-2); color: var(--ink-2); font-size: 15px; font-weight: 600; }
+.catalog-views button.active { background: var(--ink); color: var(--bg); }
+.cover-switch { display: flex; padding: 3px; border-radius: 12px; background: var(--surface-2); }
+.cover-switch button { position: relative; min-height: 34px; padding: 0 11px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.cover-switch button::after { content: ''; position: absolute; inset: -5px 0; }
+.cover-switch button.active { background: var(--surface); color: var(--ink); }
+.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; padding: 8px 0 14px; }
+.wall-item { position: relative; min-width: 0; }
+.wall-open { display: block; width: 100%; text-align: left; border-radius: 12px; }
+.wall-open .key-tile { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; font-size: 26px; }
+.wall-open b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 8px; font-size: 14px; font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
+.wall-open small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-cover { position: relative; display: block; }
+.wall-play { position: absolute; right: 0; top: 0; width: 44px; aspect-ratio: 1; margin-top: calc(100% - 44px); display: flex; align-items: center; justify-content: center; }
+.wall-play span { width: 32px; height: 32px; border-radius: 50%; background: rgba(18,19,31,.82); color: #fff; display: flex; align-items: center; justify-content: center; }
+.wall-play .i { width: 16px; height: 16px; }
+.song-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.song-row > button:first-child { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; text-align: left; }
+.song-row .key-tile { width: 52px; height: 52px; border-radius: 9px; }
+.song-row .txt { flex: 1; min-width: 0; }
+.song-row b { display: block; font-size: 16px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.song-row em { display: block; margin-top: 6px; font-style: normal; font-size: 14px; font-weight: 650; color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.chips i { font-style: normal; font-size: 13px; font-weight: 700; line-height: 21px; padding: 0 7px; border-radius: 7px; border: 1.5px solid transparent; }
+.chips i.miss { background: none !important; color: var(--accent) !important; border-color: var(--accent); }
+.chips i.no { text-decoration: line-through; }
+.known { margin: 8px 0 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.known summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; cursor: pointer; list-style: none; }
+.known summary::-webkit-details-marker { display: none; }
+.known summary > span { flex: 1; min-width: 0; font-size: 15px; font-weight: 650; }
+.known summary small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.known summary .i { width: 18px; height: 18px; color: var(--ink-2); transition: transform .2s; }
+.known[open] summary .i { transform: rotate(180deg); }
+.known-body { padding: 2px 14px 14px; }
+.known-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin-top: 12px; }
+.known-keys button { min-width: 0; min-height: 44px; padding: 0 4px; border-radius: 11px; border: 1.5px solid var(--line); font-size: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.known-keys button.mid { font-size: 14px; } .known-keys button.long { font-size: 12px; padding: 0 1px; }
+.known-keys button.no { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); text-decoration: line-through; }
+.known-foot { display: flex; justify-content: space-between; gap: 12px; }
+.known-foot button { min-height: 44px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.known .seg button.active { background: var(--ink); color: var(--bg); }
+.known-title { margin: 20px 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.known-note { margin: 12px 0; font-size: 14px; color: var(--ink-2); }
+#nasChip { display: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+body[data-view=listView] #nasChip { display: flex; }
+#nasChip i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); }
+#nasChip[data-state=ok] i { background: #27ae60; } #nasChip:is([data-state=pending], [data-state=error], [data-state=busy]) i { background: #e67e22; }
+#listView .nas-panel:not(.open) { display: none; }
+#catalogPreview { display: none; }
+#newSongPanel { max-width: 768px; margin-inline: auto; }
+@media (max-width: 699px) {
+  .catalog-search { position: fixed; z-index: 90; left: 0; right: 0; bottom: max(var(--nav-h), var(--kb, 0px)); margin: 0; padding: 8px var(--gx); background: var(--bg); border-top: 1px solid var(--line); }
+  .catalog-search .i { left: calc(14px + var(--gx)); top: 21px; }
+  .catalog-search .icon-btn { right: var(--gx); top: 9px; }
+  #catalogPanel { padding-bottom: 64px; }
+  .catalog-views { gap: 6px; } .catalog-views button { padding: 0 11px; font-size: 14px; }
+  body[data-view=listView] #toast { bottom: calc(var(--nav-h) + 76px); }
+}
+@media (min-width: 640px) and (max-width: 939px) and (max-height: 500px) {
+  .catalog-main { display: flex; flex-wrap: wrap; gap: 0 14px; } .catalog-main > * { flex: 1 0 100%; min-width: 0; }
+  .catalog-main > .catalog-search { flex: 1 1 200px; } .catalog-main > .catalog-views { flex: 0 1 auto; margin: 0; padding: 0; } .catalog-main .list-head { margin-top: 0; }
+}
+@media (min-width: 640px) { .wall { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 22px 16px; } }
+@media (min-width: 940px) {
+  #listView { max-width: 1480px; padding-inline: max(24px, var(--gx)); }
+  #catalogPanel { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+  #catalogPreview { position: sticky; top: calc(var(--head-h) + 14px); display: flex; flex-direction: column; max-height: calc(100dvh - var(--head-h) - var(--nav-h) - 30px); overflow-y: auto; padding: 20px; border-radius: 22px; background: var(--surface); }
+  #catalogPreview:empty { display: none; }
+  #catalogPreview .key-tile { width: 100%; height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 120px; max-height: 38vh; border-radius: 16px; font-size: 54px; }
+  #catalogPreview h2 { margin-top: 16px; font-size: 25px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
+  #catalogPreview p { margin-top: 4px; font-size: 15px; color: var(--ink-2); }
+  #catalogPreview .chips { margin: 12px 0 18px; gap: 6px; } #catalogPreview .chips i { font-size: 15px; line-height: 27px; padding: 0 10px; }
+  #catalogPreview .btn { flex: none; width: 100%; } .preview-row { display: flex; gap: 8px; margin-top: 8px; } #catalogPreview .preview-row .btn { flex: 1; width: auto; } .preview-row .icon-btn { width: 48px; height: 48px; background: var(--surface-2); }
+  .wall-item.on .key-tile { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+}
 .hits-back { display: flex; align-items: center; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r); }
 .hits-back button:first-child { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 14px; font-weight: 600; font-size: 15px; text-align: left; }
 .hits-back button:first-child .i { width: 20px; height: 20px; color: var(--accent); }
 .hits-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list-head .text-btn { min-height: 44px; color: var(--accent); font-weight: 600; font-size: 15px; }
-.artist-group { margin-bottom: 6px; }
-.artist-head { position: sticky; top: var(--head-h); z-index: 5; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 2px; background: var(--bg); text-align: left; }
-.artist-head b { flex: 0 1 auto; min-width: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.artist-head small { flex: 1; font-size: 14px; color: var(--ink-2); }
-.artist-head .i { width: 18px; height: 18px; color: var(--ink-2); transition: transform .2s; }
-.artist-head[aria-expanded=false] .i { transform: rotate(-90deg); }
-.artist-songs { background: var(--surface); border-radius: var(--r); overflow: hidden; }
-.artist-songs .song-card { margin: 0; border-radius: 0; min-height: 62px; background: none; }
-.artist-songs .song-card + .song-card { border-top: 1px solid var(--line); }
-.artist-songs .song-card:active { background: var(--surface-2); }
-
 /* Ordner */
 .folder-card { margin-bottom: 10px; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
 .folder-header { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 4px 4px 14px; cursor: pointer; }
@@ -210,7 +272,7 @@ body[data-view=reviewView] .header-nav { display:none; }
 .folder-toggle .i { width: 18px; height: 18px; }
 .folder-card.collapsed .folder-toggle { transform: rotate(-90deg); }
 .folder-card.collapsed .folder-body { display: none; }
-.folder-body { padding: 0 8px 1px; }
+.folder-body { padding: 0 12px 1px; }
 .folder-empty { padding: 4px 8px 14px; color: var(--ink-2); font-size: 14px; }
 
 /* ===== SONG-EDITOR ===== */
@@ -228,7 +290,6 @@ img.key-tile { object-fit: cover; background: var(--surface-2); }
 #artistList { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(300px, 78vw); max-height: 232px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.4); }
 #artistList button { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; text-align: left; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
 #artistList button:active, #artistList button.on { background: var(--line); }
-select.pick.artist-pick { width: 100%; }
 .song-meta-fields { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; margin: 14px 0 8px; }
 .field { background: var(--surface); border-radius: var(--r); padding: 8px 4px 4px; min-width: 0; text-align: center; }
 .field > span, .field > label { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); }
@@ -1204,6 +1265,7 @@ button.ed-grip { position: relative; }
   <button class="icon-btn" id="backBtn" onclick="navigateBack()" aria-label="Zur&uuml;ck" hidden><svg class="i"><use href="#i-back"/></svg></button>
   <h1 class="title" id="headerTitle">Songkatalog</h1>
   <div class="actions" id="headerActions"></div>
+  <button type="button" id="nasChip" onclick="toggleNasPanel()" aria-expanded="false" aria-controls="nasPanel" aria-label="NAS-Status"><i aria-hidden="true"></i><span id="nasChipText">NAS</span></button>
   <button class="icon-btn" id="darkModeToggle" onclick="toggleDarkMode()" aria-label="Hell/Dunkel umschalten"></button>
   <button class="icon-btn" id="addSongBtn" onclick="addSong()" aria-label="Neuen Song hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
 </header>
@@ -1238,16 +1300,19 @@ button.ed-grip { position: relative; }
     </button>
   </section>
   <section id="catalogPanel" aria-label="Gespeicherte Songs">
-    <div class="search">
+   <div class="catalog-main">
+    <div class="search catalog-search">
       <svg class="i"><use href="#i-search"/></svg>
-      <input type="search" id="songSearch" placeholder="Im Songkatalog suchen" aria-label="Gespeicherte Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
+      <input type="search" id="songSearch" placeholder="Titel, Interpret, Textzeile" aria-label="Gespeicherte Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
       <button class="icon-btn" id="songSearchClear" onclick="clearSongSearch()" aria-label="Suche löschen" hidden><svg class="i"><use href="#i-close"/></svg></button>
     </div>
-    <div class="seg catalog-views" id="catalogViews" role="group" aria-label="Songs anzeigen nach" hidden></div>
+    <div class="catalog-views" id="catalogViews" role="group" aria-label="Songs anzeigen nach" hidden></div>
     <div class="list-toolbar catalog-toolbar" id="listToolbar">
       <button class="btn quiet" onclick="createFolder()"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Ordner erstellen</button>
     </div>
     <div id="songListContainer"></div>
+   </div>
+   <aside id="catalogPreview" aria-label="Ausgewählter Song"></aside>
   </section>
 </main>
 
@@ -1570,7 +1635,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v69 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v70 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2236,7 +2301,12 @@ function setHeader(title, back, actions) {
 function rememberSong(id) {
   currentSongId = id;
   localStorage.setItem(LAST_SONG_KEY, id);
+  const recent = recentSongs();
+  recent[id] = Date.now();
+  localStorage.setItem(RECENT_KEY, JSON.stringify(Object.fromEntries(Object.entries(recent).sort((a, b) => b[1] - a[1]).slice(0, 300))));
 }
+// Wann ein Song zuletzt offen war (nur auf diesem Geraet)
+function recentSongs() { try { return JSON.parse(localStorage.getItem('chordsheet_recent')) || {}; } catch { return {}; } }
 
 function showSongList() {
   if (byId('importModal')?.classList.contains('directory-source') &&
@@ -2246,6 +2316,7 @@ function showSongList() {
   byId('nasPanel').hidden = false;
   byId('catalogPanel').hidden = false;
   byId('addSongBtn').hidden = false;
+  if (byId('nasChip')) byId('nasChip').hidden = false;
   setHeader('Songkatalog', false);
   setActiveNav('navList');
   renderSongList();
@@ -2259,6 +2330,7 @@ function showNewSongMenu(query = '') {
   byId('newSongPanel').hidden = false;
   byId('nasPanel').hidden = true;
   byId('addSongBtn').hidden = true;
+  if (byId('nasChip')) byId('nasChip').hidden = true;
   setHeader('Neuer Song', true);
   setActiveNav('navList');
   if (typeof query === 'string' && query.trim()) { byId('newSongQuery').value = query.trim(); onNewSongQuery(); }
@@ -2288,7 +2360,6 @@ function showOtherImports() {
 }
 
 function showSong(id) {
-  justImported = null;
   if (!getSong(id)) return;
   if (document.body.dataset.view === 'songView') { if (flushText() === false) return; closeEditor(); }
   const other = id !== currentSongId;
@@ -2387,7 +2458,7 @@ function openSongMenu(id) {
   if (!song) return;
   openActionSheet(song.title, [
     { icon: 'jam', label: 'Jam mit diesem Song', run: () => openJamWithSong(id) },
-    { icon: 'image', label: 'Songbild \u00e4ndern', run: () => openImageMenu(id) },
+    { icon: 'image', label: hasImage(song) ? 'Eigenes Bild \u00e4ndern' : 'Eigenes Bild hinzuf\u00fcgen', run: () => openImageMenu(id) },
     { icon: 'folder', label: 'In Ordner verschieben', run: () => showMoveFolderModal(id) },
     { icon: 'copy', label: 'Duplizieren', run: () => { duplicateSong(id); toast('Kopie erstellt'); } },
     { icon: 'print', label: 'Drucken oder als PDF sichern', run: () => printSong(id) },
@@ -2468,13 +2539,11 @@ function initDarkMode() {
 // ===============================================
 // SONG LIST
 // ===============================================
-const SORT_KEY = 'chordsheet_sort';
 let songQuery = '';
-let songSort = ['az', 'artist'].includes(localStorage.getItem(SORT_KEY)) ? localStorage.getItem(SORT_KEY) : 'new';
-const VIEW_KEY = 'chordsheet_catalog_view', GROUPS_KEY = 'chordsheet_artist_groups';
-let catalogView = ['folders', 'all'].includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'artists';
-let artistFilter = '';   // Schluessel des gewaehlten Interpreten, '-' = ohne Interpret
-let justImported = null; // frisch importierter Song, steht in der Liste oben
+const VIEW_KEY = 'chordsheet_catalog_wall', RECENT_KEY = 'chordsheet_recent', COVER_KEY = 'chordsheet_cover', KNOWN_KEY = 'chordsheet_known_chords';
+let catalogView = ['az', 'artist', 'folders', 'known'].includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'recent';
+let coverMode = localStorage.getItem(COVER_KEY) === 'images' ? 'images' : 'chords';
+let knownOpen = false, knownAll = false; // Akkordauswahl: beim Start eingeklappt
 
 // --- Interpreten: gleiche Namen trotz abweichender Schreibweise erkennen ---
 function artistKey(name) {
@@ -2550,13 +2619,52 @@ function artistKeys(e) {
   } else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); pickArtist(e.target, opts[at].textContent); }
 }
 
-// --- Songbild: ersetzt die farbige Tonart-Kachel ---
-const IMAGE_SIZE = 192; // quadratisch zugeschnitten, haelt den Speicherbedarf bei wenigen KB
+// --- Cover: Muster aus den Akkordfarben, dazu wahlweise ein eigenes Bild ---
+const IMAGE_SIZE = 320; // quadratisch zugeschnitten, haelt den Speicherbedarf bei wenigen KB
 let imageSongId = null;
 const hasImage = s => /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(s.image || '');
+// Akkorde je Abschnitt in Spielreihenfolge, samt Akkorden zwischen den Zeilen
+function sectionChords(song) {
+  const inOrder = list => [...(list || [])].sort((a, b) => a.charIndex - b.charIndex).map(c => c.chord);
+  return (song.sections || []).map(sec => {
+    const sp = sec._spacerChords || {};
+    return [...inOrder(sp.__pre0), ...(sec.lines || []).flatMap((l, i) => [...inOrder(l.chords), ...inOrder(sp['__post' + i])])].filter(Boolean);
+  }).filter(list => list.length);
+}
+let coverColors = new Map(); // je Zeichnen der Uebersicht, spart wiederholtes Nachschlagen eigener Griffe
+function coverColor(chord) {
+  if (!coverColors.has(chord)) {
+    const hex = getChordColor(chord), minor = /^[A-H][#b]?(m(?!aj)|dim)/.test(chord);
+    coverColors.set(chord, minor ? '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * .68).toString(16).padStart(2, '0')).join('') : hex);
+  }
+  return coverColors.get(chord);
+}
+// Vier Reihen zu vier Akkorden: erst der Anfang jedes Abschnitts, dann die Fortsetzungen
+function coverRows(song) {
+  const lists = sectionChords(song), rows = [], seen = new Set();
+  for (let k = 0; rows.length < 4 && lists.some(l => l.length > k * 4); k++) for (const list of lists) {
+    const row = list.slice(k * 4, k * 4 + 4), n = row.length;
+    if (!n || rows.length > 3) continue;
+    for (let i = n; i < 4; i++) row.push(row[i % n]);
+    if (!seen.has(row.join(' '))) { seen.add(row.join(' ')); rows.push(row); }
+  }
+  for (let n = rows.length, i = n; n && i < 4; i++) { const row = rows[i % n], cut = i % 2 ? 2 : 1; rows.push([...row.slice(cut), ...row.slice(0, cut)]); }
+  return rows;
+}
+function coverStyle(song) {
+  const rows = coverRows(song);
+  return rows.length ? 'background:' + rows.map((row, y) => 'linear-gradient(90deg,' + row.map((c, x) => coverColor(c) + ' ' + x * 25 + '% ' + (x + 1) * 25 + '%').join(',') + ') 0 ' + (y * 100 / 3).toFixed(2) + '%/100% 25.6% no-repeat').join(',') : '';
+}
 function songTile(s) {
-  return hasImage(s) ? '<img class="key-tile" src="' + s.image + '" alt="">'
+  if (coverMode === 'images' && hasImage(s)) return '<img class="key-tile" src="' + s.image + '" alt="">';
+  const art = coverStyle(s);
+  return art ? '<span class="key-tile" style="' + art + '"></span>'
     : '<span class="key-tile" style="' + chordBg(s.key) + '">' + esc(s.key || '\u266a') + '</span>';
+}
+function setCoverMode(mode) {
+  coverMode = mode;
+  localStorage.setItem(COVER_KEY, mode);
+  renderSongList();
 }
 function renderSongTileBtn() {
   const song = getSong(currentSongId);
@@ -2569,7 +2677,7 @@ function openImageMenu(id) {
   const items = [{ icon: 'image', label: 'Aus Fotos w\u00e4hlen', run: () => byId('songImageFile').click() }];
   if (navigator.clipboard && navigator.clipboard.read) items.push({ icon: 'paste', label: 'Aus Zwischenablage einf\u00fcgen', run: pasteSongImage });
   if (hasImage(song)) items.push({ icon: 'trash', label: 'Bild entfernen', danger: true, run: () => storeSongImage(id, '') });
-  openActionSheet('Songbild', items);
+  openActionSheet('Eigenes Bild', items);
 }
 function onImageFile(event) {
   const file = event.target.files[0];
@@ -2635,8 +2743,9 @@ function storeSongImage(id, data) {
     toast('Speicher voll, Bild nicht gesichert');
     return;
   }
+  if (data) setCoverMode('images'); // das neue Bild soll zu sehen sein
+  else renderSongList();
   renderSongTileBtn();
-  renderSongList();
   toast(data ? 'Songbild gespeichert' : 'Songbild entfernt');
 }
 
@@ -2656,12 +2765,11 @@ function onArtistChange(value) {
   }
   byId('songArtistInput').value = song.artist || '';
 }
-function setArtistFilter(key) { artistFilter = key; renderSongList(); }
-
 function onSongSearch(q) {
   songQuery = q.trim().toLowerCase();
   document.getElementById('songSearchClear').hidden = !q;
   renderSongList();
+  if (songQuery) pageScrollTo(0, 0);
 }
 function clearSongSearch() {
   const el = document.getElementById('songSearch');
@@ -2669,30 +2777,136 @@ function clearSongSearch() {
   onSongSearch('');
   el.focus();
 }
-function setSongSort(v) { songSort = v; localStorage.setItem(SORT_KEY, v); renderSongList(); }
-// "Neueste" behaelt die gespeicherte Reihenfolge bei
 function sortSongs(list) {
   const byTitle = (a, b) => a.title.localeCompare(b.title, 'de', { numeric: true, sensitivity: 'base' });
-  if (songSort === 'artist') return [...list].sort((a, b) => !a.artist - !b.artist || artistKey(a.artist).localeCompare(artistKey(b.artist)) || byTitle(a, b));
-  return songSort === 'az' ? [...list].sort(byTitle) : list;
+  if (catalogView === 'az') return [...list].sort(byTitle);
+  if (catalogView === 'artist') return [...list].sort((a, b) => !a.artist - !b.artist || artistKey(a.artist).localeCompare(artistKey(b.artist)) || byTitle(a, b));
+  const recent = recentSongs(), at = s => Math.max(recent[s.id] || 0, Date.parse(s.createdAt) || 0);
+  return [...list].sort((a, b) => at(b) - at(a));
 }
 
-function renderSongCard(s, metaText, extraClass) {
-  const meta = [];
-  if (hasImage(s) && s.key) meta.push(s.key); // Tonart steht sonst in der Kachel
-  if (s.bpm) meta.push(s.bpm + ' BPM');
-  meta.push(new Date(s.createdAt).toLocaleDateString('de'));
-  const info = typeof metaText === 'string' ? metaText : meta.join(' \u00b7 ');
-  const folder = extraClass === ' grouped' && folders.find(f => f.id === s.folderId);
-  const text = (extraClass === ' grouped' ? [info, folder && folder.name] : extraClass ? [info, s.artist] : [s.artist, info]).filter(Boolean).join(' \u00b7 ');
-  return '<div class="song-card' + (extraClass || '') + '" onclick="showSong(\''+s.id+'\')">' +
-    songTile(s) +
-    '<div class="info"><div class="song-title">'+esc(s.title)+'</div>' +
-    '<div class="song-meta">'+esc(text)+'</div></div>' +
+function songFacts(s) {
+  const n = new Set(sectionChords(s).flat()).size;
+  return [s.key, s.bpm && s.bpm + ' BPM', n && n + (n === 1 ? ' Akkord' : ' Akkorde')].filter(Boolean).join(' \u00b7 ');
+}
+// Zeile in den Suchtreffern
+function renderSongCard(s, hint) {
+  return '<div class="song-card" data-song="' + esc(s.id) + '" onclick="catalogOpen(this.dataset.song)">' + songTile(s) +
+    '<div class="info"><div class="song-title">' + esc(s.title) + '</div>' +
+    '<div class="song-meta">' + esc([s.artist, songFacts(s)].filter(Boolean).join(' \u00b7 ')) + '</div>' + (typeof hint === 'string' ? '<div class="song-meta">' + esc(hint) + '</div>' : '') + '</div>' +
     '<div class="card-actions">' +
-    '<button class="icon-btn accent" onclick="event.stopPropagation();playFromList(\''+s.id+'\')" aria-label="' + esc(s.title) + ' abspielen">' + ic('play') + '</button>' +
-    '<button class="icon-btn" onclick="event.stopPropagation();openSongMenu(\''+s.id+'\')" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button>' +
+    '<button class="icon-btn accent" onclick="event.stopPropagation();playFromList(\'' + s.id + '\')" aria-label="' + esc(s.title) + ' abspielen">' + ic('play') + '</button>' +
+    '<button class="icon-btn" onclick="event.stopPropagation();openSongMenu(\'' + s.id + '\')" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button>' +
     '</div></div>';
+}
+function renderWall(list) {
+  return '<div class="wall">' + list.map(s => '<article class="wall-item' + (s.id === previewId() ? ' on' : '') + '" data-song="' + esc(s.id) + '" oncontextmenu="event.preventDefault();openSongMenu(this.dataset.song)">' +
+    '<button type="button" class="wall-open" onclick="catalogOpen(this.parentNode.dataset.song)">' + songTile(s) + '<b>' + esc(s.title) + '</b><small>' + esc(s.artist || 'Ohne Interpret') + '</small></button>' +
+    '<button type="button" class="wall-play" onclick="playFromList(this.parentNode.dataset.song)" aria-label="' + esc(s.title) + ' abspielen"><span>' + ic('play') + '</span></button></article>').join('') + '</div>';
+}
+
+// --- Vorschau neben der Uebersicht (ab 940 px Breite) ---
+let previewSong = null;
+const catalogWide = () => window.matchMedia('(min-width: 940px)').matches;
+function previewId() { return (getSong(previewSong) || getSong(localStorage.getItem(LAST_SONG_KEY)) || songs[0] || {}).id; }
+// Breit: erst auswaehlen, ein zweiter Klick oeffnet. Schmal: gleich oeffnen.
+function catalogOpen(id) {
+  if (!catalogWide() || id === previewId()) { showSong(id); return; }
+  previewSong = id;
+  document.querySelectorAll('#songListContainer [data-song]').forEach(el => el.classList.toggle('on', el.dataset.song === id));
+  renderCatalogPreview();
+}
+function chordChips(names, cls) {
+  return '<span class="chips">' + names.map(n => '<i style="background:' + coverColor(n) + ';color:' + chordInk(coverColor(n)) + '"' + (cls ? ' class="' + cls(n) + '"' : '') + '>' + esc(n) + '</i>').join('') + '</span>';
+}
+function renderCatalogPreview() {
+  const box = byId('catalogPreview');
+  if (!box) return;
+  const s = getSong(previewId());
+  box.innerHTML = !s ? '' : songTile(s) + '<h2>' + esc(s.title) + '</h2>' + (s.artist ? '<p>' + esc(s.artist) + '</p>' : '') + '<p>' + esc(songFacts(s)) + '</p>' +
+    chordChips([...new Set(sectionChords(s).flat())]) +
+    '<button class="btn" onclick="playFromList(previewId())">' + ic('play') + 'Abspielen</button>' +
+    '<div class="preview-row"><button class="btn quiet" onclick="showSong(previewId())">Text und Akkorde</button><button class="icon-btn" onclick="openSongMenu(previewId())" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button></div>';
+}
+
+// --- Kann ich / Kann ich nicht ---
+// Gleicher Klang gleich gleicher Akkord (A# = Bb, CM7 = Cmaj7); der Basston zaehlt nicht mit.
+const plainChord = name => name.replace(/\/[A-H][#b]?$/, '');
+function chordId(name) {
+  const p = parseChordRoot(plainChord(name)), pc = p && noteToSemitone(p.root);
+  return pc === undefined || pc === null ? 'x:' + name : pc + ':' + getChordIntervals(p.modifier).join('.');
+}
+const EASY_CHORDS = ['C', 'D', 'E', 'G', 'A', 'Am', 'Em', 'Dm', 'A7', 'B7', 'C7', 'D7', 'E7', 'G7', 'Am7', 'Em7', 'Dm7', 'Cmaj7', 'Dmaj7', 'Gmaj7', 'Amaj7', 'Fmaj7', 'Cadd9', 'Dsus2', 'Dsus4', 'Asus2', 'Asus4', 'Esus4', 'A7sus4', 'E5', 'A5', 'D5'];
+function readKnown() {
+  let k = null;
+  try { k = JSON.parse(localStorage.getItem(KNOWN_KEY)); } catch {}
+  const ids = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+  return { mode: k && k.mode === 'cant' ? 'cant' : 'can', can: ids(k && k.can), cant: ids(k && k.cant) };
+}
+function saveKnown(k) { localStorage.setItem(KNOWN_KEY, JSON.stringify(k)); renderSongList(); }
+function setKnownMode(mode) { saveKnown({ ...readKnown(), mode }); }
+function toggleKnown(id) {
+  const k = readKnown();
+  k[k.mode] = k[k.mode].includes(id) ? k[k.mode].filter(x => x !== id) : [...k[k.mode], id];
+  saveKnown(k);
+  [...document.querySelectorAll('.known-keys button')].find(b => b.dataset.chord === id)?.focus({ preventScroll: true });
+}
+function clearKnown() { const k = readKnown(); k[k.mode] = []; saveKnown(k); }
+function songChordMap(s) {
+  const map = new Map();
+  sectionChords(s).flat().forEach(c => { const id = chordId(c); if (!map.has(id)) map.set(id, plainChord(c)); });
+  return map;
+}
+// Kleinster Bund bis 7, mit dem nur leichte offene Griffe uebrig bleiben. Ein notierter Kapo zaehlt mit.
+function capoWayOut(song, map, cant) {
+  const easy = new Set(EASY_CHORDS.map(chordId)), now = +(/\b[kc]apo\D{0,3}(\d{1,2})/i.exec(song.notes || '') || [0, 0])[1];
+  for (let capo = 0; capo <= 7; capo++) {
+    if (capo === now) continue;
+    const names = [...map.values()].map(c => transposeChord(c, now - capo));
+    if (names.every(c => easy.has(chordId(c)) && !cant.includes(chordId(c)))) return { capo, names };
+  }
+  return null;
+}
+function renderKnown() {
+  const k = readKnown(), can = k.mode === 'can', picked = k[k.mode], tally = new Map();
+  const list = sortSongs(songs).map(s => ({ s, map: songChordMap(s) })), withChords = list.filter(x => x.map.size);
+  withChords.forEach(({ map }) => map.forEach((name, id) => {
+    const t = tally.get(id) || { id, count: 0, names: {} };
+    t.count++; t.names[name] = (t.names[name] || 0) + 1; tally.set(id, t);
+  }));
+  const all = [...tally.values()].map(t => ({ ...t, name: Object.entries(t.names).sort((a, b) => b[1] - a[1])[0][0] })).sort((a, b) => b.count - a.count);
+  const order = t => parseInt(t.id) * 100 + t.id.length;
+  const keys = all.filter((t, i) => knownAll || i < 15 || picked.includes(t.id)).sort((a, b) => order(a) - order(b));
+  const chosen = all.filter(t => picked.includes(t.id)).sort((a, b) => order(a) - order(b)).map(t => t.name);
+  let html = '<details class="known"' + (knownOpen ? ' open' : '') + ' ontoggle="knownOpen=this.open"><summary><span>' + (can ? 'Akkorde, die ich kann' : 'Akkorde, die ich nicht kann') +
+    '<small>' + (chosen.length ? esc(chosen.join(' \u00b7 ')) : 'Noch keine ausgew\u00e4hlt') + '</small></span>' + ic('down') + '</summary><div class="known-body">' +
+    '<div class="seg" role="group" aria-label="Auswahl">' + [['can', 'Kann ich'], ['cant', 'Kann ich nicht']].map(([m, label]) =>
+      '<button type="button" class="' + (m === k.mode ? 'active' : '') + '" aria-pressed="' + (m === k.mode) + '" onclick="setKnownMode(\'' + m + '\')">' + label + '</button>').join('') + '</div>' +
+    '<div class="known-keys">' + keys.map(t => { const on = picked.includes(t.id), c = coverColor(t.name);
+      return '<button type="button" data-chord="' + esc(t.id) + '" aria-pressed="' + on + '" onclick="toggleKnown(this.dataset.chord)"' + ' class="' + (t.name.length > 6 ? 'long' : t.name.length > 4 ? 'mid' : '') + (on && !can ? ' no' : '') + '"' + (on && can ? ' style="background:' + c + ';border-color:' + c + ';color:' + chordInk(c) + '"' : '') + '>' + esc(t.name) + '</button>'; }).join('') + '</div>' +
+    '<div class="known-foot">' + (all.length > 15 ? '<button type="button" onclick="knownAll=!knownAll;renderSongList()">' + (knownAll ? 'Nur die h\u00e4ufigsten' : 'Alle ' + all.length + ' Akkorde') + '</button>' : '<span></span>') +
+      (picked.length ? '<button type="button" onclick="clearKnown()">Auswahl l\u00f6schen</button>' : '') + '</div></div></details>';
+  const row = ({ s, map }, bad, note) => '<div class="song-row" data-song="' + esc(s.id) + '"><button type="button" onclick="catalogOpen(this.parentNode.dataset.song)">' + songTile(s) +
+    '<span class="txt"><b>' + esc(s.title) + '</b>' + chordChips([...map.values()], n => bad(chordId(n)) ? can ? 'miss' : 'miss no' : '') + (note ? '<em>' + esc(note) + '</em>' : '') + '</span></button>' +
+    '<button type="button" class="icon-btn accent" onclick="playFromList(this.parentNode.dataset.song)" aria-label="' + esc(s.title) + ' abspielen">' + ic('play') + '</button></div>';
+  const group = (title, rows) => rows.length ? '<h2 class="known-title">' + title + '</h2>' + rows.join('') : '';
+  const none = list.length - withChords.length, plural = n => n + (n === 1 ? ' Song' : ' Songs');
+  if (!picked.length) html += '<p class="known-note">' + (can ? 'Klappe die Auswahl auf und tippe an, was du sicher greifst. Dann siehst du hier, welche Songs damit gehen.' : 'Klappe die Auswahl auf und tippe an, was dir schwerf\u00e4llt. Alle anderen Akkorde gelten als machbar.') + '</p>' + renderWall(list.map(x => x.s));
+  else if (can) {
+    const miss = x => [...x.map.keys()].filter(id => !picked.includes(id)), bad = id => !picked.includes(id);
+    const by = n => withChords.filter(x => n < 2 ? miss(x).length === n : miss(x).length > 1);
+    const ready = by(0), one = by(1).sort((a, b) => a.map.get(miss(a)[0]).localeCompare(b.map.get(miss(b)[0]))), more = by(2).sort((a, b) => miss(a).length - miss(b).length);
+    html += group(plural(ready.length) + (ready.length === 1 ? ' sitzt' : ' sitzen'), ready.map(x => row(x, bad))) +
+      group('Nur ein Akkord fehlt', one.map(x => row(x, bad, x.map.get(miss(x)[0]) + ' lernen'))) + group('Mehrere fehlen', more.map(x => row(x, bad)));
+  } else {
+    const bad = id => picked.includes(id), hit = x => [...x.map.keys()].some(bad), guitar = getChordKind() !== 'piano';
+    const free = withChords.filter(x => !hit(x)), rest = withChords.filter(hit).map(x => ({ ...x, out: guitar ? capoWayOut(x.s, x.map, picked) : null }));
+    html += group(plural(free.length) + ' ohne diese Akkorde', free.map(x => row(x, bad))) +
+      group('Mit Kapo umgehen', rest.filter(x => x.out).map(x => row(x, bad, (x.out.capo ? 'Kapo ' + x.out.capo : 'Ohne Kapo') + ': ' + x.out.names.join(' ')))) +
+      group(guitar ? 'Brauchen sie wirklich' : 'Mit diesen Akkorden', rest.filter(x => !x.out).map(x => row(x, bad)));
+  }
+  if (picked.length && none) html += '<p class="known-note">' + plural(none) + ' ohne Akkorde ' + (none === 1 ? 'ist' : 'sind') + ' hier nicht dabei.</p>';
+  return html;
 }
 
 function searchSongs(q) {
@@ -2706,52 +2920,25 @@ function searchSongs(q) {
   }).filter(Boolean).sort((a, b) => a.rank - b.rank);
 }
 
+function toggleNasPanel() {
+  const open = byId('nasPanel').classList.toggle('open');
+  byId('nasChip').setAttribute('aria-expanded', open);
+  if (open) pageScrollTo(0, 0);
+}
 function setCatalogView(v) {
   catalogView = v;
   localStorage.setItem(VIEW_KEY, v);
   renderSongList();
 }
-// Eingeklappte Interpreten merken (nur auf diesem Geraet)
-function closedArtists() { try { return JSON.parse(localStorage.getItem(GROUPS_KEY)) || []; } catch { return []; } }
-function toggleArtist(btn) {
-  const key = btn.dataset.key, closed = closedArtists();
-  const top = btn.getBoundingClientRect().top;
-  localStorage.setItem(GROUPS_KEY, JSON.stringify(closed.includes(key) ? closed.filter(k => k !== key) : [...closed, key]));
-  renderSongList();
-  // Die angetippte Ueberschrift bleibt unter dem Finger
-  const again = [...document.querySelectorAll('.artist-head')].find(b => b.dataset.key === key);
-  if (again) { pageScrollBy(0, again.parentNode.getBoundingClientRect().top - top); again.focus({ preventScroll: true }); }
-}
-function toggleAllArtists(close) {
-  localStorage.setItem(GROUPS_KEY, JSON.stringify(close ? artistGroups().map(g => g.key) : []));
-  renderSongList();
-}
-function artistGroups() {
-  const byTitle = (a, b) => a.title.localeCompare(b.title, 'de', { numeric: true, sensitivity: 'base' });
-  const groups = knownArtists().map(a => ({ key: a.key, name: a.name, songs: songs.filter(s => s.artist && artistKey(s.artist) === a.key) }))
-    .sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true }));
-  const without = songs.filter(s => !s.artist);
-  if (without.length) groups.push({ key: '-', name: 'Ohne Interpret', songs: without });
-  groups.forEach(g => g.songs.sort(byTitle));
-  return groups;
-}
-function renderArtistGroups() {
-  const closed = closedArtists();
-  return artistGroups().map(g => {
-    const open = !closed.includes(g.key);
-    return '<section class="artist-group"><button type="button" class="artist-head" data-key="' + esc(g.key) + '" aria-expanded="' + open + '" onclick="toggleArtist(this)">' +
-      '<b>' + esc(g.name) + '</b><small>' + g.songs.length + '</small>' + ic('down') + '</button>' +
-      (open ? '<div class="artist-songs">' + g.songs.map(s => renderSongCard(s, undefined, ' grouped')).join('') + '</div>' : '') + '</section>';
-  }).join('');
-}
-
 function renderSongList() {
   const c = document.getElementById('songListContainer');
   const views = byId('catalogViews');
   views.hidden = !!songQuery || (!songs.length && !folders.length);
-  views.innerHTML = [['artists', 'Interpreten'], ['folders', 'Ordner'], ['all', 'Alle Songs']].map(([v, label]) =>
+  views.innerHTML = [['recent', 'Zuletzt'], ['az', 'A\u2013Z'], ['artist', 'Interpret'], ['known', 'Kann ich'], ['folders', 'Ordner']].map(([v, label]) =>
     '<button type="button" class="' + (v === catalogView ? 'active' : '') + '" aria-pressed="' + (v === catalogView) + '" onclick="setCatalogView(\'' + v + '\')">' + label + '</button>').join('');
   document.getElementById('listToolbar').hidden = views.hidden || catalogView !== 'folders';
+  if (typeof coverColors !== 'undefined') coverColors.clear();
+  if (typeof renderCatalogPreview === 'function') renderCatalogPreview();
   if (songQuery) {
     const hits = searchSongs(songQuery);
     c.innerHTML = hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
@@ -2764,40 +2951,19 @@ function renderSongList() {
       '<button class="row-btn" onclick="showNewSongMenu()">' + ic('plus') + '<span>Neuen Song hinzufügen</span></button>';
     return;
   }
-  const folderState = getFolderState();
   let html = '';
 
   const pending = byId('newSongQuery').value.trim();
   if (pending.length > 1) html += '<div class="hits-back"><button type="button" onclick="showNewSongMenu()">' + ic('search') + '<span>Zur\u00fcck zu den Treffern: \u201e' + esc(pending) + '\u201c</span></button>' +
     '<button type="button" class="icon-btn" onclick="dropNewSongHits()" aria-label="Treffer verwerfen">' + ic('close') + '</button></div>';
 
-  const last = getSong(localStorage.getItem(LAST_SONG_KEY));
-  if (last && !(catalogView === 'all' && artistFilter)) html += renderSongCard(last, last.id === justImported ? 'Gerade importiert' : 'Zuletzt ge\u00f6ffnet', ' resume');
+  html += '<div class="list-head"><h2>' + songs.length + (songs.length === 1 ? ' Song' : ' Songs') + '</h2>' +
+    (songs.some(hasImage) ? '<div class="cover-switch" role="group" aria-label="Cover">' + [['chords', 'Akkordfarben'], ['images', 'Bilder']].map(([m, label]) =>
+      '<button type="button" class="' + (m === coverMode ? 'active' : '') + '" aria-pressed="' + (m === coverMode) + '" onclick="setCoverMode(\'' + m + '\')">' + label + '</button>').join('') + '</div>' : '') + '</div>';
+  if (catalogView === 'known') { c.innerHTML = html + renderKnown(); return; }
+  if (catalogView !== 'folders') { c.innerHTML = html + renderWall(sortSongs(songs)); return; }
 
-  const artists = knownArtists();
-  const without = songs.filter(s => !s.artist).length;
-  if (artistFilter && !(artistFilter === '-' ? without : artists.some(a => a.key === artistFilter))) artistFilter = '';
-  const filter = catalogView === 'all' ? artistFilter : '';
-  const shown = !filter ? songs : songs.filter(s => filter === '-' ? !s.artist : s.artist && artistKey(s.artist) === filter);
-  if (catalogView === 'all' && artists.length) {
-    const opt = (v, label) => '<option value="' + esc(v) + '"' + (v === filter ? ' selected' : '') + '>' + esc(label) + '</option>';
-    html += '<select class="pick artist-pick" aria-label="Songs nach Interpret" onchange="setArtistFilter(this.value)">' + opt('', 'Alle Interpreten') +
-      artists.map(a => opt(a.key, a.name + ' (' + a.count + ')')).join('') + (without ? opt('-', 'Ohne Interpret (' + without + ')') : '') + '</select>';
-  }
-
-  const count = '<h2>' + shown.length + (shown.length === 1 ? ' Song' : ' Songs') + '</h2>';
-  if (catalogView === 'artists') {
-    const closed = closedArtists(), anyOpen = artistGroups().some(g => !closed.includes(g.key));
-    c.innerHTML = html + '<div class="list-head">' + count + '<button type="button" class="text-btn" onclick="toggleAllArtists(' + anyOpen + ')">' + (anyOpen ? 'Alle einklappen' : 'Alle ausklappen') + '</button></div>' + renderArtistGroups();
-    return;
-  }
-  html += '<div class="list-head">' + count +
-    '<select aria-label="Sortierung" onchange="setSongSort(this.value)">' +
-    '<option value="new"' + (songSort === 'new' ? ' selected' : '') + '>Neueste zuerst</option>' +
-    '<option value="az"' + (songSort === 'az' ? ' selected' : '') + '>Titel A bis Z</option>' +
-    '<option value="artist"' + (songSort === 'artist' ? ' selected' : '') + '>Interpret A bis Z</option></select></div>';
-  if (catalogView === 'all') { c.innerHTML = html + sortSongs(shown).map(s => renderSongCard(s)).join(''); return; }
-
+  const folderState = getFolderState();
   // Render folders
   folders.forEach(f => {
     const folderSongs = sortSongs(songs.filter(s => s.folderId === f.id));
@@ -2809,12 +2975,13 @@ function renderSongList() {
       '<span class="folder-toggle">' + ic('down') + '</span>' +
       '<button class="icon-btn" onclick="event.stopPropagation();openFolderMenu(\''+f.id+'\')" aria-label="Aktionen f\u00fcr Ordner ' + esc(f.name) + '">' + ic('more') + '</button>' +
       '</div>' +
-      '<div class="folder-body">' + (folderSongs.map(s => renderSongCard(s)).join('') || '<div class="folder-empty">Noch leer. Songs \u00fcber ihr Men\u00fc hierher verschieben.</div>') + '</div>' +
+      '<div class="folder-body">' + (folderSongs.length ? renderWall(folderSongs) : '<div class="folder-empty">Noch leer. Songs \u00fcber ihr Men\u00fc hierher verschieben.</div>') + '</div>' +
       '</div>';
   });
 
   // Songs without folder
-  html += sortSongs(songs.filter(s => !s.folderId || !folders.find(f => f.id === s.folderId))).map(s => renderSongCard(s)).join('');
+  const loose = sortSongs(songs.filter(s => !s.folderId || !folders.find(f => f.id === s.folderId)));
+  if (loose.length) html += (folders.length ? '<h2 class="known-title">Ohne Ordner</h2>' : '') + renderWall(loose);
   c.innerHTML = html;
 }
 
@@ -5408,8 +5575,6 @@ function createImportedSong(meta, sections) {
   catch { songs.shift(); toast('Lokaler Speicher voll. Bitte Bild entfernen oder zuerst ein Backup erstellen.'); return false; }
   // Uebersicht vorbereiten: Suche und Filter aufheben, neuer Song steht oben
   rememberSong(song.id);
-  justImported = song.id;
-  artistFilter = '';
   byId('songSearch').value = '';
   onSongSearch('');
   listScrollY = 0;
