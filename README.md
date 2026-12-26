@@ -248,3 +248,4 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - Die große Tastatur lässt sich von C1 bis B6 wischen. Beim Öffnen, bei Umkehrungen und beim Zurücksetzen steht der Ausschnitt so, dass alle Töne zu sehen sind; sehr weite Akkorde zeigen bis zu 21 statt 14 weiße Tasten.
 - Darunter liegt die ganze Tastatur als Miniatur mit Rahmen um den Ausschnitt (antippen oder ziehen). Liegt nach dem Verschieben ein Ton außerhalb, führt ein Knopf wie „‹ Eb2“ zurück. Die Oktavtasten entfallen.
 - Akkorderkennung benennt den Basston passend zum Akkord (Cm/Eb statt Cm/D#).
+- „Nächste Umkehrung“ heißt jetzt „Tiefsten Ton nach oben“.
