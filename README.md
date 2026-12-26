@@ -235,3 +235,10 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 ### v67 – Nach dem Import direkt weiter
 
 - „Speichern“ öffnet den importierten Song, „Speichern & editieren“ öffnet ihn gleich im Editor. Gespeichert wird in beiden Fällen zuerst; „Abbrechen“ im Editor verwirft nur die Änderungen danach.
+
+### v68 – Akkord-Audit Gitarre und Klavier
+
+- Alle hinterlegten Griffe gegen eine unabhängige Solltabelle geprüft: falsche oder fehlende Töne, Basston, Barré, Fingerzahl. Fehlerhafte Griffe sind durch gängige Standardgriffe ersetzt, dazu neue Griffe für 7#9, 6/9, 7b5, 7#5, m7b5 und 5.
+- `getChordIntervals` liest die Schreibweise jetzt wirklich (CM7, Csus, C9sus4, C7b9, Cm13 …). Vorher galt Unbekanntes als Dur und CM7 als Cm7.
+- Notennamen folgen dem Akkord (Cm = C Eb G). Bei Slash-Akkorden liegt der Basston auch im Gitarrenklang unten.
+- `tests/chord_audit.test.js` prüft jeden hinterlegten Griff und jeden auswählbaren Akkord dauerhaft.

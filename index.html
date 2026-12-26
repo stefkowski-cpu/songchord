@@ -1557,7 +1557,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v67 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v68 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -3664,8 +3664,7 @@ function editChordGrip() {
   setChordKind(own ? own.kind === 'piano' ? 'piano' : 'guitar' : edGripType());
   showChordLibrary();
   gripReturn = back;
-  let source = name;
-  if (!own && chordKind === 'guitar' && !CHORD_DB[name]) { const p = parseChordRoot(name), alt = p && ENHARMONIC_MAP[p.root] + p.modifier; source = CHORD_DB[alt] ? alt : ''; }
+  const source = own || chordKind !== 'guitar' || standardShape(name) ? name : '';
   if (source) gripLoad(source, !!own); else { gripNew(); toast('F\u00fcr ' + name + ' ist noch kein Griff hinterlegt. Du kannst einen anlegen.'); }
   byId('gripReturnHint').hidden = false;
   byId('gripReturnHint').textContent = 'Beim Speichern wird der Griff an dieser Stelle im Song eingesetzt.';
@@ -5505,374 +5504,606 @@ document.addEventListener('click', (e) => {
 // frets: [E,A,D,G,B,e] -1=muted, 0=open; barre: fret number or null; baseFret: starting fret
 const CHORD_DB = {
 // === C ===
-'C':       {frets:[0,3,2,0,1,0],   baseFret:1, barre:null},
-'Cm':      {frets:[-1,3,5,5,4,3],  baseFret:3, barre:3},
-'C7':      {frets:[-1,3,2,3,1,0],   baseFret:1, barre:null},
-'Cmaj7':   {frets:[0,3,2,0,0,0],   baseFret:1, barre:null},
-'Cm7':     {frets:[-1,3,5,3,4,3],  baseFret:3, barre:3},
-'Cmmaj7':  {frets:[-1,3,5,4,4,3],  baseFret:3, barre:3},
-'C7sus4':  {frets:[-1,3,3,3,1,1],  baseFret:1, barre:null},
-'Csus2':   {frets:[-1,3,3,0,1,3],  baseFret:1, barre:null},
-'Csus4':   {frets:[-1,3,3,0,1,1],  baseFret:1, barre:null},
-'Cdim':    {frets:[-1,3,4,2,4,2],  baseFret:1, barre:null},
-'Cdim7':   {frets:[-1,3,4,2,4,2],  baseFret:1, barre:null},
-'Caug':    {frets:[-1,3,2,1,1,0],  baseFret:1, barre:null},
-'Caug7':   {frets:[-1,3,2,3,1,0],  baseFret:1, barre:null},
-'Cadd9':   {frets:[0,3,2,0,3,0],   baseFret:1, barre:null},
-'C6':      {frets:[-1,0,2,2,1,3],  baseFret:1, barre:null},
-'Cm6':     {frets:[-1,3,1,2,1,3],  baseFret:1, barre:null},
-'C9':      {frets:[0,3,2,3,3,0],   baseFret:1, barre:null},
-'Cm9':     {frets:[-1,3,1,3,3,3],  baseFret:1, barre:null},
-'Cmaj9':   {frets:[0,3,2,0,0,0],   baseFret:1, barre:null},
-'C11':     {frets:[-1,3,3,3,1,0],  baseFret:1, barre:null},
-'C13':     {frets:[0,3,2,3,3,5],   baseFret:1, barre:null},
-// === C#/Db ===
-'C#':      {frets:[-1,4,3,1,2,1],  baseFret:1, barre:1},
-'C#m':     {frets:[-1,4,6,6,5,4],  baseFret:4, barre:4},
-'C#7':     {frets:[-1,4,3,4,2,4],  baseFret:1, barre:null},
-'C#maj7':  {frets:[-1,4,3,1,1,1],  baseFret:1, barre:1},
-'C#m7':    {frets:[-1,4,6,4,5,4],  baseFret:4, barre:4},
-'C#mmaj7': {frets:[-1,4,6,5,5,4],  baseFret:4, barre:4},
-'C#7sus4': {frets:[-1,4,4,4,2,2],  baseFret:1, barre:null},
-'C#sus2':  {frets:[-1,4,4,1,2,4],  baseFret:1, barre:null},
-'C#sus4':  {frets:[-1,4,4,1,2,2],  baseFret:1, barre:null},
-'C#dim':   {frets:[-1,4,2,0,2,0],  baseFret:1, barre:null},
-'C#dim7':  {frets:[-1,4,2,0,2,0],  baseFret:1, barre:null},
-'C#aug':   {frets:[-1,4,3,2,2,1],  baseFret:1, barre:null},
-'C#aug7':  {frets:[-1,4,3,4,2,1],  baseFret:1, barre:null},
-'C#add9':  {frets:[-1,4,3,1,4,1],  baseFret:1, barre:1},
-'C#6':     {frets:[-1,4,3,3,2,4],  baseFret:1, barre:null},
-'C#m6':    {frets:[-1,4,2,3,2,4],  baseFret:1, barre:null},
-'C#9':     {frets:[-1,4,3,4,4,4],  baseFret:1, barre:null},
-'C#m9':    {frets:[-1,4,2,4,4,4],  baseFret:1, barre:null},
-'C#maj9':  {frets:[-1,4,3,1,1,1],  baseFret:1, barre:1},
-'C#11':    {frets:[-1,4,4,4,2,0],  baseFret:1, barre:null},
-'C#13':    {frets:[-1,4,3,4,4,6],  baseFret:1, barre:null},
+'C': {frets:[-1,3,2,0,1,0], baseFret:1, barre:null},
+'Cm': {frets:[-1,3,5,5,4,3], baseFret:3, barre:3, barreFrom:1, barreTo:5},
+'C7': {frets:[-1,3,2,3,1,0], baseFret:1, barre:null},
+'Cmaj7': {frets:[-1,3,2,0,0,0], baseFret:1, barre:null},
+'Cm7': {frets:[-1,3,5,3,4,3], baseFret:3, barre:3, barreFrom:1, barreTo:5},
+'Cmmaj7': {frets:[-1,3,5,4,4,3], baseFret:3, barre:3, barreFrom:1, barreTo:5},
+'C7sus4': {frets:[-1,3,3,3,1,1], baseFret:1, barre:3, barreFrom:1, barreTo:3},
+'Csus2': {frets:[-1,3,0,0,1,3], baseFret:1, barre:null},
+'Csus4': {frets:[-1,3,3,0,1,1], baseFret:1, barre:null},
+'Cdim': {frets:[-1,3,4,5,4,-1], baseFret:1, barre:null},
+'Cdim7': {frets:[-1,3,4,2,4,2], baseFret:2, barre:2, barreFrom:3, barreTo:5},
+'Caug': {frets:[-1,3,2,1,1,0], baseFret:1, barre:null},
+'Caug7': {frets:[-1,3,6,3,5,4], baseFret:3, barre:3, barreFrom:1, barreTo:3},
+'Cadd9': {frets:[-1,3,2,0,3,0], baseFret:1, barre:null},
+'C6': {frets:[-1,3,2,2,1,0], baseFret:1, barre:null},
+'Cm6': {frets:[-1,3,1,2,1,3], baseFret:1, barre:1, barreFrom:2, barreTo:4},
+'C9': {frets:[-1,3,2,3,3,0], baseFret:1, barre:null},
+'Cm9': {frets:[-1,3,1,3,3,3], baseFret:1, barre:3, barreFrom:3, barreTo:5},
+'Cmaj9': {frets:[-1,3,2,4,3,-1], baseFret:1, barre:null},
+'C11': {frets:[-1,3,3,3,1,0], baseFret:1, barre:null},
+'C13': {frets:[-1,3,2,3,3,5], baseFret:1, barre:3, barreFrom:3, barreTo:4},
+'C7#9': {frets:[-1,3,2,3,4,-1], baseFret:1, barre:null},
+'C6/9': {frets:[-1,3,2,2,3,3], baseFret:2, barre:2, barreFrom:2, barreTo:3},
+'C7b5': {frets:[-1,3,4,3,5,-1], baseFret:3, barre:3, barreFrom:1, barreTo:3},
+'C7#5': {frets:[-1,3,6,3,5,4], baseFret:3, barre:3, barreFrom:1, barreTo:3},
+'Cm7b5': {frets:[-1,3,4,3,4,-1], baseFret:3, barre:3, barreFrom:1, barreTo:3},
+'C5': {frets:[-1,3,5,5,-1,-1], baseFret:1, barre:null},
+// === C# ===
+'C#': {frets:[-1,4,3,1,2,1], baseFret:1, barre:1, barreFrom:3, barreTo:5},
+'C#m': {frets:[-1,4,6,6,5,4], baseFret:4, barre:4, barreFrom:1, barreTo:5},
+'C#7': {frets:[-1,4,3,4,2,-1], baseFret:1, barre:null},
+'C#maj7': {frets:[-1,4,3,1,1,1], baseFret:1, barre:1, barreFrom:3, barreTo:5},
+'C#m7': {frets:[-1,4,6,4,5,4], baseFret:4, barre:4, barreFrom:1, barreTo:5},
+'C#mmaj7': {frets:[-1,4,6,5,5,4], baseFret:4, barre:4, barreFrom:1, barreTo:5},
+'C#7sus4': {frets:[-1,4,4,4,2,2], baseFret:1, barre:4, barreFrom:1, barreTo:3},
+'C#sus2': {frets:[-1,4,6,6,4,4], baseFret:4, barre:4, barreFrom:1, barreTo:5},
+'C#sus4': {frets:[-1,4,4,1,2,2], baseFret:1, barre:2, barreFrom:4, barreTo:5},
+'C#dim': {frets:[-1,4,2,0,2,0], baseFret:1, barre:null},
+'C#dim7': {frets:[-1,4,5,3,5,3], baseFret:3, barre:3, barreFrom:3, barreTo:5},
+'C#aug': {frets:[-1,4,3,2,2,1], baseFret:1, barre:2, barreFrom:3, barreTo:4},
+'C#aug7': {frets:[-1,4,7,4,6,5], baseFret:4, barre:4, barreFrom:1, barreTo:3},
+'C#add9': {frets:[-1,4,3,1,4,1], baseFret:1, barre:1, barreFrom:3, barreTo:5},
+'C#6': {frets:[-1,4,3,3,2,4], baseFret:1, barre:3, barreFrom:2, barreTo:3},
+'C#m6': {frets:[-1,4,2,3,2,4], baseFret:2, barre:2, barreFrom:2, barreTo:4},
+'C#9': {frets:[-1,4,3,4,4,4], baseFret:1, barre:4, barreFrom:3, barreTo:5},
+'C#m9': {frets:[-1,4,2,4,4,4], baseFret:1, barre:4, barreFrom:3, barreTo:5},
+'C#maj9': {frets:[-1,4,3,5,4,-1], baseFret:1, barre:null},
+'C#11': {frets:[-1,4,4,4,6,4], baseFret:4, barre:4, barreFrom:1, barreTo:5},
+'C#13': {frets:[-1,4,3,4,4,6], baseFret:3, barre:4, barreFrom:3, barreTo:4},
+'C#7#9': {frets:[-1,4,3,4,5,-1], baseFret:1, barre:null},
+'C#6/9': {frets:[-1,4,3,3,4,4], baseFret:3, barre:3, barreFrom:2, barreTo:3},
+'C#7b5': {frets:[-1,4,5,4,6,-1], baseFret:4, barre:4, barreFrom:1, barreTo:3},
+'C#7#5': {frets:[-1,4,7,4,6,5], baseFret:4, barre:4, barreFrom:1, barreTo:3},
+'C#m7b5': {frets:[-1,4,5,4,5,-1], baseFret:4, barre:4, barreFrom:1, barreTo:3},
+'C#5': {frets:[-1,4,6,6,-1,-1], baseFret:4, barre:null},
 // === D ===
-'D':       {frets:[-1,0,0,2,3,2],  baseFret:1, barre:null},
-'Dm':      {frets:[-1,0,0,2,3,1],  baseFret:1, barre:null},
-'D7':      {frets:[-1,0,0,2,1,2],  baseFret:1, barre:null},
-'Dmaj7':   {frets:[-1,0,0,2,2,2],  baseFret:1, barre:null},
-'Dm7':     {frets:[-1,0,0,2,1,1],  baseFret:1, barre:null},
-'Dmmaj7':  {frets:[-1,0,0,2,2,1],  baseFret:1, barre:null},
-'D7sus4':  {frets:[-1,0,0,2,1,3],  baseFret:1, barre:null},
-'Dsus2':   {frets:[-1,0,0,2,3,0],  baseFret:1, barre:null},
-'Dsus4':   {frets:[-1,0,0,2,3,3],  baseFret:1, barre:null},
-'Ddim':    {frets:[-1,0,0,1,3,1],  baseFret:1, barre:null},
-'Ddim7':   {frets:[-1,0,0,1,0,1],  baseFret:1, barre:null},
-'Daug':    {frets:[-1,0,0,3,3,2],  baseFret:1, barre:null},
-'Daug7':   {frets:[-1,0,0,3,1,2],  baseFret:1, barre:null},
-'Dadd9':   {frets:[-1,0,0,2,3,0],  baseFret:1, barre:null},
-'D6':      {frets:[-1,0,0,2,0,2],  baseFret:1, barre:null},
-'Dm6':     {frets:[-1,0,0,2,0,1],  baseFret:1, barre:null},
-'D9':      {frets:[-1,0,4,2,1,0],  baseFret:1, barre:null},
-'Dm9':     {frets:[-1,0,3,2,1,0],  baseFret:1, barre:null},
-'Dmaj9':   {frets:[-1,0,0,2,2,0],  baseFret:1, barre:null},
-'D11':     {frets:[-1,0,0,0,1,2],  baseFret:1, barre:null},
-'D13':     {frets:[-1,0,0,2,1,0],  baseFret:1, barre:null},
-// === D#/Eb ===
-'D#':      {frets:[-1,6,5,3,4,3],  baseFret:3, barre:3},
-'Eb':      {frets:[-1,6,5,3,4,3],  baseFret:3, barre:3},
-'D#m':     {frets:[-1,6,8,8,7,6],  baseFret:6, barre:6},
-'Ebm':     {frets:[-1,6,8,8,7,6],  baseFret:6, barre:6},
-'D#7':     {frets:[-1,1,1,3,2,3],  baseFret:1, barre:1},
-'Eb7':     {frets:[-1,1,1,3,2,3],  baseFret:1, barre:1},
-'D#maj7':  {frets:[-1,1,1,3,3,3],  baseFret:1, barre:1},
-'Ebmaj7':  {frets:[-1,1,1,3,3,3],  baseFret:1, barre:1},
-'D#m7':    {frets:[-1,1,1,3,2,2],  baseFret:1, barre:1},
-'Ebm7':    {frets:[-1,1,1,3,2,2],  baseFret:1, barre:1},
-'D#mmaj7': {frets:[-1,6,8,7,7,6],  baseFret:6, barre:6},
-'Ebmmaj7': {frets:[-1,6,8,7,7,6],  baseFret:6, barre:6},
-'D#7sus4': {frets:[-1,1,1,3,2,4],  baseFret:1, barre:1},
-'Eb7sus4': {frets:[-1,1,1,3,2,4],  baseFret:1, barre:1},
-'D#sus2':  {frets:[-1,1,1,3,4,1],  baseFret:1, barre:1},
-'Ebsus2':  {frets:[-1,1,1,3,4,1],  baseFret:1, barre:1},
-'D#sus4':  {frets:[-1,1,1,3,4,4],  baseFret:1, barre:1},
-'Ebsus4':  {frets:[-1,1,1,3,4,4],  baseFret:1, barre:1},
-'D#dim':   {frets:[-1,1,2,1,3,1],  baseFret:1, barre:null},
-'Ebdim':   {frets:[-1,1,2,1,3,1],  baseFret:1, barre:null},
-'D#dim7':  {frets:[-1,1,2,1,2,1],  baseFret:1, barre:null},
-'Ebdim7':  {frets:[-1,1,2,1,2,1],  baseFret:1, barre:null},
-'D#aug':   {frets:[-1,0,1,0,0,3],  baseFret:1, barre:null},
-'Ebaug':   {frets:[-1,0,1,0,0,3],  baseFret:1, barre:null},
-'D#aug7':  {frets:[-1,1,1,0,2,3],  baseFret:1, barre:null},
-'Ebaug7':  {frets:[-1,1,1,0,2,3],  baseFret:1, barre:null},
-'D#add9':  {frets:[-1,1,1,3,4,1],  baseFret:1, barre:1},
-'Ebadd9':  {frets:[-1,1,1,3,4,1],  baseFret:1, barre:1},
-'D#6':     {frets:[-1,1,1,3,1,3],  baseFret:1, barre:null},
-'Eb6':     {frets:[-1,1,1,3,1,3],  baseFret:1, barre:null},
-'D#m6':    {frets:[-1,1,1,3,1,2],  baseFret:1, barre:null},
-'Ebm6':    {frets:[-1,1,1,3,1,2],  baseFret:1, barre:null},
-'D#9':     {frets:[-1,1,1,3,2,1],  baseFret:1, barre:1},
-'Eb9':     {frets:[-1,1,1,3,2,1],  baseFret:1, barre:1},
-'D#m9':    {frets:[-1,1,1,3,2,1],  baseFret:1, barre:1},
-'Ebm9':    {frets:[-1,1,1,3,2,1],  baseFret:1, barre:1},
-'D#maj9':  {frets:[-1,1,1,3,3,1],  baseFret:1, barre:1},
-'Ebmaj9':  {frets:[-1,1,1,3,3,1],  baseFret:1, barre:1},
-'D#11':    {frets:[-1,1,1,1,2,3],  baseFret:1, barre:1},
-'Eb11':    {frets:[-1,1,1,1,2,3],  baseFret:1, barre:1},
-'D#13':    {frets:[-1,1,1,3,2,1],  baseFret:1, barre:1},
-'Eb13':    {frets:[-1,1,1,3,2,1],  baseFret:1, barre:1},
+'D': {frets:[-1,-1,0,2,3,2], baseFret:1, barre:null},
+'Dm': {frets:[-1,-1,0,2,3,1], baseFret:1, barre:null},
+'D7': {frets:[-1,-1,0,2,1,2], baseFret:1, barre:null},
+'Dmaj7': {frets:[-1,-1,0,2,2,2], baseFret:1, barre:null},
+'Dm7': {frets:[-1,-1,0,2,1,1], baseFret:1, barre:null},
+'Dmmaj7': {frets:[-1,-1,0,2,2,1], baseFret:1, barre:null},
+'D7sus4': {frets:[-1,-1,0,2,1,3], baseFret:1, barre:null},
+'Dsus2': {frets:[-1,-1,0,2,3,0], baseFret:1, barre:null},
+'Dsus4': {frets:[-1,-1,0,2,3,3], baseFret:1, barre:null},
+'Ddim': {frets:[-1,-1,0,1,3,1], baseFret:1, barre:null},
+'Ddim7': {frets:[-1,-1,0,1,0,1], baseFret:1, barre:null},
+'Daug': {frets:[-1,-1,0,3,3,2], baseFret:1, barre:null},
+'Daug7': {frets:[-1,-1,0,3,1,2], baseFret:1, barre:null},
+'Dadd9': {frets:[-1,5,4,2,5,2], baseFret:2, barre:2, barreFrom:3, barreTo:5},
+'D6': {frets:[-1,-1,0,2,0,2], baseFret:1, barre:null},
+'Dm6': {frets:[-1,-1,0,2,0,1], baseFret:1, barre:null},
+'D9': {frets:[-1,5,4,5,5,5], baseFret:1, barre:5, barreFrom:3, barreTo:5},
+'Dm9': {frets:[-1,5,3,5,5,5], baseFret:1, barre:5, barreFrom:3, barreTo:5},
+'Dmaj9': {frets:[-1,5,4,6,5,-1], baseFret:4, barre:null},
+'D11': {frets:[-1,-1,0,0,1,2], baseFret:1, barre:null},
+'D13': {frets:[-1,5,4,5,5,7], baseFret:4, barre:5, barreFrom:3, barreTo:4},
+'D7#9': {frets:[-1,5,4,5,6,-1], baseFret:4, barre:null},
+'D6/9': {frets:[-1,5,4,4,5,5], baseFret:4, barre:4, barreFrom:2, barreTo:3},
+'D7b5': {frets:[-1,-1,0,1,1,2], baseFret:1, barre:null},
+'D7#5': {frets:[-1,-1,0,3,1,2], baseFret:1, barre:null},
+'Dm7b5': {frets:[-1,-1,0,1,1,1], baseFret:1, barre:null},
+'D5': {frets:[-1,-1,0,2,3,-1], baseFret:1, barre:null},
+// === D# ===
+'D#': {frets:[-1,6,5,3,4,3], baseFret:3, barre:3, barreFrom:3, barreTo:5},
+'Eb': {frets:[-1,6,5,3,4,3], baseFret:3, barre:3, barreFrom:3, barreTo:5},
+// === D# ===
+'D#m': {frets:[-1,6,8,8,7,6], baseFret:6, barre:6, barreFrom:1, barreTo:5},
+'Ebm': {frets:[-1,6,8,8,7,6], baseFret:6, barre:6, barreFrom:1, barreTo:5},
+// === D# ===
+'D#7': {frets:[-1,-1,1,3,2,3], baseFret:1, barre:null},
+'Eb7': {frets:[-1,-1,1,3,2,3], baseFret:1, barre:null},
+// === D# ===
+'D#maj7': {frets:[-1,-1,1,3,3,3], baseFret:1, barre:null},
+'Ebmaj7': {frets:[-1,-1,1,3,3,3], baseFret:1, barre:null},
+// === D# ===
+'D#m7': {frets:[-1,-1,1,3,2,2], baseFret:1, barre:null},
+'Ebm7': {frets:[-1,-1,1,3,2,2], baseFret:1, barre:null},
+// === D# ===
+'D#mmaj7': {frets:[-1,6,8,7,7,6], baseFret:6, barre:6, barreFrom:1, barreTo:5},
+'Ebmmaj7': {frets:[-1,6,8,7,7,6], baseFret:6, barre:6, barreFrom:1, barreTo:5},
+// === D# ===
+'D#7sus4': {frets:[-1,-1,1,3,2,4], baseFret:1, barre:null},
+'Eb7sus4': {frets:[-1,-1,1,3,2,4], baseFret:1, barre:null},
+// === D# ===
+'D#sus2': {frets:[-1,-1,1,3,4,1], baseFret:1, barre:1, barreFrom:2, barreTo:5},
+'Ebsus2': {frets:[-1,-1,1,3,4,1], baseFret:1, barre:1, barreFrom:2, barreTo:5},
+// === D# ===
+'D#sus4': {frets:[-1,-1,1,3,4,4], baseFret:1, barre:null},
+'Ebsus4': {frets:[-1,-1,1,3,4,4], baseFret:1, barre:null},
+// === D# ===
+'D#dim': {frets:[-1,-1,1,2,4,2], baseFret:1, barre:null},
+'Ebdim': {frets:[-1,-1,1,2,4,2], baseFret:1, barre:null},
+// === D# ===
+'D#dim7': {frets:[-1,-1,1,2,1,2], baseFret:1, barre:1, barreFrom:2, barreTo:4},
+'Ebdim7': {frets:[-1,-1,1,2,1,2], baseFret:1, barre:1, barreFrom:2, barreTo:4},
+// === D# ===
+'D#aug': {frets:[-1,-1,1,4,4,3], baseFret:1, barre:null},
+'Ebaug': {frets:[-1,-1,1,4,4,3], baseFret:1, barre:null},
+// === D# ===
+'D#aug7': {frets:[-1,-1,1,4,2,3], baseFret:1, barre:null},
+'Ebaug7': {frets:[-1,-1,1,4,2,3], baseFret:1, barre:null},
+// === D# ===
+'D#add9': {frets:[-1,6,5,3,6,3], baseFret:3, barre:3, barreFrom:3, barreTo:5},
+'Ebadd9': {frets:[-1,6,5,3,6,3], baseFret:3, barre:3, barreFrom:3, barreTo:5},
+// === D# ===
+'D#6': {frets:[-1,-1,1,3,1,3], baseFret:1, barre:1, barreFrom:2, barreTo:4},
+'Eb6': {frets:[-1,-1,1,3,1,3], baseFret:1, barre:1, barreFrom:2, barreTo:4},
+// === D# ===
+'D#m6': {frets:[-1,-1,1,3,1,2], baseFret:1, barre:1, barreFrom:2, barreTo:4},
+'Ebm6': {frets:[-1,-1,1,3,1,2], baseFret:1, barre:1, barreFrom:2, barreTo:4},
+// === D# ===
+'D#9': {frets:[-1,6,5,6,6,6], baseFret:5, barre:6, barreFrom:3, barreTo:5},
+'Eb9': {frets:[-1,6,5,6,6,6], baseFret:5, barre:6, barreFrom:3, barreTo:5},
+// === D# ===
+'D#m9': {frets:[-1,6,4,6,6,6], baseFret:4, barre:6, barreFrom:3, barreTo:5},
+'Ebm9': {frets:[-1,6,4,6,6,6], baseFret:4, barre:6, barreFrom:3, barreTo:5},
+// === D# ===
+'D#maj9': {frets:[-1,6,5,7,6,-1], baseFret:5, barre:null},
+'Ebmaj9': {frets:[-1,6,5,7,6,-1], baseFret:5, barre:null},
+// === D# ===
+'D#11': {frets:[-1,-1,1,1,2,3], baseFret:1, barre:1, barreFrom:2, barreTo:3},
+'Eb11': {frets:[-1,-1,1,1,2,3], baseFret:1, barre:1, barreFrom:2, barreTo:3},
+// === D# ===
+'D#13': {frets:[-1,6,5,6,6,8], baseFret:5, barre:6, barreFrom:3, barreTo:4},
+'Eb13': {frets:[-1,6,5,6,6,8], baseFret:5, barre:6, barreFrom:3, barreTo:4},
+// === D# ===
+'D#7#9': {frets:[-1,6,5,6,7,-1], baseFret:5, barre:null},
+'Eb7#9': {frets:[-1,6,5,6,7,-1], baseFret:5, barre:null},
+// === D# ===
+'D#6/9': {frets:[-1,6,5,5,6,6], baseFret:5, barre:5, barreFrom:2, barreTo:3},
+'Eb6/9': {frets:[-1,6,5,5,6,6], baseFret:5, barre:5, barreFrom:2, barreTo:3},
+// === D# ===
+'D#7b5': {frets:[-1,-1,1,2,2,3], baseFret:1, barre:null},
+'Eb7b5': {frets:[-1,-1,1,2,2,3], baseFret:1, barre:null},
+// === D# ===
+'D#7#5': {frets:[-1,-1,1,4,2,3], baseFret:1, barre:null},
+'Eb7#5': {frets:[-1,-1,1,4,2,3], baseFret:1, barre:null},
+// === D# ===
+'D#m7b5': {frets:[-1,-1,1,2,2,2], baseFret:1, barre:null},
+'Ebm7b5': {frets:[-1,-1,1,2,2,2], baseFret:1, barre:null},
+// === D# ===
+'D#5': {frets:[-1,-1,1,3,4,-1], baseFret:1, barre:null},
+'Eb5': {frets:[-1,-1,1,3,4,-1], baseFret:1, barre:null},
 // === E ===
-'E':       {frets:[0,2,2,1,0,0],   baseFret:1, barre:null},
-'Em':      {frets:[0,2,2,0,0,0],   baseFret:1, barre:null},
-'E7':      {frets:[0,2,0,1,0,0],   baseFret:1, barre:null},
-'Emaj7':   {frets:[0,2,1,1,0,0],   baseFret:1, barre:null},
-'Em7':     {frets:[0,2,0,0,0,0],   baseFret:1, barre:null},
-'Emmaj7':  {frets:[0,2,1,0,0,0],   baseFret:1, barre:null},
-'E7sus4':  {frets:[0,2,0,2,0,0],   baseFret:1, barre:null},
-'Esus2':   {frets:[0,2,4,4,0,0],   baseFret:1, barre:null},
-'Esus4':   {frets:[0,2,2,2,0,0],   baseFret:1, barre:null},
-'Edim':    {frets:[0,1,2,0,2,0],   baseFret:1, barre:null},
-'Edim7':   {frets:[0,1,2,0,2,0],   baseFret:1, barre:null},
-'Eaug':    {frets:[0,3,2,1,1,0],   baseFret:1, barre:null},
-'Eaug7':   {frets:[0,3,0,1,1,0],   baseFret:1, barre:null},
-'Eadd9':   {frets:[0,2,2,1,0,2],   baseFret:1, barre:null},
-'E6':      {frets:[0,2,2,1,2,0],   baseFret:1, barre:null},
-'Em6':     {frets:[0,2,2,0,2,0],   baseFret:1, barre:null},
-'E9':      {frets:[0,2,0,1,0,2],   baseFret:1, barre:null},
-'Em9':     {frets:[0,2,0,0,0,2],   baseFret:1, barre:null},
-'Emaj9':   {frets:[0,2,1,1,0,2],   baseFret:1, barre:null},
-'E11':     {frets:[0,0,0,1,0,0],   baseFret:1, barre:null},
-'E13':     {frets:[0,2,0,1,2,0],   baseFret:1, barre:null},
+'E': {frets:[0,2,2,1,0,0], baseFret:1, barre:null},
+'Em': {frets:[0,2,2,0,0,0], baseFret:1, barre:null},
+'E7': {frets:[0,2,0,1,0,0], baseFret:1, barre:null},
+'Emaj7': {frets:[0,2,1,1,0,0], baseFret:1, barre:null},
+'Em7': {frets:[0,2,0,0,0,0], baseFret:1, barre:null},
+'Emmaj7': {frets:[0,2,1,0,0,0], baseFret:1, barre:null},
+'E7sus4': {frets:[0,2,0,2,0,0], baseFret:1, barre:null},
+'Esus2': {frets:[0,2,4,4,0,0], baseFret:1, barre:null},
+'Esus4': {frets:[0,2,2,2,0,0], baseFret:1, barre:null},
+'Edim': {frets:[0,1,2,0,-1,-1], baseFret:1, barre:null},
+'Edim7': {frets:[0,1,2,0,2,0], baseFret:1, barre:null},
+'Eaug': {frets:[0,3,2,1,1,0], baseFret:1, barre:null},
+'Eaug7': {frets:[0,3,0,1,1,0], baseFret:1, barre:null},
+'Eadd9': {frets:[0,2,2,1,0,2], baseFret:1, barre:null},
+'E6': {frets:[0,2,2,1,2,0], baseFret:1, barre:null},
+'Em6': {frets:[0,2,2,0,2,0], baseFret:1, barre:null},
+'E9': {frets:[0,2,0,1,0,2], baseFret:1, barre:null},
+'Em9': {frets:[0,2,0,0,0,2], baseFret:1, barre:null},
+'Emaj9': {frets:[0,2,1,1,0,2], baseFret:1, barre:null},
+'E11': {frets:[0,0,0,1,0,0], baseFret:1, barre:null},
+'E13': {frets:[0,2,0,1,2,0], baseFret:1, barre:null},
+'E7#9': {frets:[0,2,0,1,0,3], baseFret:1, barre:null},
+'E6/9': {frets:[-1,7,6,6,7,7], baseFret:6, barre:6, barreFrom:2, barreTo:3},
+'E7b5': {frets:[0,1,0,1,-1,-1], baseFret:1, barre:null},
+'E7#5': {frets:[0,3,0,1,1,0], baseFret:1, barre:null},
+'Em7b5': {frets:[0,1,0,0,-1,-1], baseFret:1, barre:null},
+'E5': {frets:[0,2,2,-1,-1,-1], baseFret:1, barre:null},
 // === F ===
-'F':       {frets:[1,3,3,2,1,1],   baseFret:1, barre:1},
-'Fm':      {frets:[1,3,3,1,1,1],   baseFret:1, barre:1},
-'F7':      {frets:[1,3,1,2,1,1],   baseFret:1, barre:1},
-'Fmaj7':   {frets:[-1,0,3,2,1,0],  baseFret:1, barre:null},
-'Fm7':     {frets:[1,3,1,1,1,1],   baseFret:1, barre:1},
-'Fmmaj7':  {frets:[1,1,1,2,3,1],   baseFret:1, barre:1},
-'F7sus4':  {frets:[1,1,3,1,3,1],   baseFret:1, barre:1},
-'Fsus2':   {frets:[-1,0,3,0,1,1],  baseFret:1, barre:null},
-'Fsus4':   {frets:[1,1,3,3,3,1],   baseFret:1, barre:1},
-'Fdim':    {frets:[-1,0,1,2,1,2],  baseFret:1, barre:null},
-'Fdim7':   {frets:[-1,0,1,2,1,2],  baseFret:1, barre:null},
-'Faug':    {frets:[-1,0,3,2,2,1],  baseFret:1, barre:null},
-'Faug7':   {frets:[-1,0,3,0,2,1],  baseFret:1, barre:null},
-'Fadd9':   {frets:[1,0,3,2,1,3],   baseFret:1, barre:null},
-'F6':      {frets:[1,0,0,2,1,1],   baseFret:1, barre:null},
-'Fm6':     {frets:[1,0,0,1,1,1],   baseFret:1, barre:null},
-'F9':      {frets:[1,1,2,1,1,1],   baseFret:1, barre:1},
-'Fm9':     {frets:[1,1,1,1,1,3],   baseFret:1, barre:1},
-'Fmaj9':   {frets:[0,0,3,0,1,0],   baseFret:1, barre:null},
-'F11':     {frets:[1,1,1,2,1,1],   baseFret:1, barre:1},
-'F13':     {frets:[1,1,2,1,3,3],   baseFret:1, barre:1},
-// === F#/Gb ===
-'F#':      {frets:[2,4,4,3,2,2],   baseFret:2, barre:2},
-'Gb':      {frets:[2,4,4,3,2,2],   baseFret:2, barre:2},
-'F#m':     {frets:[2,4,4,2,2,2],   baseFret:2, barre:2},
-'Gbm':     {frets:[2,4,4,2,2,2],   baseFret:2, barre:2},
-'F#7':     {frets:[2,4,2,3,2,2],   baseFret:2, barre:2},
-'Gb7':     {frets:[2,4,2,3,2,2],   baseFret:2, barre:2},
-'F#maj7':  {frets:[2,4,3,3,2,2],   baseFret:2, barre:2},
-'Gbmaj7':  {frets:[2,4,3,3,2,2],   baseFret:2, barre:2},
-'F#m7':    {frets:[2,4,2,2,2,2],   baseFret:2, barre:2},
-'Gbm7':    {frets:[2,4,2,2,2,2],   baseFret:2, barre:2},
-'F#mmaj7': {frets:[2,4,3,2,2,2],   baseFret:2, barre:2},
-'Gbmmaj7': {frets:[2,4,3,2,2,2],   baseFret:2, barre:2},
-'F#7sus4': {frets:[2,4,2,4,2,2],   baseFret:2, barre:2},
-'Gb7sus4': {frets:[2,4,2,4,2,2],   baseFret:2, barre:2},
-'F#sus2':  {frets:[-1,-1,4,1,2,2], baseFret:1, barre:null},
-'Gbsus2':  {frets:[-1,-1,4,1,2,2], baseFret:1, barre:null},
-'F#sus4':  {frets:[2,4,4,4,2,2],   baseFret:2, barre:2},
-'Gbsus4':  {frets:[2,4,4,4,2,2],   baseFret:2, barre:2},
-'F#dim':   {frets:[-1,-1,4,2,1,2], baseFret:1, barre:null},
-'Gbdim':   {frets:[-1,-1,4,2,1,2], baseFret:1, barre:null},
-'F#dim7':  {frets:[-1,-1,4,2,1,2], baseFret:1, barre:null},
-'Gbdim7':  {frets:[-1,-1,4,2,1,2], baseFret:1, barre:null},
-'F#aug':   {frets:[-1,-1,4,3,3,2], baseFret:1, barre:null},
-'Gbaug':   {frets:[-1,-1,4,3,3,2], baseFret:1, barre:null},
-'F#aug7':  {frets:[-1,-1,4,1,3,2], baseFret:1, barre:null},
-'Gbaug7':  {frets:[-1,-1,4,1,3,2], baseFret:1, barre:null},
-'F#add9':  {frets:[2,4,4,3,2,4],   baseFret:2, barre:2},
-'Gbadd9':  {frets:[2,4,4,3,2,4],   baseFret:2, barre:2},
-'F#6':     {frets:[2,4,4,3,4,2],   baseFret:2, barre:2},
-'Gb6':     {frets:[2,4,4,3,4,2],   baseFret:2, barre:2},
-'F#m6':    {frets:[2,4,4,2,4,2],   baseFret:2, barre:2},
-'Gbm6':    {frets:[2,4,4,2,4,2],   baseFret:2, barre:2},
-'F#9':     {frets:[2,4,2,3,2,4],   baseFret:2, barre:2},
-'Gb9':     {frets:[2,4,2,3,2,4],   baseFret:2, barre:2},
-'F#m9':    {frets:[2,4,2,2,2,4],   baseFret:2, barre:2},
-'Gbm9':    {frets:[2,4,2,2,2,4],   baseFret:2, barre:2},
-'F#maj9':  {frets:[2,4,3,3,2,4],   baseFret:2, barre:2},
-'Gbmaj9':  {frets:[2,4,3,3,2,4],   baseFret:2, barre:2},
-'F#11':    {frets:[2,2,2,3,2,2],   baseFret:2, barre:2},
-'Gb11':    {frets:[2,2,2,3,2,2],   baseFret:2, barre:2},
-'F#13':    {frets:[2,4,2,3,4,2],   baseFret:2, barre:2},
-'Gb13':    {frets:[2,4,2,3,4,2],   baseFret:2, barre:2},
+'F': {frets:[1,3,3,2,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'Fm': {frets:[1,3,3,1,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'F7': {frets:[1,3,1,2,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'Fmaj7': {frets:[-1,-1,3,2,1,0], baseFret:1, barre:null},
+'Fm7': {frets:[1,3,1,1,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'Fmmaj7': {frets:[1,3,2,1,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'F7sus4': {frets:[1,3,1,3,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'Fsus2': {frets:[-1,-1,3,0,1,1], baseFret:1, barre:null},
+'Fsus4': {frets:[1,3,3,3,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'Fdim': {frets:[1,2,3,1,-1,-1], baseFret:1, barre:1, barreFrom:0, barreTo:3},
+'Fdim7': {frets:[-1,-1,3,4,3,4], baseFret:3, barre:3, barreFrom:2, barreTo:4},
+'Faug': {frets:[-1,-1,3,2,2,1], baseFret:1, barre:null},
+'Faug7': {frets:[1,-1,1,2,2,-1], baseFret:1, barre:1, barreFrom:0, barreTo:2},
+'Fadd9': {frets:[-1,-1,3,2,1,3], baseFret:1, barre:null},
+'F6': {frets:[1,0,0,2,1,1], baseFret:1, barre:null},
+'Fm6': {frets:[1,3,3,1,3,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'F9': {frets:[1,3,1,2,1,3], baseFret:1, barre:1, barreFrom:0, barreTo:4},
+'Fm9': {frets:[1,3,1,1,1,3], baseFret:1, barre:1, barreFrom:0, barreTo:4},
+'Fmaj9': {frets:[1,0,3,0,1,0], baseFret:1, barre:null},
+'F11': {frets:[1,1,1,2,1,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'F13': {frets:[1,3,1,2,3,1], baseFret:1, barre:1, barreFrom:0, barreTo:5},
+'F7#9': {frets:[1,3,1,2,1,4], baseFret:1, barre:1, barreFrom:0, barreTo:4},
+'F6/9': {frets:[1,0,0,0,1,1], baseFret:1, barre:null},
+'F7b5': {frets:[1,2,1,2,-1,-1], baseFret:1, barre:1, barreFrom:0, barreTo:2},
+'F7#5': {frets:[1,-1,1,2,2,-1], baseFret:1, barre:1, barreFrom:0, barreTo:2},
+'Fm7b5': {frets:[1,2,1,1,-1,-1], baseFret:1, barre:1, barreFrom:0, barreTo:3},
+'F5': {frets:[1,3,3,-1,-1,-1], baseFret:1, barre:null},
+// === F# ===
+'F#': {frets:[2,4,4,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gb': {frets:[2,4,4,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#m': {frets:[2,4,4,2,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gbm': {frets:[2,4,4,2,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#7': {frets:[2,4,2,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gb7': {frets:[2,4,2,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#maj7': {frets:[2,4,3,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gbmaj7': {frets:[2,4,3,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#m7': {frets:[2,4,2,2,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gbm7': {frets:[2,4,2,2,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#mmaj7': {frets:[2,4,3,2,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gbmmaj7': {frets:[2,4,3,2,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#7sus4': {frets:[2,4,2,4,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gb7sus4': {frets:[2,4,2,4,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#sus2': {frets:[-1,-1,4,1,2,2], baseFret:1, barre:null},
+'Gbsus2': {frets:[-1,-1,4,1,2,2], baseFret:1, barre:null},
+// === F# ===
+'F#sus4': {frets:[2,4,4,4,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gbsus4': {frets:[2,4,4,4,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#dim': {frets:[-1,-1,4,2,1,2], baseFret:1, barre:null},
+'Gbdim': {frets:[-1,-1,4,2,1,2], baseFret:1, barre:null},
+// === F# ===
+'F#dim7': {frets:[-1,-1,4,5,4,5], baseFret:4, barre:4, barreFrom:2, barreTo:4},
+'Gbdim7': {frets:[-1,-1,4,5,4,5], baseFret:4, barre:4, barreFrom:2, barreTo:4},
+// === F# ===
+'F#aug': {frets:[-1,-1,4,3,3,2], baseFret:1, barre:null},
+'Gbaug': {frets:[-1,-1,4,3,3,2], baseFret:1, barre:null},
+// === F# ===
+'F#aug7': {frets:[2,-1,2,3,3,-1], baseFret:2, barre:2, barreFrom:0, barreTo:2},
+'Gbaug7': {frets:[2,-1,2,3,3,-1], baseFret:2, barre:2, barreFrom:0, barreTo:2},
+// === F# ===
+'F#add9': {frets:[2,4,4,3,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+'Gbadd9': {frets:[2,4,4,3,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+// === F# ===
+'F#6': {frets:[2,4,4,3,4,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gb6': {frets:[2,4,4,3,4,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#m6': {frets:[2,4,4,2,4,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gbm6': {frets:[2,4,4,2,4,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#9': {frets:[2,4,2,3,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+'Gb9': {frets:[2,4,2,3,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+// === F# ===
+'F#m9': {frets:[2,4,2,2,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+'Gbm9': {frets:[2,4,2,2,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+// === F# ===
+'F#maj9': {frets:[2,4,3,3,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+'Gbmaj9': {frets:[2,4,3,3,2,4], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+// === F# ===
+'F#11': {frets:[2,2,2,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gb11': {frets:[2,2,2,3,2,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#13': {frets:[2,4,2,3,4,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+'Gb13': {frets:[2,4,2,3,4,2], baseFret:2, barre:2, barreFrom:0, barreTo:5},
+// === F# ===
+'F#7#9': {frets:[2,4,2,3,2,5], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+'Gb7#9': {frets:[2,4,2,3,2,5], baseFret:2, barre:2, barreFrom:0, barreTo:4},
+// === F# ===
+'F#6/9': {frets:[2,1,1,1,2,2], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+'Gb6/9': {frets:[2,1,1,1,2,2], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+// === F# ===
+'F#7b5': {frets:[2,3,2,3,-1,-1], baseFret:2, barre:2, barreFrom:0, barreTo:2},
+'Gb7b5': {frets:[2,3,2,3,-1,-1], baseFret:2, barre:2, barreFrom:0, barreTo:2},
+// === F# ===
+'F#7#5': {frets:[2,-1,2,3,3,-1], baseFret:2, barre:2, barreFrom:0, barreTo:2},
+'Gb7#5': {frets:[2,-1,2,3,3,-1], baseFret:2, barre:2, barreFrom:0, barreTo:2},
+// === F# ===
+'F#m7b5': {frets:[2,3,2,2,-1,-1], baseFret:2, barre:2, barreFrom:0, barreTo:3},
+'Gbm7b5': {frets:[2,3,2,2,-1,-1], baseFret:2, barre:2, barreFrom:0, barreTo:3},
+// === F# ===
+'F#5': {frets:[2,4,4,-1,-1,-1], baseFret:1, barre:null},
+'Gb5': {frets:[2,4,4,-1,-1,-1], baseFret:1, barre:null},
 // === G ===
-'G':       {frets:[3,2,0,0,0,3],   baseFret:1, barre:null},
-'Gm':      {frets:[3,5,5,3,3,3],   baseFret:3, barre:3},
-'G7':      {frets:[3,2,0,0,0,1],   baseFret:1, barre:null},
-'Gmaj7':   {frets:[3,2,0,0,0,2],   baseFret:1, barre:null},
-'Gm7':     {frets:[3,5,3,3,3,3],   baseFret:3, barre:3},
-'Gmmaj7':  {frets:[3,5,4,3,3,3],   baseFret:3, barre:3},
-'G7sus4':  {frets:[3,3,0,0,1,1],   baseFret:1, barre:null},
-'Gsus2':   {frets:[3,0,0,0,3,3],   baseFret:1, barre:null},
-'Gsus4':   {frets:[3,3,0,0,1,3],   baseFret:1, barre:null},
-'Gdim':    {frets:[3,4,2,3,2,-1],  baseFret:1, barre:null},
-'Gdim7':   {frets:[-1,-1,2,3,2,3], baseFret:1, barre:null},
-'Gaug':    {frets:[3,2,1,0,0,3],   baseFret:1, barre:null},
-'Gaug7':   {frets:[3,2,0,1,0,1],   baseFret:1, barre:null},
-'Gadd9':   {frets:[3,0,0,0,0,3],   baseFret:1, barre:null},
-'G6':      {frets:[3,2,0,0,0,0],   baseFret:1, barre:null},
-'Gm6':     {frets:[3,5,5,3,5,3],   baseFret:3, barre:3},
-'G9':      {frets:[3,0,0,0,0,1],   baseFret:1, barre:null},
-'Gm9':     {frets:[3,5,3,3,3,5],   baseFret:3, barre:3},
-'Gmaj9':   {frets:[3,2,0,0,0,0],   baseFret:1, barre:null},
-'G11':     {frets:[3,3,0,0,1,1],   baseFret:1, barre:null},
-'G13':     {frets:[3,2,0,0,0,0],   baseFret:1, barre:null},
-// === G#/Ab ===
-'G#':      {frets:[4,6,6,5,4,4],   baseFret:4, barre:4},
-'Ab':      {frets:[4,6,6,5,4,4],   baseFret:4, barre:4},
-'G#m':     {frets:[4,6,6,4,4,4],   baseFret:4, barre:4},
-'Abm':     {frets:[4,6,6,4,4,4],   baseFret:4, barre:4},
-'G#7':     {frets:[-1,-1,1,1,1,2], baseFret:1, barre:1},
-'Ab7':     {frets:[-1,-1,1,1,1,2], baseFret:1, barre:1},
-'G#maj7':  {frets:[-1,-1,1,1,1,3], baseFret:1, barre:1},
-'Abmaj7':  {frets:[-1,-1,1,1,1,3], baseFret:1, barre:1},
-'G#m7':    {frets:[4,6,4,4,4,4],   baseFret:4, barre:4},
-'Abm7':    {frets:[4,6,4,4,4,4],   baseFret:4, barre:4},
-'G#mmaj7': {frets:[4,6,5,4,4,4],   baseFret:4, barre:4},
-'Abmmaj7': {frets:[4,6,5,4,4,4],   baseFret:4, barre:4},
-'G#7sus4': {frets:[-1,-1,1,1,2,2], baseFret:1, barre:1},
-'Ab7sus4': {frets:[-1,-1,1,1,2,2], baseFret:1, barre:1},
-'G#sus2':  {frets:[-1,-1,1,1,4,4], baseFret:1, barre:null},
-'Absus2':  {frets:[-1,-1,1,1,4,4], baseFret:1, barre:null},
-'G#sus4':  {frets:[-1,-1,1,1,2,4], baseFret:1, barre:1},
-'Absus4':  {frets:[-1,-1,1,1,2,4], baseFret:1, barre:1},
-'G#dim':   {frets:[-1,-1,0,1,0,1], baseFret:1, barre:null},
-'Abdim':   {frets:[-1,-1,0,1,0,1], baseFret:1, barre:null},
-'G#dim7':  {frets:[-1,-1,0,1,0,1], baseFret:1, barre:null},
-'Abdim7':  {frets:[-1,-1,0,1,0,1], baseFret:1, barre:null},
-'G#aug':   {frets:[0,3,2,1,1,0],   baseFret:1, barre:null},
-'Abaug':   {frets:[0,3,2,1,1,0],   baseFret:1, barre:null},
-'G#aug7':  {frets:[-1,-1,1,0,0,2], baseFret:1, barre:null},
-'Abaug7':  {frets:[-1,-1,1,0,0,2], baseFret:1, barre:null},
-'G#add9':  {frets:[4,6,6,5,4,6],   baseFret:4, barre:4},
-'Abadd9':  {frets:[4,6,6,5,4,6],   baseFret:4, barre:4},
-'G#6':     {frets:[-1,-1,1,1,1,1], baseFret:1, barre:1},
-'Ab6':     {frets:[-1,-1,1,1,1,1], baseFret:1, barre:1},
-'G#m6':    {frets:[4,6,6,4,6,4],   baseFret:4, barre:4},
-'Abm6':    {frets:[4,6,6,4,6,4],   baseFret:4, barre:4},
-'G#9':     {frets:[-1,-1,1,1,1,2], baseFret:1, barre:1},
-'Ab9':     {frets:[-1,-1,1,1,1,2], baseFret:1, barre:1},
-'G#m9':    {frets:[4,6,4,4,4,6],   baseFret:4, barre:4},
-'Abm9':    {frets:[4,6,4,4,4,6],   baseFret:4, barre:4},
-'G#maj9':  {frets:[-1,-1,1,1,1,3], baseFret:1, barre:1},
-'Abmaj9':  {frets:[-1,-1,1,1,1,3], baseFret:1, barre:1},
-'G#11':    {frets:[-1,-1,1,1,2,2], baseFret:1, barre:1},
-'Ab11':    {frets:[-1,-1,1,1,2,2], baseFret:1, barre:1},
-'G#13':    {frets:[-1,-1,1,1,1,2], baseFret:1, barre:1},
-'Ab13':    {frets:[-1,-1,1,1,1,2], baseFret:1, barre:1},
+'G': {frets:[3,2,0,0,0,3], baseFret:1, barre:null},
+'Gm': {frets:[3,5,5,3,3,3], baseFret:3, barre:3, barreFrom:0, barreTo:5},
+'G7': {frets:[3,2,0,0,0,1], baseFret:1, barre:null},
+'Gmaj7': {frets:[3,2,0,0,0,2], baseFret:1, barre:null},
+'Gm7': {frets:[3,5,3,3,3,3], baseFret:3, barre:3, barreFrom:0, barreTo:5},
+'Gmmaj7': {frets:[3,5,4,3,3,3], baseFret:3, barre:3, barreFrom:0, barreTo:5},
+'G7sus4': {frets:[3,3,0,0,1,1], baseFret:1, barre:null},
+'Gsus2': {frets:[3,0,0,0,3,3], baseFret:1, barre:null},
+'Gsus4': {frets:[3,3,0,0,1,3], baseFret:1, barre:null},
+'Gdim': {frets:[3,4,5,3,-1,-1], baseFret:3, barre:3, barreFrom:0, barreTo:3},
+'Gdim7': {frets:[-1,-1,5,6,5,6], baseFret:5, barre:5, barreFrom:2, barreTo:4},
+'Gaug': {frets:[3,2,1,0,0,3], baseFret:1, barre:null},
+'Gaug7': {frets:[3,-1,3,4,4,-1], baseFret:3, barre:3, barreFrom:0, barreTo:2},
+'Gadd9': {frets:[3,0,0,0,0,3], baseFret:1, barre:null},
+'G6': {frets:[3,2,0,0,0,0], baseFret:1, barre:null},
+'Gm6': {frets:[3,5,5,3,5,3], baseFret:3, barre:3, barreFrom:0, barreTo:5},
+'G9': {frets:[3,0,0,0,0,1], baseFret:1, barre:null},
+'Gm9': {frets:[3,5,3,3,3,5], baseFret:3, barre:3, barreFrom:0, barreTo:4},
+'Gmaj9': {frets:[3,0,0,0,0,2], baseFret:1, barre:null},
+'G11': {frets:[3,3,0,2,1,1], baseFret:1, barre:1, barreFrom:4, barreTo:5},
+'G13': {frets:[3,5,3,4,5,3], baseFret:3, barre:3, barreFrom:0, barreTo:5},
+'G7#9': {frets:[3,5,3,4,3,6], baseFret:3, barre:3, barreFrom:0, barreTo:4},
+'G6/9': {frets:[3,2,2,2,3,3], baseFret:2, barre:2, barreFrom:1, barreTo:3},
+'G7b5': {frets:[3,4,3,4,-1,-1], baseFret:3, barre:3, barreFrom:0, barreTo:2},
+'G7#5': {frets:[3,-1,3,4,4,-1], baseFret:3, barre:3, barreFrom:0, barreTo:2},
+'Gm7b5': {frets:[3,4,3,3,-1,-1], baseFret:3, barre:3, barreFrom:0, barreTo:3},
+'G5': {frets:[3,5,5,-1,-1,-1], baseFret:1, barre:null},
+// === G# ===
+'G#': {frets:[4,6,6,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Ab': {frets:[4,6,6,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#m': {frets:[4,6,6,4,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Abm': {frets:[4,6,6,4,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#7': {frets:[4,6,4,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Ab7': {frets:[4,6,4,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#maj7': {frets:[4,6,5,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Abmaj7': {frets:[4,6,5,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#m7': {frets:[4,6,4,4,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Abm7': {frets:[4,6,4,4,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#mmaj7': {frets:[4,6,5,4,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Abmmaj7': {frets:[4,6,5,4,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#7sus4': {frets:[4,6,4,6,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Ab7sus4': {frets:[4,6,4,6,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#sus2': {frets:[-1,-1,6,3,4,4], baseFret:3, barre:null},
+'Absus2': {frets:[-1,-1,6,3,4,4], baseFret:3, barre:null},
+// === G# ===
+'G#sus4': {frets:[4,6,6,6,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Absus4': {frets:[4,6,6,6,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#dim': {frets:[4,5,6,4,-1,-1], baseFret:4, barre:4, barreFrom:0, barreTo:3},
+'Abdim': {frets:[4,5,6,4,-1,-1], baseFret:4, barre:4, barreFrom:0, barreTo:3},
+// === G# ===
+'G#dim7': {frets:[-1,-1,6,7,6,7], baseFret:6, barre:6, barreFrom:2, barreTo:4},
+'Abdim7': {frets:[-1,-1,6,7,6,7], baseFret:6, barre:6, barreFrom:2, barreTo:4},
+// === G# ===
+'G#aug': {frets:[4,3,2,1,1,-1], baseFret:1, barre:1, barreFrom:3, barreTo:4},
+'Abaug': {frets:[4,3,2,1,1,-1], baseFret:1, barre:1, barreFrom:3, barreTo:4},
+// === G# ===
+'G#aug7': {frets:[4,-1,4,5,5,-1], baseFret:4, barre:4, barreFrom:0, barreTo:2},
+'Abaug7': {frets:[4,-1,4,5,5,-1], baseFret:4, barre:4, barreFrom:0, barreTo:2},
+// === G# ===
+'G#add9': {frets:[4,6,6,5,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+'Abadd9': {frets:[4,6,6,5,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+// === G# ===
+'G#6': {frets:[4,-1,3,5,4,-1], baseFret:1, barre:null},
+'Ab6': {frets:[4,-1,3,5,4,-1], baseFret:1, barre:null},
+// === G# ===
+'G#m6': {frets:[4,6,6,4,6,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Abm6': {frets:[4,6,6,4,6,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#9': {frets:[4,6,4,5,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+'Ab9': {frets:[4,6,4,5,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+// === G# ===
+'G#m9': {frets:[4,6,4,4,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+'Abm9': {frets:[4,6,4,4,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+// === G# ===
+'G#maj9': {frets:[4,-1,5,5,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+'Abmaj9': {frets:[4,-1,5,5,4,6], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+// === G# ===
+'G#11': {frets:[4,4,4,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Ab11': {frets:[4,4,4,5,4,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#13': {frets:[4,6,4,5,6,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+'Ab13': {frets:[4,6,4,5,6,4], baseFret:4, barre:4, barreFrom:0, barreTo:5},
+// === G# ===
+'G#7#9': {frets:[4,6,4,5,4,7], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+'Ab7#9': {frets:[4,6,4,5,4,7], baseFret:4, barre:4, barreFrom:0, barreTo:4},
+// === G# ===
+'G#6/9': {frets:[4,3,3,3,4,4], baseFret:3, barre:3, barreFrom:1, barreTo:3},
+'Ab6/9': {frets:[4,3,3,3,4,4], baseFret:3, barre:3, barreFrom:1, barreTo:3},
+// === G# ===
+'G#7b5': {frets:[4,5,4,5,-1,-1], baseFret:4, barre:4, barreFrom:0, barreTo:2},
+'Ab7b5': {frets:[4,5,4,5,-1,-1], baseFret:4, barre:4, barreFrom:0, barreTo:2},
+// === G# ===
+'G#7#5': {frets:[4,-1,4,5,5,-1], baseFret:4, barre:4, barreFrom:0, barreTo:2},
+'Ab7#5': {frets:[4,-1,4,5,5,-1], baseFret:4, barre:4, barreFrom:0, barreTo:2},
+// === G# ===
+'G#m7b5': {frets:[4,5,4,4,-1,-1], baseFret:4, barre:4, barreFrom:0, barreTo:3},
+'Abm7b5': {frets:[4,5,4,4,-1,-1], baseFret:4, barre:4, barreFrom:0, barreTo:3},
+// === G# ===
+'G#5': {frets:[4,6,6,-1,-1,-1], baseFret:4, barre:null},
+'Ab5': {frets:[4,6,6,-1,-1,-1], baseFret:4, barre:null},
 // === A ===
-'A':       {frets:[-1,0,2,2,2,0],  baseFret:1, barre:null},
-'Am':      {frets:[-1,0,2,2,1,0],  baseFret:1, barre:null},
-'A7':      {frets:[-1,0,2,0,2,0],  baseFret:1, barre:null},
-'Amaj7':   {frets:[-1,0,2,1,2,0],  baseFret:1, barre:null},
-'Am7':     {frets:[-1,0,2,0,1,0],  baseFret:1, barre:null},
-'Ammaj7':  {frets:[-1,0,2,1,1,0],  baseFret:1, barre:null},
-'A7sus4':  {frets:[-1,0,2,0,3,0],  baseFret:1, barre:null},
-'Asus2':   {frets:[-1,0,2,2,0,0],  baseFret:1, barre:null},
-'Asus4':   {frets:[-1,0,2,2,3,0],  baseFret:1, barre:null},
-'Adim':    {frets:[-1,0,1,2,1,2],  baseFret:1, barre:null},
-'Adim7':   {frets:[-1,0,1,2,1,2],  baseFret:1, barre:null},
-'Aaug':    {frets:[-1,0,3,2,2,1],  baseFret:1, barre:null},
-'Aaug7':   {frets:[-1,0,3,0,2,1],  baseFret:1, barre:null},
-'Aadd9':   {frets:[-1,0,2,4,2,0],  baseFret:1, barre:null},
-'A6':      {frets:[-1,0,2,2,2,2],  baseFret:1, barre:null},
-'Am6':     {frets:[-1,0,2,2,1,2],  baseFret:1, barre:null},
-'A9':      {frets:[-1,0,2,4,2,3],  baseFret:1, barre:null},
-'Am9':     {frets:[-1,0,2,4,1,3],  baseFret:1, barre:null},
-'Amaj9':   {frets:[-1,0,2,1,2,0],  baseFret:1, barre:null},
-'A11':     {frets:[-1,0,0,0,2,0],  baseFret:1, barre:null},
-'A13':     {frets:[-1,0,2,0,2,2],  baseFret:1, barre:null},
-// === A#/Bb ===
-'A#':      {frets:[-1,1,3,3,3,1],  baseFret:1, barre:1},
-'Bb':      {frets:[-1,1,3,3,3,1],  baseFret:1, barre:1},
-'A#m':     {frets:[-1,1,3,3,2,1],  baseFret:1, barre:1},
-'Bbm':     {frets:[-1,1,3,3,2,1],  baseFret:1, barre:1},
-'A#7':     {frets:[-1,1,3,1,3,1],  baseFret:1, barre:1},
-'Bb7':     {frets:[-1,1,3,1,3,1],  baseFret:1, barre:1},
-'A#maj7':  {frets:[-1,1,3,2,3,1],  baseFret:1, barre:1},
-'Bbmaj7':  {frets:[-1,1,3,2,3,1],  baseFret:1, barre:1},
-'A#m7':    {frets:[-1,1,3,1,2,1],  baseFret:1, barre:1},
-'Bbm7':    {frets:[-1,1,3,1,2,1],  baseFret:1, barre:1},
-'A#mmaj7': {frets:[-1,1,3,2,2,1],  baseFret:1, barre:1},
-'Bbmmaj7': {frets:[-1,1,3,2,2,1],  baseFret:1, barre:1},
-'A#7sus4': {frets:[-1,1,3,1,4,1],  baseFret:1, barre:1},
-'Bb7sus4': {frets:[-1,1,3,1,4,1],  baseFret:1, barre:1},
-'A#sus2':  {frets:[-1,1,3,3,1,1],  baseFret:1, barre:1},
-'Bbsus2':  {frets:[-1,1,3,3,1,1],  baseFret:1, barre:1},
-'A#sus4':  {frets:[-1,1,3,3,4,1],  baseFret:1, barre:1},
-'Bbsus4':  {frets:[-1,1,3,3,4,1],  baseFret:1, barre:1},
-'A#dim':   {frets:[-1,1,2,0,2,0],  baseFret:1, barre:null},
-'Bbdim':   {frets:[-1,1,2,0,2,0],  baseFret:1, barre:null},
-'A#dim7':  {frets:[-1,1,2,0,2,0],  baseFret:1, barre:null},
-'Bbdim7':  {frets:[-1,1,2,0,2,0],  baseFret:1, barre:null},
-'A#aug':   {frets:[-1,1,0,3,3,2],  baseFret:1, barre:null},
-'Bbaug':   {frets:[-1,1,0,3,3,2],  baseFret:1, barre:null},
-'A#aug7':  {frets:[-1,1,0,1,3,2],  baseFret:1, barre:null},
-'Bbaug7':  {frets:[-1,1,0,1,3,2],  baseFret:1, barre:null},
-'A#add9':  {frets:[-1,1,0,3,3,1],  baseFret:1, barre:1},
-'Bbadd9':  {frets:[-1,1,0,3,3,1],  baseFret:1, barre:1},
-'A#6':     {frets:[-1,1,3,3,3,3],  baseFret:1, barre:1},
-'Bb6':     {frets:[-1,1,3,3,3,3],  baseFret:1, barre:1},
-'A#m6':    {frets:[-1,1,3,0,2,1],  baseFret:1, barre:1},
-'Bbm6':    {frets:[-1,1,3,0,2,1],  baseFret:1, barre:1},
-'A#9':     {frets:[-1,1,0,1,1,1],  baseFret:1, barre:null},
-'Bb9':     {frets:[-1,1,0,1,1,1],  baseFret:1, barre:null},
-'A#m9':    {frets:[-1,1,3,1,2,3],  baseFret:1, barre:1},
-'Bbm9':    {frets:[-1,1,3,1,2,3],  baseFret:1, barre:1},
-'A#maj9':  {frets:[-1,1,3,2,3,3],  baseFret:1, barre:1},
-'Bbmaj9':  {frets:[-1,1,3,2,3,3],  baseFret:1, barre:1},
-'A#11':    {frets:[-1,1,1,1,3,1],  baseFret:1, barre:1},
-'Bb11':    {frets:[-1,1,1,1,3,1],  baseFret:1, barre:1},
-'A#13':    {frets:[-1,1,3,1,3,3],  baseFret:1, barre:1},
-'Bb13':    {frets:[-1,1,3,1,3,3],  baseFret:1, barre:1},
-// === B/H ===
-'B':       {frets:[-1,2,4,4,4,2],  baseFret:2, barre:2},
-'H':       {frets:[-1,2,4,4,4,2],  baseFret:2, barre:2},
-'Bm':      {frets:[-1,2,4,4,3,2],  baseFret:2, barre:2},
-'Hm':      {frets:[-1,2,4,4,3,2],  baseFret:2, barre:2},
-'B7':      {frets:[-1,2,1,2,0,2],  baseFret:1, barre:null},
-'H7':      {frets:[-1,2,1,2,0,2],  baseFret:1, barre:null},
-'Bmaj7':   {frets:[-1,2,4,3,4,2],  baseFret:2, barre:2},
-'Hmaj7':   {frets:[-1,2,4,3,4,2],  baseFret:2, barre:2},
-'Bm7':     {frets:[-1,2,4,2,3,2],  baseFret:2, barre:2},
-'Hm7':     {frets:[-1,2,4,2,3,2],  baseFret:2, barre:2},
-'Bmmaj7':  {frets:[-1,2,4,3,3,2],  baseFret:2, barre:2},
-'Hmmaj7':  {frets:[-1,2,4,3,3,2],  baseFret:2, barre:2},
-'B7sus4':  {frets:[-1,2,4,2,5,2],  baseFret:2, barre:2},
-'H7sus4':  {frets:[-1,2,4,2,5,2],  baseFret:2, barre:2},
-'Bsus2':   {frets:[-1,2,4,4,2,2],  baseFret:2, barre:2},
-'Hsus2':   {frets:[-1,2,4,4,2,2],  baseFret:2, barre:2},
-'Bsus4':   {frets:[-1,2,4,4,5,2],  baseFret:2, barre:2},
-'Hsus4':   {frets:[-1,2,4,4,5,2],  baseFret:2, barre:2},
-'Bdim':    {frets:[-1,2,3,1,3,1],  baseFret:1, barre:null},
-'Hdim':    {frets:[-1,2,3,1,3,1],  baseFret:1, barre:null},
-'Bdim7':   {frets:[-1,2,3,1,3,1],  baseFret:1, barre:null},
-'Hdim7':   {frets:[-1,2,3,1,3,1],  baseFret:1, barre:null},
-'Baug':    {frets:[-1,2,1,0,0,3],  baseFret:1, barre:null},
-'Haug':    {frets:[-1,2,1,0,0,3],  baseFret:1, barre:null},
-'Baug7':   {frets:[-1,2,1,0,0,1],  baseFret:1, barre:null},
-'Haug7':   {frets:[-1,2,1,0,0,1],  baseFret:1, barre:null},
-'Badd9':   {frets:[-1,2,4,4,4,4],  baseFret:2, barre:2},
-'Hadd9':   {frets:[-1,2,4,4,4,4],  baseFret:2, barre:2},
-'B6':      {frets:[-1,2,4,4,4,4],  baseFret:2, barre:2},
-'H6':      {frets:[-1,2,4,4,4,4],  baseFret:2, barre:2},
-'Bm6':     {frets:[-1,2,4,4,3,4],  baseFret:2, barre:2},
-'Hm6':     {frets:[-1,2,4,4,3,4],  baseFret:2, barre:2},
-'B9':      {frets:[-1,2,1,2,2,2],  baseFret:1, barre:null},
-'H9':      {frets:[-1,2,1,2,2,2],  baseFret:1, barre:null},
-'Bm9':     {frets:[-1,2,4,2,3,4],  baseFret:2, barre:2},
-'Hm9':     {frets:[-1,2,4,2,3,4],  baseFret:2, barre:2},
-'Bmaj9':   {frets:[-1,2,4,3,4,4],  baseFret:2, barre:2},
-'Hmaj9':   {frets:[-1,2,4,3,4,4],  baseFret:2, barre:2},
-'B11':     {frets:[-1,2,2,2,4,2],  baseFret:2, barre:2},
-'H11':     {frets:[-1,2,2,2,4,2],  baseFret:2, barre:2},
-'B13':     {frets:[-1,2,1,2,0,0],  baseFret:1, barre:null},
-'H13':     {frets:[-1,2,1,2,0,0],  baseFret:1, barre:null}
+'A': {frets:[-1,0,2,2,2,0], baseFret:1, barre:null},
+'Am': {frets:[-1,0,2,2,1,0], baseFret:1, barre:null},
+'A7': {frets:[-1,0,2,0,2,0], baseFret:1, barre:null},
+'Amaj7': {frets:[-1,0,2,1,2,0], baseFret:1, barre:null},
+'Am7': {frets:[-1,0,2,0,1,0], baseFret:1, barre:null},
+'Ammaj7': {frets:[-1,0,2,1,1,0], baseFret:1, barre:null},
+'A7sus4': {frets:[-1,0,2,0,3,0], baseFret:1, barre:null},
+'Asus2': {frets:[-1,0,2,2,0,0], baseFret:1, barre:null},
+'Asus4': {frets:[-1,0,2,2,3,0], baseFret:1, barre:null},
+'Adim': {frets:[-1,0,1,2,1,-1], baseFret:1, barre:null},
+'Adim7': {frets:[-1,0,1,2,1,2], baseFret:1, barre:null},
+'Aaug': {frets:[-1,0,3,2,2,1], baseFret:1, barre:null},
+'Aaug7': {frets:[-1,0,3,0,2,1], baseFret:1, barre:null},
+'Aadd9': {frets:[-1,0,2,4,2,0], baseFret:1, barre:null},
+'A6': {frets:[-1,0,2,2,2,2], baseFret:1, barre:null},
+'Am6': {frets:[-1,0,2,2,1,2], baseFret:1, barre:null},
+'A9': {frets:[-1,0,2,4,2,3], baseFret:1, barre:null},
+'Am9': {frets:[-1,0,2,4,1,3], baseFret:1, barre:null},
+'Amaj9': {frets:[-1,0,2,4,2,4], baseFret:1, barre:null},
+'A11': {frets:[-1,0,0,0,2,0], baseFret:1, barre:null},
+'A13': {frets:[-1,0,2,0,2,2], baseFret:1, barre:null},
+'A7#9': {frets:[5,7,5,6,5,8], baseFret:5, barre:5, barreFrom:0, barreTo:4},
+'A6/9': {frets:[5,4,4,4,5,5], baseFret:4, barre:4, barreFrom:1, barreTo:3},
+'A7b5': {frets:[-1,0,1,0,2,-1], baseFret:1, barre:null},
+'A7#5': {frets:[-1,0,3,0,2,1], baseFret:1, barre:null},
+'Am7b5': {frets:[-1,0,1,0,1,-1], baseFret:1, barre:null},
+'A5': {frets:[-1,0,2,2,-1,-1], baseFret:1, barre:null},
+// === A# ===
+'A#': {frets:[-1,1,3,3,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bb': {frets:[-1,1,3,3,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#m': {frets:[-1,1,3,3,2,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bbm': {frets:[-1,1,3,3,2,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#7': {frets:[-1,1,3,1,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bb7': {frets:[-1,1,3,1,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#maj7': {frets:[-1,1,3,2,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bbmaj7': {frets:[-1,1,3,2,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#m7': {frets:[-1,1,3,1,2,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bbm7': {frets:[-1,1,3,1,2,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#mmaj7': {frets:[-1,1,3,2,2,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bbmmaj7': {frets:[-1,1,3,2,2,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#7sus4': {frets:[-1,1,3,1,4,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bb7sus4': {frets:[-1,1,3,1,4,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#sus2': {frets:[-1,1,3,3,1,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bbsus2': {frets:[-1,1,3,3,1,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#sus4': {frets:[-1,1,3,3,4,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bbsus4': {frets:[-1,1,3,3,4,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#dim': {frets:[-1,1,2,3,2,-1], baseFret:1, barre:null},
+'Bbdim': {frets:[-1,1,2,3,2,-1], baseFret:1, barre:null},
+// === A# ===
+'A#dim7': {frets:[-1,1,2,0,2,0], baseFret:1, barre:null},
+'Bbdim7': {frets:[-1,1,2,0,2,0], baseFret:1, barre:null},
+// === A# ===
+'A#aug': {frets:[-1,1,0,3,3,2], baseFret:1, barre:null},
+'Bbaug': {frets:[-1,1,0,3,3,2], baseFret:1, barre:null},
+// === A# ===
+'A#aug7': {frets:[-1,1,0,1,3,2], baseFret:1, barre:null},
+'Bbaug7': {frets:[-1,1,0,1,3,2], baseFret:1, barre:null},
+// === A# ===
+'A#add9': {frets:[-1,1,0,3,1,1], baseFret:1, barre:null},
+'Bbadd9': {frets:[-1,1,0,3,1,1], baseFret:1, barre:null},
+// === A# ===
+'A#6': {frets:[-1,1,3,3,3,3], baseFret:1, barre:3, barreFrom:2, barreTo:5},
+'Bb6': {frets:[-1,1,3,3,3,3], baseFret:1, barre:3, barreFrom:2, barreTo:5},
+// === A# ===
+'A#m6': {frets:[-1,1,3,0,2,1], baseFret:1, barre:null},
+'Bbm6': {frets:[-1,1,3,0,2,1], baseFret:1, barre:null},
+// === A# ===
+'A#9': {frets:[-1,1,0,1,1,1], baseFret:1, barre:null},
+'Bb9': {frets:[-1,1,0,1,1,1], baseFret:1, barre:null},
+// === A# ===
+'A#m9': {frets:[6,8,6,6,6,8], baseFret:6, barre:6, barreFrom:0, barreTo:4},
+'Bbm9': {frets:[6,8,6,6,6,8], baseFret:6, barre:6, barreFrom:0, barreTo:4},
+// === A# ===
+'A#maj9': {frets:[-1,1,0,2,1,1], baseFret:1, barre:null},
+'Bbmaj9': {frets:[-1,1,0,2,1,1], baseFret:1, barre:null},
+// === A# ===
+'A#11': {frets:[-1,1,1,1,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+'Bb11': {frets:[-1,1,1,1,3,1], baseFret:1, barre:1, barreFrom:1, barreTo:5},
+// === A# ===
+'A#13': {frets:[-1,1,3,1,3,3], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+'Bb13': {frets:[-1,1,3,1,3,3], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+// === A# ===
+'A#7#9': {frets:[-1,1,0,1,2,-1], baseFret:1, barre:null},
+'Bb7#9': {frets:[-1,1,0,1,2,-1], baseFret:1, barre:null},
+// === A# ===
+'A#6/9': {frets:[-1,1,0,0,1,1], baseFret:1, barre:null},
+'Bb6/9': {frets:[-1,1,0,0,1,1], baseFret:1, barre:null},
+// === A# ===
+'A#7b5': {frets:[-1,1,2,1,3,-1], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+'Bb7b5': {frets:[-1,1,2,1,3,-1], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+// === A# ===
+'A#7#5': {frets:[-1,1,0,1,3,2], baseFret:1, barre:null},
+'Bb7#5': {frets:[-1,1,0,1,3,2], baseFret:1, barre:null},
+// === A# ===
+'A#m7b5': {frets:[-1,1,2,1,2,-1], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+'Bbm7b5': {frets:[-1,1,2,1,2,-1], baseFret:1, barre:1, barreFrom:1, barreTo:3},
+// === A# ===
+'A#5': {frets:[-1,1,3,3,-1,-1], baseFret:1, barre:null},
+'Bb5': {frets:[-1,1,3,3,-1,-1], baseFret:1, barre:null},
+// === B ===
+'B': {frets:[-1,2,4,4,4,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'H': {frets:[-1,2,4,4,4,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'Bm': {frets:[-1,2,4,4,3,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'Hm': {frets:[-1,2,4,4,3,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'B7': {frets:[-1,2,1,2,0,2], baseFret:1, barre:null},
+'H7': {frets:[-1,2,1,2,0,2], baseFret:1, barre:null},
+// === B ===
+'Bmaj7': {frets:[-1,2,4,3,4,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'Hmaj7': {frets:[-1,2,4,3,4,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'Bm7': {frets:[-1,2,4,2,3,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'Hm7': {frets:[-1,2,4,2,3,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'Bmmaj7': {frets:[-1,2,4,3,3,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'Hmmaj7': {frets:[-1,2,4,3,3,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'B7sus4': {frets:[-1,2,4,2,5,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'H7sus4': {frets:[-1,2,4,2,5,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'Bsus2': {frets:[-1,2,4,4,2,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'Hsus2': {frets:[-1,2,4,4,2,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'Bsus4': {frets:[-1,2,4,4,5,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'Hsus4': {frets:[-1,2,4,4,5,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'Bdim': {frets:[-1,2,3,4,3,-1], baseFret:1, barre:null},
+'Hdim': {frets:[-1,2,3,4,3,-1], baseFret:1, barre:null},
+// === B ===
+'Bdim7': {frets:[-1,2,3,1,3,1], baseFret:1, barre:1, barreFrom:3, barreTo:5},
+'Hdim7': {frets:[-1,2,3,1,3,1], baseFret:1, barre:1, barreFrom:3, barreTo:5},
+// === B ===
+'Baug': {frets:[-1,2,1,0,0,3], baseFret:1, barre:null},
+'Haug': {frets:[-1,2,1,0,0,3], baseFret:1, barre:null},
+// === B ===
+'Baug7': {frets:[-1,2,1,2,0,3], baseFret:1, barre:null},
+'Haug7': {frets:[-1,2,1,2,0,3], baseFret:1, barre:null},
+// === B ===
+'Badd9': {frets:[-1,2,1,4,2,2], baseFret:1, barre:2, barreFrom:4, barreTo:5},
+'Hadd9': {frets:[-1,2,1,4,2,2], baseFret:1, barre:2, barreFrom:4, barreTo:5},
+// === B ===
+'B6': {frets:[-1,2,4,4,4,4], baseFret:1, barre:4, barreFrom:2, barreTo:5},
+'H6': {frets:[-1,2,4,4,4,4], baseFret:1, barre:4, barreFrom:2, barreTo:5},
+// === B ===
+'Bm6': {frets:[-1,2,0,1,0,2], baseFret:1, barre:null},
+'Hm6': {frets:[-1,2,0,1,0,2], baseFret:1, barre:null},
+// === B ===
+'B9': {frets:[-1,2,1,2,2,2], baseFret:1, barre:2, barreFrom:3, barreTo:5},
+'H9': {frets:[-1,2,1,2,2,2], baseFret:1, barre:2, barreFrom:3, barreTo:5},
+// === B ===
+'Bm9': {frets:[-1,2,0,2,2,2], baseFret:1, barre:null},
+'Hm9': {frets:[-1,2,0,2,2,2], baseFret:1, barre:null},
+// === B ===
+'Bmaj9': {frets:[-1,2,1,3,2,2], baseFret:1, barre:2, barreFrom:4, barreTo:5},
+'Hmaj9': {frets:[-1,2,1,3,2,2], baseFret:1, barre:2, barreFrom:4, barreTo:5},
+// === B ===
+'B11': {frets:[-1,2,2,2,4,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+'H11': {frets:[-1,2,2,2,4,2], baseFret:2, barre:2, barreFrom:1, barreTo:5},
+// === B ===
+'B13': {frets:[-1,2,1,2,0,4], baseFret:1, barre:null},
+'H13': {frets:[-1,2,1,2,0,4], baseFret:1, barre:null},
+// === B ===
+'B7#9': {frets:[-1,2,1,2,3,-1], baseFret:1, barre:null},
+'H7#9': {frets:[-1,2,1,2,3,-1], baseFret:1, barre:null},
+// === B ===
+'B6/9': {frets:[-1,2,1,1,2,2], baseFret:1, barre:1, barreFrom:2, barreTo:3},
+'H6/9': {frets:[-1,2,1,1,2,2], baseFret:1, barre:1, barreFrom:2, barreTo:3},
+// === B ===
+'B7b5': {frets:[-1,2,3,2,4,-1], baseFret:2, barre:2, barreFrom:1, barreTo:3},
+'H7b5': {frets:[-1,2,3,2,4,-1], baseFret:2, barre:2, barreFrom:1, barreTo:3},
+// === B ===
+'B7#5': {frets:[-1,2,1,2,0,3], baseFret:1, barre:null},
+'H7#5': {frets:[-1,2,1,2,0,3], baseFret:1, barre:null},
+// === B ===
+'Bm7b5': {frets:[-1,2,3,2,3,-1], baseFret:2, barre:2, barreFrom:1, barreTo:3},
+'Hm7b5': {frets:[-1,2,3,2,3,-1], baseFret:2, barre:2, barreFrom:1, barreTo:3},
+// === B ===
+'B5': {frets:[-1,2,4,4,-1,-1], baseFret:1, barre:null},
+'H5': {frets:[-1,2,4,4,-1,-1], baseFret:1, barre:null}
 };
 
 // Enharmonic chord lookup: try exact, then enharmonic equivalent
@@ -5881,14 +6112,18 @@ function lookupChordDiagram(name) {
   if (!name) return null;
   const custom=typeof customGripFor==='function'?customGripFor(name):null;
   if(custom)return custom.kind==='piano'?null:gripDiagram(custom);
+  return standardShape(name);
+}
+// Hinterlegter Griff, auch bei anderer Schreibweise (Db7 = C#7, CM7 = Cmaj7, Csus = Csus4)
+let shapeIndex = null;
+function standardShape(name) {
   if (Object.hasOwn(CHORD_DB,name)) return CHORD_DB[name];
-  // Try enharmonic root swap
-  const parsed = parseChordRoot(name);
-  if (parsed && ENHARMONIC_MAP[parsed.root]) {
-    const alt = ENHARMONIC_MAP[parsed.root] + parsed.modifier;
-    if (CHORD_DB[alt]) return CHORD_DB[alt];
-  }
-  return null;
+  const id = chord => {
+    const p = parseChordRoot(chord), root = p && noteToSemitone(p.root), slash = /\/([A-H][#b]?)$/.exec(chord);
+    return root === undefined || root === null || (slash && noteToSemitone(slash[1]) !== root) ? '' : root + '|' + getChordIntervals(p.modifier).join();
+  };
+  if (!shapeIndex) { shapeIndex = new Map(); for (const n of Object.keys(CHORD_DB)) if (!shapeIndex.has(id(n))) shapeIndex.set(id(n), CHORD_DB[n]); }
+  return shapeIndex.get(id(name)) || null;
 }
 
 function renderChordDiagram(chordName) {
@@ -5897,7 +6132,7 @@ function renderChordDiagram(chordName) {
   syncChordKind();
   if (!chordName) { container.innerHTML = ''; return; }
   const custom=customGripFor(chordName);
-  if(getChordKind()==='piano'||custom?.kind==='piano'){const notes=(custom||isValidChord(chordName))?studioVoicing(chordName,'piano'):[];container.innerHTML=notes.length?pianoPreview(notes):'';return;}
+  if(getChordKind()==='piano'||custom?.kind==='piano'){const notes=(custom||isValidChord(chordName))?studioVoicing(chordName,'piano'):[];container.innerHTML=notes.length?pianoPreview(notes,custom?'':chordName):'';return;}
   const data = lookupChordDiagram(chordName);
   container.innerHTML = data ? guitarDiagramMarkup(data,chordName) : '';
 }
@@ -5975,7 +6210,7 @@ function guitarDiagramMarkup(data,chordName='') {
     } else {
       const displayFret = f - startFret + 1;
       if (displayFret >= 1 && displayFret <= numFrets) {
-        const isBarre = barre !== null && f === barre;
+        const isBarre = barre !== null && f === barre && (data.barreFrom === undefined || (s >= data.barreFrom && s <= data.barreTo));
         if (!isBarre) {
           const cy = padTop + (displayFret - 0.5) * fretSpacing;
           svg += '<circle cx="'+x+'" cy="'+cy+'" r="7" fill="'+dotColor+'"/>';
@@ -5995,7 +6230,7 @@ const CHROMATIC_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const CHROMATIC_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 // Map any note name to a semitone index (0=C)
 function noteToSemitone(note) {
-  const map = {'C':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,'E':4,'Fb':4,'E#':5,'F':5,'F#':6,'Gb':6,'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,'B':11,'H':11,'Cb':11,'B#':0};
+  const map = {'C':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,'E':4,'Fb':4,'E#':5,'F':5,'F#':6,'Gb':6,'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,'B':11,'H':11,'Cb':11,'B#':0,'Hb':10,'H#':0};
   return map[note];
 }
 // Parse a chord string into { root, modifier } — root can be 'C#', 'Db', etc.
@@ -6122,78 +6357,65 @@ function getNoteFreq(noteName, octave) {
 
 // Get chord tones as semitone intervals from root
 function getChordIntervals(modifier) {
-  const m = (modifier || '').toLowerCase().replace(/\/[a-h][#b]?$/, '').replace(/\(([#b\d]+)\)/g,'$1'); // Basston (Am/E) aendert den Akkordtyp nicht
-  // Power chord
+  // Basston (Am/E) aendert den Akkordtyp nicht. Grosses M heisst grosse Septime, kleines m Moll.
+  let m = (modifier || '').replace(/\/[A-Ha-h][#b]?$/, '').replace(/[(),\s]+/g, ' ').trim().replace(/\u00b0/g, 'dim').replace(/\u00f8/g, 'm7b5')
+    .replace(/M(?!aj|in)/g, 'maj').toLowerCase().replace(/min/g, 'm').replace(/\+(?=9|11)/g, '#').replace(/\+5/g, '#5').replace(/\+/g, 'aug').replace(/6\/?9/, 'six9');
   if (m === '5') return [0, 7];
-  // Minor variants
-  if (m === 'm7b5') return [0, 3, 6, 10];
-  if (m === 'mmaj7') return [0, 3, 7, 11];
-  if (m === 'm6') return [0, 3, 7, 9];
-  if (m === 'm9') return [0, 3, 7, 10, 14];
-  if (m === 'm7') return [0, 3, 7, 10];
-  if (m === 'm') return [0, 3, 7];
-  // Diminished
-  if (m === 'dim7') return [0, 3, 6, 9];
-  if (m === 'dim') return [0, 3, 6];
-  // Augmented
-  if (m === 'aug7') return [0, 4, 8, 10];
-  if (m === 'aug') return [0, 4, 8];
-  // Suspended
-  if (m === '7sus4') return [0, 5, 7, 10];
-  if (m === 'sus2') return [0, 2, 7];
-  if (m === 'sus4') return [0, 5, 7];
-  // Seventh variants
-  if (m === 'maj9') return [0, 4, 7, 11, 14];
-  if (m === 'maj7') return [0, 4, 7, 11];
-  if (m === '7#9') return [0, 4, 7, 10, 15];
-  if (m === '7b9') return [0, 4, 7, 10, 13];
-  if (m === '7#11') return [0, 4, 7, 10, 18];
-  if (m === 'm11') return [0, 3, 7, 10, 14, 17];
-  if (m === '7b5') return [0, 4, 6, 10];
-  if (m === '7#5') return [0, 4, 8, 10];
-  if (m === '7') return [0, 4, 7, 10];
-  // Extended
-  if (m === '13') return [0, 4, 7, 10, 14, 21];
-  if (m === '11') return [0, 4, 7, 10, 14, 17];
-  if (m === '9') return [0, 4, 7, 10, 14];
-  if (m === '6/9') return [0, 4, 7, 9, 14];
-  if (m === '6') return [0, 4, 7, 9];
-  if (m === 'add9') return [0, 4, 7, 14];
-  // Default major
-  return [0, 4, 7];
+  if (m === '4') return [0, 5, 7];
+  let third = 4, fifth = 7, seventh = null, major = false, dim = false, tail = '';
+  const sus = [], more = new Set();
+  for (const [t] of m.matchAll(/six9|maj|dim|aug|sus|add|m|[#b]?\d+/g)) {
+    if (t === 'six9') { more.add(9); more.add(14); }
+    else if (t === 'maj') major = true;
+    else if (t === 'm') third = 3;
+    else if (t === 'dim') { third = 3; fifth = 6; dim = true; }
+    else if (t === 'aug') fifth = 8;
+    else if (t === 'sus') { sus.push(0); }
+    else if (t !== 'add') {
+      const n = +t.replace(/\D/g, ''), shift = t[0] === '#' ? 1 : t[0] === 'b' ? -1 : 0;
+      if (tail === 'sus' && (n === 2 || n === 4)) sus[sus.length - 1] = n === 2 ? 2 : 5;
+      else if (n === 5) fifth = 7 + shift;
+      else if (n === 6) more.add(9 + shift);
+      else if (n === 7) seventh = major ? 11 : dim ? 9 : 10;
+      else if (n === 2 || n === 9) { more.add(14 + shift); if (n === 9 && !shift && tail !== 'add') seventh = seventh ?? (major ? 11 : dim ? 9 : 10); }
+      else if (n === 4 || n === 11) { more.add(17 + shift); if (n === 11 && !shift && tail !== 'add') { more.add(14); seventh = seventh ?? (major ? 11 : dim ? 9 : 10); } }
+      else if (n === 13) { more.add(21 + shift); if (!shift && tail !== 'add') { more.add(14); seventh = seventh ?? (major ? 11 : dim ? 9 : 10); } }
+    }
+    tail = t;
+  }
+  const thirds = sus.length ? [...new Set(sus.map(x => x || 5))] : [third];
+  return [...new Set([0, ...thirds, fifth, ...(seventh === null ? [] : [seventh]), ...more])].sort((a, b) => a - b);
+}
+// Reichen diese Toene fuer den Akkord? Weglassen darf man, wie ueblich, die reine Quinte ab vier Toenen,
+// im 13er die None und im 11er entweder Terz oder None. Fremde Toene sind nie erlaubt.
+function chordTonesFit(pcs, root, modifier) {
+  const iv = getChordIntervals(modifier), rel = new Set([...pcs].map(p => (p - root + 12) % 12)), all = new Set(iv.map(i => i % 12)), need = new Set(all);
+  if ([...rel].some(p => !all.has(p))) return false;
+  if (all.size > 3 && iv.includes(7)) need.delete(7);
+  if (iv.includes(21) && iv.includes(14)) need.delete(2);
+  if (iv.includes(17) && iv.includes(14)) {
+    const third = iv.includes(3) ? 3 : 4;
+    need.delete(2); need.delete(third);
+    if (!rel.has(2) && !rel.has(third)) return false;
+  }
+  return [...need].every(p => rel.has(p));
+}
+// Notennamen aus dem Akkord: Cm = C Eb G, nicht C D# G
+function chordSpelling(name) {
+  const p = parseChordRoot(name), root = p && noteToSemitone(p.root), out = new Map();
+  if (root === undefined || root === null || typeof name !== 'string') return out;
+  const letters = 'CDEFGAB', start = letters.indexOf(p.root[0] === 'H' ? 'B' : p.root[0]), iv = getChordIntervals(p.modifier);
+  const step = { 0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 4, 9: iv.includes(3) && iv.includes(6) && !iv.includes(10) ? 6 : 5, 10: 6, 11: 6, 13: 1, 14: 1, 15: 1, 16: 3, 17: 3, 18: 3, 20: 5, 21: 5, 22: 5 };
+  iv.forEach(i => {
+    const pc = (root + i) % 12, letter = letters[(start + step[i]) % 7], diff = (pc - noteToSemitone(letter) + 18) % 12 - 6;
+    if (!out.has(pc)) out.set(pc, Math.abs(diff) > 1 ? (diff < 0 ? CHROMATIC_FLAT : CHROMATIC_SHARP)[pc] : letter + (diff === 1 ? '#' : diff === -1 ? 'b' : ''));
+  });
+  if (p.root[0] === 'H') out.set(root, p.root);
+  return out;
 }
 
-function getChordFrequencies(chordName) {
-  const parsed = parseChordRoot(chordName);
-  if (!parsed) return [261.63, 329.63, 392.0]; // fallback C major
-  const rootSemi = noteToSemitone(parsed.root);
-  if (rootSemi === undefined) return [261.63, 329.63, 392.0];
-  const intervals = getChordIntervals(parsed.modifier);
-  const baseOctave = 4; // Play around middle C
-  return intervals.map(iv => {
-    const semi = rootSemi + iv;
-    const oct = baseOctave + Math.floor(semi / 12);
-    const noteIdx = ((semi % 12) + 12) % 12;
-    const noteName = CHROMATIC_SHARP[noteIdx];
-    return getNoteFreq(noteName, oct);
-  });
-}
 
 // Chord tones as MIDI note names (e.g. ['C4','E4','G4']) for Soundfont player
-function getChordNoteNames(chordName) {
-  const parsed = parseChordRoot(chordName);
-  if (!parsed) return ['C4', 'E4', 'G4'];
-  const rootSemi = noteToSemitone(parsed.root);
-  if (rootSemi === undefined) return ['C4', 'E4', 'G4'];
-  const intervals = getChordIntervals(parsed.modifier);
-  const baseOctave = 4;
-  return intervals.map(iv => {
-    const semi = rootSemi + iv;
-    const oct = baseOctave + Math.floor(semi / 12);
-    const noteIdx = ((semi % 12) + 12) % 12;
-    return CHROMATIC_SHARP[noteIdx] + oct;
-  });
-}
 
 // ===== Studio audio: local samples, cancellable voices and a shared mixer =====
 // Audio files are independent of the app shell and only fetched when needed.
@@ -6240,10 +6462,10 @@ function studioVoicing(chord, instrument) {
       const notes = [40,45,50,55,59,64].map((n,i)=>shape.frets[i]>=0?n+shape.frets[i]:null).filter(n=>n!==null);
       if (notes.length && (!slash || Math.min(...notes)%12===bass) &&
           notes.every(n=>allowed.has(n%12)||n%12===bass) &&
-          [...allowed].every(pc=>notes.some(n=>n%12===pc)||(allowed.size>3&&pc===(root+7)%12))) return notes; // Quinte darf bei Vierklaengen fehlen
+          chordTonesFit(notes.map(n=>n%12).filter(n=>allowed.has(n)),root,parsed.modifier)) return notes;
     }
     const low = 40 + ((bass-4+12)%12);
-    const top = 48+root;
+    const top = 48+root+(low>48+root ? 12 : 0); // der Basston liegt immer unten
     return [...new Set([low,...intervals.map(i=>top+i)])].sort((a,b)=>a-b);
   }
   if (instrument === 'xylophone') return intervals.map(i=>72+root+i);
@@ -6536,17 +6758,17 @@ function identifyNoteSet(pitches,key='') {
     const expected=[...new Set(getChordIntervals(mod).map(i=>(root+i)%12))].sort((a,b)=>a-b);
     const exact=expected.length===pcs.length&&expected.every((p,i)=>p===pcs[i]);
     const fifth=(root+7)%12;
-    const omittedFifth=expected.length>=4&&expected.length===pcs.length+1&&expected.includes(fifth)&&!pcs.includes(fifth)&&pcs.every(p=>expected.includes(p));
-    if(exact||omittedFifth) {
+    const short=!exact&&expected.length>=4&&chordTonesFit(pcs,root,mod), omittedFifth=short&&expected.includes(fifth)&&!pcs.includes(fifth)&&expected.length===pcs.length+1;
+    if(exact||short) {
       const label=gripNote(root,key)+mod+(root===bass?'':'/'+gripNote(bass,key));
-      matches.push({name:label,score:(exact?0:100)+(root===bass?0:50)+rank,omittedFifth});
+      matches.push({name:label,score:(exact?0:100+20*(expected.length-pcs.length-1))+(root===bass?0:50)+rank,omittedFifth,short});
     }
   }
   matches.sort((a,b)=>a.score-b.score);
   const names=[...new Set(matches.map(m=>m.name))];
-  const noteList=pcs.map(p=>gripNote(p,key));
+  const spell=key?new Map():chordSpelling(names[0]||''), noteList=pcs.map(p=>spell.get(p)||gripNote(p,key));
   const name=names[0]||gripNote(bass,key)+' ['+noteList.join(' ')+']';
-  return {name,matches:names,notes:noteList,known:!!names.length,omittedFifth:!!matches[0]?.omittedFifth};
+  return {name,matches:names,notes:noteList,known:!!names.length,omittedFifth:!!matches[0]?.omittedFifth,shortened:!!matches[0]?.short&&!matches[0]?.omittedFifth};
 }
 function songHasCustomGrips(song) {
   return (song?.sections||[]).some(sec=>[...(sec.lines||[]).flatMap(l=>l.chords||[]),...Object.values(sec._spacerChords||{}).flat()].some(c=>!!customGripFor(c.chord,song)));
@@ -6570,7 +6792,7 @@ function setChordKind(kind,popup=false){
   byId('gripName').value=(kind==='piano'?pianoEditor:gripEditor).savedName||'';
   stopStudioChannel('grip');renderGripLibrary();renderGripEditor(false);
 }
-function pianoLabel(n,key=''){return gripNote(n,key)+(Math.floor(n/12)-1);}
+function pianoLabel(n,key='',spell){const name=(!key&&spell?.get(n%12))||gripNote(n,key);return name+(Math.floor(n/12)-1+(name==='Cb'?1:name==='B#'?-1:0));}
 function pianoTemplate(name){
   const p=parseChordRoot(name), root=p&&noteToSemitone(p.root);
   if(root===undefined||root===null)return [];
@@ -6580,11 +6802,11 @@ function pianoTemplate(name){
   return [...new Set(notes)].sort((a,b)=>a-b);
 }
 function pianoFit(notes){return notes.length?Math.max(24,Math.min(72,12*Math.floor(Math.min(...notes)/12))):48;}
-function pianoKeyboard(notes,base=48,editable=false,key='',octaves=2){
+function pianoKeyboard(notes,base=48,editable=false,key='',octaves=2,spell){
   const whites=[0,2,4,5,7,9,11], blacks=[[1,1],[3,2],[6,4],[8,5],[10,6]], selected=new Set(notes), scale=gripScale(key), w=100/(7*octaves);
   let html='<div class="piano-keyboard'+(editable?' editable':'')+'" aria-label="Klaviertastatur">';
   function cell(n,left,width,black){
-    const on=selected.has(n), label=pianoLabel(n,key), cls='piano-key '+(black?'black':'white')+(on?' selected':'')+(scale.has(n%12)?' in-key':'');
+    const on=selected.has(n), label=pianoLabel(n,key,on?spell:null), cls='piano-key '+(black?'black':'white')+(on?' selected':'')+(scale.has(n%12)?' in-key':'');
     const attr=' class="'+cls+'" style="left:'+left+'%;width:'+width+'%" aria-label="'+esc(label)+'"';
     const body='<span>'+esc(on||!black&&n%12===0?label:'')+'</span>';
     return editable?'<button type="button"'+attr+' aria-pressed="'+on+'" onclick="pianoToggle('+n+')">'+body+'</button>':'<span'+attr+'>'+body+'</span>';
@@ -6593,10 +6815,11 @@ function pianoKeyboard(notes,base=48,editable=false,key='',octaves=2){
   for(let o=0;o<octaves;o++)blacks.forEach(([v,i])=>{html+=cell(base+12*o+v,(7*o+i-.31)*w,.62*w,true);});
   return html+'</div>';
 }
-function pianoPreview(notes){
+function pianoPreview(notes,name=''){
+  const spell=chordSpelling(name);
   if(!notes.length)return '';
   const base=12*Math.floor(Math.min(...notes)/12), octaves=Math.max(2,Math.floor((Math.max(...notes)-base)/12)+1);
-  return pianoKeyboard(notes,base,false,'',octaves)+'<small class="grip-muted">'+notes.map(n=>pianoLabel(n)).join(' · ')+'</small>';
+  return pianoKeyboard(notes,base,false,'',octaves,spell)+'<small class="grip-muted">'+notes.map(n=>pianoLabel(n,'',spell)).join(' · ')+'</small>';
 }
 function pianoToggle(n){const s=pianoEditor;if(s.notes.includes(n))s.notes=s.notes.filter(x=>x!==n);else if(s.notes.length<16)s.notes=[...s.notes,n].sort((a,b)=>a-b);else{toast('Maximal 16 Töne.');return;}renderGripEditor(true);}
 function pianoShift(step){pianoEditor.base=Math.max(24,Math.min(72,pianoEditor.base+step*12));renderGripEditor(false);}
@@ -6604,14 +6827,14 @@ function pianoInversion(notes){const sorted=notes.slice().sort((a,b)=>a-b);if(so
 function pianoInvert(){pianoEditor.notes=pianoInversion(pianoEditor.notes);pianoEditor.base=pianoFit(pianoEditor.notes);renderGripEditor(true);}
 function pianoRestore(){if(!pianoEditor.source)return;const custom=gripCatalogueCustoms().find(g=>g.kind==='piano'&&g.name===pianoEditor.source);pianoEditor.notes=custom?custom.notes.slice():pianoTemplate(pianoEditor.source);pianoEditor.base=pianoFit(pianoEditor.notes);renderGripEditor(true);}
 function renderPianoEditor(sound){
-  const s=pianoEditor,a=identifyNoteSet(s.notes,gripKey),scale=gripScale(gripKey),out=s.notes.filter(n=>!scale.has(n%12));
+  const s=pianoEditor,a=identifyNoteSet(s.notes,gripKey),scale=gripScale(gripKey),out=s.notes.filter(n=>!scale.has(n%12)),own=chordSpelling(s.source||''),spell=s.notes.length&&s.notes.every(n=>own.has(n%12))?own:chordSpelling(a.known?a.matches[0]:'');
   byId('gripKey').value=gripKey;byId('gripKeyFilter').disabled=!scale.size;
   byId('gripShapeName').textContent='';byId('gripScaleLegend').hidden=!scale.size;
   byId('gripKeyStatus').textContent=scale.size&&s.notes.length?(out.length?'Tonartfremde Töne: '+[...new Set(out.map(n=>gripNote(n,gripKey)))].join(' · '):'Alle Töne liegen in '+gripKey):'';
   byId('gripEditorTitle').textContent=s.savedName||s.source||'Neuer Klavierakkord';
-  byId('gripRecognized').textContent=a.known?a.name+(a.omittedFifth?' (ohne Quinte)':''):s.notes.length?'Kein Standardakkord erkannt':'Noch keine Töne';
+  byId('gripRecognized').textContent=a.known?a.name+(a.omittedFifth?' (ohne Quinte)':a.shortened?' (verkürzt)':''):s.notes.length?'Kein Standardakkord erkannt':'Noch keine Töne';
   byId('gripRecognized').style.cssText=a.known?chordBg(a.name):'';
-  byId('gripNotes').textContent=s.notes.length?'Töne: '+s.notes.map(n=>pianoLabel(n,gripKey)).join(' · '):'Tasten antippen, um Töne hinzuzufügen oder zu entfernen.';
+  byId('gripNotes').textContent=s.notes.length?'Töne: '+s.notes.map(n=>pianoLabel(n,gripKey,spell)).join(' · '):'Tasten antippen, um Töne hinzuzufügen oder zu entfernen.';
   byId('gripAlternates').textContent=a.matches.length>1?'Auch möglich: '+a.matches.slice(1,4).join(' · '):'';
   byId('gripSuggestion').textContent=a.name?'Namensvorschlag: '+a.name:'';
   byId('gripColor').value=s.color;byId('gripPlayBtn').disabled=!s.notes.length;byId('gripSaveBtn').disabled=!s.notes.length;
@@ -6619,7 +6842,7 @@ function renderPianoEditor(sound){
   byId('gripCopyBtn').hidden=!s.savedName;byId('gripDeleteBtn').hidden=!s.savedName;
   byId('pianoInvertBtn').disabled=s.notes.length<2;byId('pianoRestoreBtn').disabled=!s.source;
   byId('pianoRange').textContent=pianoLabel(s.base)+' – '+pianoLabel(s.base+23);
-  byId('pianoBoard').innerHTML=pianoKeyboard(s.notes,s.base,true,gripKey);
+  byId('pianoBoard').innerHTML=pianoKeyboard(s.notes,s.base,true,gripKey,2,spell);
   if(sound){if(byId('gripAuto').checked)gripPlay();else stopStudioChannel('grip');}
 }
 function renderPianoLibrary(){
@@ -6627,7 +6850,7 @@ function renderPianoLibrary(){
   const custom=gripCatalogueCustoms().filter(g=>g.kind==='piano').map(g=>({...g,custom:true}));
   const standard=[...new Set([...Object.keys(CHORD_DB),...(typeof allChords!=='undefined'?allChords:[])])].map(name=>({name,custom:false,color:getChordColor(name),notes:pianoTemplate(name)})).filter(g=>g.notes.length);
   gripLibraryEntries=(gripLibraryMode==='custom'?custom:gripLibraryMode==='standard'?standard:[...custom,...standard]).filter(g=>(!onlyKey||g.notes.every(n=>scale.has(n%12)))&&(!q||g.name.toLowerCase().includes(q)||identifyNoteSet(g.notes,gripKey).name.toLowerCase().includes(q)));
-  byId('gripLibraryList').innerHTML=gripLibraryEntries.slice(0,gripLibraryLimit).map((g,i)=>'<button type="button" class="grip-library-item" onclick="gripLoadEntry('+i+')"><span class="grip-library-badge" style="'+colorStyle(g.color)+'">'+esc(g.name)+'</span><small>'+g.notes.map(n=>pianoLabel(n,gripKey)).join(' · ')+'</small></button>').join('')||'<p class="grip-muted">Keine passenden Akkorde.</p>';
+  byId('gripLibraryList').innerHTML=gripLibraryEntries.slice(0,gripLibraryLimit).map((g,i)=>'<button type="button" class="grip-library-item" onclick="gripLoadEntry('+i+')"><span class="grip-library-badge" style="'+colorStyle(g.color)+'">'+esc(g.name)+'</span><small>'+g.notes.map(n=>pianoLabel(n,gripKey,g.custom?null:chordSpelling(g.name))).join(' · ')+'</small></button>').join('')||'<p class="grip-muted">Keine passenden Akkorde.</p>';
   byId('gripMore').hidden=gripLibraryEntries.length<=gripLibraryLimit;byId('gripCount').textContent=gripLibraryEntries.length+' Akkorde';
 }
 let gripKey='';
@@ -6655,7 +6878,7 @@ function gripLoad(name,custom) {
     pianoEditor={notes,base:pianoFit(notes),source:name,savedName:g&&readCustomGrips().some(x=>x.name===name)?name:'',color:g?.color||GRIP_COLOR};
     byId('gripName').value=pianoEditor.savedName;renderGripEditor(true);renderGripLibrary();byId('gripEditorPanel').scrollIntoView({block:'start',behavior:'smooth'});return;
   }
-  const d=g?gripDiagram(g):CHORD_DB[name];
+  const d=g?gripDiagram(g):standardShape(name);
   if(!d)return;
   const capo=g?(g.capo??0):gripEditor.capo;
   if(!gripCapoFits(d.frets,capo)){toast('Dieser Griff liegt mit dem gewählten Kapo zu hoch.');return;}
@@ -6732,7 +6955,7 @@ function renderGripEditor(sound) {
   byId('gripScaleLegend').hidden=!scale.size;
   byId('gripKeyStatus').textContent=scale.size&&pitches.length?(out.length?'Tonartfremde Töne: '+out.join(' · '):'Alle Töne liegen in '+gripKey):'';
   byId('gripEditorTitle').textContent=s.savedName||s.source||'Neuer Griff';
-  byId('gripRecognized').textContent=a.known?a.name+(a.omittedFifth?' (ohne Quinte)':''):a.notes.length?'Kein Standardakkord erkannt':'Noch keine Töne';
+  byId('gripRecognized').textContent=a.known?a.name+(a.omittedFifth?' (ohne Quinte)':a.shortened?' (verkürzt)':''):a.notes.length?'Kein Standardakkord erkannt':'Noch keine Töne';
   byId('gripRecognized').style.cssText=a.known?chordBg(a.name):'';
   byId('gripNotes').textContent=a.notes.length?'Töne: '+a.notes.join(' · '):'Wähle die Saiten und Bünde.';
   byId('gripAlternates').textContent=a.matches.length>1?'Auch möglich: '+a.matches.slice(1,4).join(' · '):'';
@@ -7106,7 +7329,7 @@ function playerGuitar(chord) {
   shape.frets.forEach((f, s) => {
     if (f === 0) open += circle(x(s), 11, 4.5);
     else if (f < 0) open += 'M' + (x(s) - 4) + ' 7l8 8m0-8l-8 8';
-    else if (!(shape.barre != null && f === shape.barre)) dots += circle(x(s), y(f), Math.min(7, step * .42));
+    else if (!(shape.barre != null && f === shape.barre && (shape.barreFrom === undefined || (s >= shape.barreFrom && s <= shape.barreTo)))) dots += circle(x(s), y(f), Math.min(7, step * .42));
   });
   return '<svg class="pl-guitar" viewBox="' + (start > 1 ? '-22 0 142 134' : '0 0 120 134') + '" role="img" aria-label="' + esc('Gitarrengriff ' + chord + ': ' + shape.frets.map(f => f < 0 ? '\u00d7' : f).join(' ') + (shape.capo ? ', Kapo ' + shape.capo : '')) + '">' +
     '<path class="grid" d="' + grid + '"/>' + (start === 1 ? '<path class="nut" d="M14 23H106"/>' : '<text x="4" y="' + (y(start) + 5) + '" text-anchor="end">' + start + '.</text>') +
@@ -7119,7 +7342,7 @@ function playerPianoNotes(chord) {
   if (custom) return custom.kind === 'piano' ? custom.notes.slice() : gripMidi(custom.frets, custom.capo ?? 0);
   return pianoTemplate(chord);
 }
-const playerNoteNames = (notes, key) => [...new Set(notes.map(n => gripNote(n, key || '')))].join(' ');
+const playerNoteNames = (notes, key, chord) => { const spell = customGripFor(chord) ? new Map() : chordSpelling(chord); return [...new Set(notes.map(n => spell.get(n % 12) || gripNote(n, key || '')))].join(' '); };
 function playerPiano(chord, key) {
   const notes = playerPianoNotes(chord);
   if (!notes.length) return '<div class="pl-nogrip">Keine Klavierbelegung verf\u00fcgbar.</div>';
@@ -7132,7 +7355,7 @@ function playerPiano(chord, key) {
     if (w >= 0) { if (on.has(n)) whiteOn += cell(o + 14 * w, 14, 110); if (o + w) lines += 'M' + (o + 14 * w) + ' 0V110'; }
     else { const k = cell(o + 14 * blacks[pc] - 4.5, 9, 66); black += k; if (on.has(n)) blackOn += k; }
   }
-  const color = getChordColor(chord), names = playerNoteNames(notes, key);
+  const color = getChordColor(chord), names = playerNoteNames(notes, key, chord);
   return '<div class="pl-keys-box"><svg class="pl-keys" style="--pl-chord:' + esc(color) + ';--pl-mono:' + chordGrayColor(color).bg + '" viewBox="0 0 ' + W + ' 110" preserveAspectRatio="none" role="img" aria-label="' + esc('Klaviertasten ' + chord + ': ' + names) + '">' +
     '<path class="on" d="' + whiteOn + '"/><path class="lines" d="' + lines + '"/><path class="black" d="' + black + '"/><path class="on" d="' + blackOn + '"/></svg></div>' +
     '<div class="pl-grip-notes">' + esc(names) + '</div>';
@@ -7172,7 +7395,7 @@ function renderPlayer(force) {
   const chord = at(i), next = at(i + 1), prev = at(i - 1);
   byId('plNow').style.cssText = chord ? chordBg(chord) : '';
   byId('plName').textContent = chord || '\u2013';
-  byId('plNotes').textContent = chord && type === 'piano' ? playerNoteNames(playerPianoNotes(chord), song.key) : '';
+  byId('plNotes').textContent = chord && type === 'piano' ? playerNoteNames(playerPianoNotes(chord), song.key, chord) : '';
   byId('plGrip').innerHTML = playerGrip(chord, type, song.key);
   byId('plNext').textContent = next || (cpChords.length ? 'Ende' : 'Keine Akkorde');
   byId('plNext').classList.toggle('long', !cpChords.length);

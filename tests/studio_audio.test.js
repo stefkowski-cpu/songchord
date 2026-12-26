@@ -38,7 +38,7 @@ const ctx={AbortController,URL,setTimeout,clearTimeout,toast:s=>messages.push(s)
     return Promise.resolve(response);
   }};
 vm.createContext(ctx);
-vm.runInContext(slice('const CHROMATIC_SHARP =','function transposeSong(')+slice('function getChordIntervals(','function getChordFrequencies(')+slice('// ===== Studio audio:','// Collect all chords'),ctx);
+vm.runInContext(slice('const CHROMATIC_SHARP =','function transposeSong(')+slice('function getChordIntervals(','// ===== Studio audio:')+slice('// ===== Studio audio:','// Collect all chords'),ctx);
 (async()=>{
   assert.deepEqual(Array.from(ctx.studioVoicing('C','guitar')),[48,52,55,60,64]);
   assert.equal(ctx.studioVoicing('C/E','piano')[0],40);
