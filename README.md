@@ -264,3 +264,9 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 ### v72 – Griffbild passt zum Instrument
 
 - „Griffbild-Art“ startet auf jedem Gerät wieder mit „Automatisch“; ein alter Wert aus dem früheren Teleprompter wird nicht mehr übernommen. Beim Wechsel zwischen Gitarre und Tasteninstrument wechselt das Griffbild immer mit.
+
+### v73 – Pedal und Fernbedienung
+
+- Weiter, Zurück und Start/Pause im Player lassen sich per Bluetooth-Pedal (Tastatur-Modus) oder MIDI auslösen. Standard sind Bild- und Pfeiltasten sowie die Leertaste; andere Signale werden in den Einstellungen oder unter „Wiedergabe → Pedal & Fernbedienung“ angelernt und dort getestet (`songchord_pedal`, je Gerät).
+- MIDI nutzt die Web-MIDI-API (Note, Controller ab 64, Programmwechsel, Start/Stopp) und steht nur in Browsern bereit, die sie kennen, nicht in Safari.
+- Ein gehaltenes Pedal zählt einmal. Der Tempo-Regler gibt nach dem Ziehen den Fokus ab, damit das Pedal nicht das Tempo verstellt.

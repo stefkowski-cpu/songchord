@@ -27,7 +27,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0].includes('v72'));
+  assert(versions[0].includes('v73'));
   assert(stored.has(scope+'songchord-nas.js?v=45'));
   function intercept(url, method='GET', mode='navigate') {
     let answer;

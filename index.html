@@ -723,6 +723,11 @@ body.chord-open { padding-bottom: 72dvh; }
 .pl-rows > * { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; text-align: left; color: var(--ink); }
 .pl-rows > * + * { border-top: 1px solid var(--line); }
 .pl-rows em { font-style: normal; color: var(--ink-2); }
+.pedal-row > span { flex: 1; min-width: 0; padding: 9px 0; } .pedal-row small { display: block; margin-top: 1px; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.pedal-row button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface); font-size: 15px; font-weight: 600; }
+.pedal-row button.on { background: var(--accent-fill); color: #fff; }
+.pedal-note { margin: 12px 2px; font-size: 14px; line-height: 1.45; color: var(--ink-2); } .pedal-wide { width: 100%; margin-top: 10px; }
+#pedalSeen { min-height: 48px; margin-top: 12px; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; font-weight: 600; }
 .pl-size { display: flex; align-items: center; gap: 6px; }
 .pl-size button { width: 44px; height: 44px; font-weight: 700; font-size: 15px; }
 .pl-size button + em + button { font-size: 23px; }
@@ -1584,6 +1589,10 @@ button.ed-grip { position: relative; }
     <button data-theme="dark" onclick="setTheme('dark')"><svg class="i"><use href="#i-moon"/></svg>Dunkel</button>
     <button data-theme="light" onclick="setTheme('light')"><svg class="i"><use href="#i-sun"/></svg>Hell</button>
   </div></div>
+  <h2 class="prefs-section-title">Spielen ohne Hände</h2>
+  <div class="prefs-card">
+    <button class="row-btn" id="pedalPrefsBtn" onclick="openPedalSetup()"><svg class="i"><use href="#i-play"/></svg><span>Pedal &amp; Fernbedienung<small>Pedal, Looper oder Keyboard-Taste für „Weiter“ anlernen</small></span></button>
+  </div>
   <h2 class="prefs-section-title">Sicherung</h2>
   <div class="prefs-card">
     <button class="row-btn" onclick="exportAllSongs()"><svg class="i"><use href="#i-export"/></svg><span>Backup speichern<small>Alle Songs in einer Datei sichern</small></span></button>
@@ -1640,7 +1649,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v72 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v73 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1702,6 +1711,15 @@ button.ed-grip { position: relative; }
   <div class="modal-box pl-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="playerSheetTitle">
     <div class="pl-sheet-head"><h3 id="playerSheetTitle">Wiedergabe</h3><button type="button" class="btn-cancel" onclick="closePlayerSheet()">Fertig</button></div>
     <div id="playerSheetBody"></div>
+  </div>
+</div>
+
+<!-- PEDAL -->
+<div class="modal-overlay" id="pedalModal">
+  <div class="modal-box pl-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pedalTitle">
+    <div class="pl-sheet-head"><h3 id="pedalTitle">Pedal &amp; Fernbedienung</h3><button type="button" class="btn-cancel" onclick="closePedalSetup()">Fertig</button></div>
+    <div id="pedalBody"></div>
+    <p id="pedalSeen" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -7386,6 +7404,7 @@ function openPlayScreen() {
   const song = getSong(currentSongId);
   if (!song) return;
   setView('viewPlay');
+  if (pedalStored('songchord_midi') === '1') connectPedalMidi();
   byId('playScreenTitle').textContent = song.title;
   byId('playSheetInner').innerHTML = song.sections.length ? renderReadonlyChordView(song)
     : '<div class="empty-state">Dieser Song hat noch keinen Text.</div>';
@@ -7746,7 +7765,7 @@ function playbackOptionsHtml(inPlayer) {
     row('meter', 'Taktart', t.meter) + row('every', 'Akkordwechsel nach', CHORD_EVERY.find(([k]) => k === t.every)[1]) +
     (sound ? toggle('auto', 'Automatisch abspielen', cpAuto) : row('bars', 'Takte pro Textzeile', bars)) + toggle('diagram', 'Griffbild zeigen', playerDiagram) +
     (inPlayer && document.documentElement.requestFullscreen ? toggle('full', 'Vollbild', document.body.classList.contains('stage-focus')) : '') +
-    row('kind', 'Griffbild-Art', DIAGRAM_KINDS.find(([k]) => k === playerDiagramKind)[1]) + (inPlayer ? row('top', 'Zum Anfang springen') : '') + '</div>';
+    row('kind', 'Griffbild-Art', DIAGRAM_KINDS.find(([k]) => k === playerDiagramKind)[1]) + row('pedal', 'Pedal & Fernbedienung', pedalSummary()) + (inPlayer ? row('top', 'Zum Anfang springen') : '') + '</div>';
 }
 function renderPlayerSheet() {
   const body = byId('playerSheetBody'), focus = document.activeElement?.dataset?.k;
@@ -7762,6 +7781,7 @@ function songPlaybackSet(what, value) {
 }
 function playerSet(action) {
   const [what, value] = action.split(':');
+  if (what === 'pedal') { openPedalSetup(); return; }
   if (what === 'key') { transposeSong(+value); return; }
   if (what === 'bpm') { nudgeBpm(+value); return; }
   if (document.body.dataset.view !== 'viewPlay') { // Songseite: nur merken, der Player uebernimmt es beim Start
@@ -8259,20 +8279,150 @@ function tpScroll(dir) {
     if (window.innerWidth !== playerWidth || playerLayout() !== byId('viewPlay').dataset.layout) relayoutPlayer();
     else { resetTpGripLayout(); updateScrollUi(); fitPlayerNames(); }
   });
-  // Tastatur und Bluetooth-Fusspedal
-  document.addEventListener('keydown', e => {
-    if (document.body.dataset.view !== 'viewPlay' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-    if (byId('playerSheet').classList.contains('visible') || (e.key === 'Escape' && performance.now() - playerSheetClosedAt < 50)) return;
-    if (e.key === ' ' && e.target.closest?.('button')) return; // Leertaste bedient den fokussierten Knopf
-    const fwd = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key), back = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
-    if (e.key === 'Escape') { closeTeleprompter(); return; }
-    if (!fwd && !back && e.key !== ' ') return;
-    e.preventDefault();
-    if (playScreenMode === 'chords') { if (back) cpStepBack(); else if (fwd) playNextPlayChord(); else onCpCta(); }
-    else if (e.key === ' ') toggleAutoScroll();
-    else tpScroll(back ? -1 : 1);
-  });
+  // Nach dem Ziehen gibt der Tempo-Regler den Fokus ab, sonst verstellte das Pedal das Tempo
+  ['pointerup', 'touchend'].forEach(t => byId('plTempo').addEventListener(t, e => setTimeout(() => e.target.blur())));
+  document.addEventListener('keydown', onPedalKey);
+  // Escape beendet erst das Anlernen, dann den Dialog
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && pedalLearn) { e.preventDefault(); e.stopImmediatePropagation(); learnPedal(pedalLearn); } }, true);
+  document.addEventListener('keyup', e => { if (pedalSwallow === e.key) { e.preventDefault(); pedalSwallow = null; } });
 })();
+
+// --- Pedal und Fernbedienung ---
+// Ein Signal ist 'key:PageDown' (Tastatur, Bluetooth-Pedal) oder 'midi:cc64', 'midi:note60', 'midi:pc3'.
+const PEDAL_KEY = 'songchord_pedal';
+const PEDAL_ACTIONS = [['next', 'Weiter'], ['prev', 'Zur\u00fcck'], ['play', 'Start / Pause']];
+const PEDAL_DEFAULTS = { next: ['key:PageDown', 'key:ArrowRight', 'key:ArrowDown'], prev: ['key:PageUp', 'key:ArrowLeft', 'key:ArrowUp'], play: ['key: '] };
+const PEDAL_KEY_NAMES = { ' ': 'Leertaste', PageDown: 'Bild ab', PageUp: 'Bild auf', ArrowRight: 'Pfeil rechts', ArrowLeft: 'Pfeil links', ArrowUp: 'Pfeil hoch', ArrowDown: 'Pfeil runter', Enter: 'Eingabetaste', Backspace: 'R\u00fccktaste' };
+let pedalLearn = null, pedalSwallow = null, pedalMidi = null, pedalMidiState = '', pedalFromPlayer = false, pedalFocus = null;
+function pedalStored(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function readPedal() {
+  let v = null;
+  try { v = JSON.parse(pedalStored(PEDAL_KEY)); } catch {}
+  return Object.fromEntries(PEDAL_ACTIONS.map(([a]) => [a, v && typeof v[a] === 'string' ? v[a] : '']));
+}
+// Angelerntes geht vor, sonst gelten die ueblichen Pedal-Tasten
+function pedalAction(signal) {
+  const own = readPedal();
+  return Object.keys(own).find(a => own[a] === signal) || Object.keys(PEDAL_DEFAULTS).find(a => PEDAL_DEFAULTS[a].includes(signal)) || '';
+}
+function pedalName(signal) {
+  const [kind, value] = [signal.slice(0, signal.indexOf(':')), signal.slice(signal.indexOf(':') + 1)];
+  if (kind === 'key') return PEDAL_KEY_NAMES[value] || 'Taste ' + value.toUpperCase();
+  if (/^note/.test(value)) { const n = +value.slice(4); return 'MIDI-Taste ' + CHROMATIC_SHARP[n % 12] + (Math.floor(n / 12) - 1); }
+  return 'MIDI ' + ({ start: 'Start', stop: 'Stopp' }[value] || value.replace('cc', 'Controller ').replace('pc', 'Programm '));
+}
+function midiSignal(data) {
+  const [status, number, value] = data, type = status >> 4;
+  if (status === 0xFA || status === 0xFB || status === 0xFC) return 'midi:' + (status === 0xFC ? 'stop' : 'start'); // Looper-Transport
+  return type === 9 && value > 0 ? 'midi:note' + number : type === 11 && value >= 64 ? 'midi:cc' + number : type === 12 ? 'midi:pc' + number : '';
+}
+function pedalSummary() { return Object.values(readPedal()).some(Boolean) ? 'Angelernt' : 'Standard'; }
+function runPedal(action) {
+  if (document.body.dataset.view !== 'viewPlay' || document.querySelector('.modal-overlay.visible')) return;
+  if (action === 'play') onPlayerPlay();
+  else if (playScreenMode === 'chords') { if (action === 'prev') cpStepBack(); else playNextPlayChord(); }
+  else tpScroll(action === 'prev' ? -1 : 1);
+}
+// Dialog offen: anlernen oder nur anzeigen, was ankommt
+function pedalReceived(signal) {
+  if (!byId('pedalModal').classList.contains('visible')) return false;
+  let text = '';
+  if (pedalLearn) {
+    const own = readPedal(), label = PEDAL_ACTIONS.find(([a]) => a === pedalLearn)[1];
+    Object.keys(own).forEach(a => { if (own[a] === signal) own[a] = ''; });
+    own[pedalLearn] = signal;
+    savePlayerPref(PEDAL_KEY, JSON.stringify(own));
+    text = 'Gespeichert: ' + pedalName(signal) + ' \u2192 ' + label;
+    pedalFocus = pedalLearn; pedalLearn = null;
+    renderPedalSetup();
+  } else {
+    const action = pedalAction(signal);
+    text = 'Empfangen: ' + pedalName(signal) + ' \u2192 ' + (action ? PEDAL_ACTIONS.find(([a]) => a === action)[1] : 'noch nicht belegt');
+  }
+  byId('pedalSeen').textContent = text;
+  return true;
+}
+function onPedalKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || ['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'CapsLock', 'Unidentified', 'Dead'].includes(e.key)) return;
+  const signal = 'key:' + e.key, setup = byId('pedalModal').classList.contains('visible'), onButton = !!e.target.closest?.('button');
+  if (setup) {
+    if (e.key === 'Escape') return;
+    if (!pedalLearn && onButton && (e.key === ' ' || e.key === 'Enter')) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    pedalSwallow = e.key; // das Loslassen soll keinen Knopf ausloesen
+    pedalReceived(signal);
+    return;
+  }
+  if (document.body.dataset.view !== 'viewPlay' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (document.querySelector('.modal-overlay.visible') || (e.key === 'Escape' && performance.now() - playerSheetClosedAt < 50)) return;
+  if (e.key === 'Escape') { closeTeleprompter(); return; }
+  const own = Object.values(readPedal()).includes(signal), action = pedalAction(signal);
+  if (!action || (!own && e.key === ' ' && onButton)) return; // Leertaste bedient sonst den fokussierten Knopf
+  e.preventDefault();
+  if (own) pedalSwallow = e.key;
+  if (!e.repeat) runPedal(action); // gedrueckt gehaltenes Pedal zaehlt einmal
+}
+function onPedalMidi(e) {
+  const signal = midiSignal(e.data);
+  if (!signal || pedalReceived(signal)) return;
+  const action = pedalAction(signal);
+  if (action) runPedal(action);
+}
+async function connectPedalMidi() {
+  if (!navigator.requestMIDIAccess) return;
+  try {
+    if (!pedalMidi) pedalMidi = await navigator.requestMIDIAccess();
+    const bind = () => {
+      const names = [...pedalMidi.inputs.values()].filter(p => p.state !== 'disconnected').map(p => { p.onmidimessage = onPedalMidi; return p.name || 'MIDI-Ger\u00e4t'; });
+      pedalMidiState = names.length ? 'Verbunden: ' + names.join(', ') : 'MIDI ist an, aber kein Ger\u00e4t angeschlossen.';
+      if (byId('pedalModal').classList.contains('visible')) renderPedalSetup();
+    };
+    pedalMidi.onstatechange = bind;
+    bind();
+    savePlayerPref('songchord_midi', '1');
+  } catch {
+    pedalMidi = null;
+    pedalMidiState = 'Kein Zugriff auf MIDI. Bitte im Browser erlauben.';
+    savePlayerPref('songchord_midi', '0');
+    renderPedalSetup();
+  }
+}
+function openPedalSetup() {
+  if (pedalStored('songchord_midi') === '1') connectPedalMidi();
+  pedalFromPlayer = byId('playerSheet').classList.contains('visible');
+  closePlayerSheet();
+  pedalLearn = null;
+  byId('pedalSeen').textContent = 'Zum Testen: tritt auf dein Pedal.';
+  byId('pedalModal').classList.add('visible');
+  renderPedalSetup();
+  byId('pedalModal').querySelector('.modal-box').focus({ preventScroll: true });
+}
+function closePedalSetup() {
+  pedalLearn = null;
+  byId('pedalModal').classList.remove('visible');
+  playerSheetClosedAt = performance.now();
+  if (document.body.dataset.view === 'songView') renderSongDock();
+  else if (pedalFromPlayer) openPlayerSheet();
+}
+function learnPedal(action) {
+  pedalLearn = pedalLearn === action ? null : action;
+  byId('pedalSeen').textContent = pedalLearn ? 'Tritt jetzt auf das Pedal \u2026' : 'Abgebrochen.';
+  pedalFocus = action;
+  renderPedalSetup();
+}
+function resetPedal() { savePlayerPref(PEDAL_KEY, '{}'); pedalLearn = null; byId('pedalSeen').textContent = 'Zur\u00fcckgesetzt auf Standard.'; renderPedalSetup(); }
+function renderPedalSetup() {
+  const own = readPedal();
+  const standard = { next: 'Bild ab, Pfeil rechts oder runter', prev: 'Bild auf, Pfeil links oder hoch', play: 'Leertaste' };
+  byId('pedalBody').innerHTML = '<div class="pl-rows">' + PEDAL_ACTIONS.map(([a, label]) => '<div class="pedal-row"><span>' + label + '<small>' + esc(standard[a] + (own[a] ? ' \u00b7 dazu ' + pedalName(own[a]) : '')) + '</small></span>' +
+    '<button type="button" data-a="' + a + '" class="' + (pedalLearn === a ? 'on' : '') + '" onclick="learnPedal(this.dataset.a)">' + (pedalLearn === a ? 'Warte \u2026' : 'Anlernen') + '</button></div>').join('') + '</div>' +
+    '<p class="pedal-note">Bluetooth-Pedale zum Umbl\u00e4ttern in den Bluetooth-Einstellungen des Ger\u00e4ts koppeln, Tastatur-Modus w\u00e4hlen, fertig.</p>' +
+    (navigator.requestMIDIAccess ? '<button type="button" class="btn quiet pedal-wide" onclick="connectPedalMidi()">MIDI-Gerät verbinden</button><p class="pedal-note">' + esc(pedalMidiState || 'F\u00fcr Looper, Pedale und Keyboards mit MIDI. Danach oben anlernen, zum Beispiel die tiefste Taste. Pedalschalter am besten auf \u201emomentary\u201c stellen.') + '</p>'
+      : '<p class="pedal-note">Looper und Keyboards mit MIDI gehen in diesem Browser nicht. Auf iPhone und iPad braucht es ein Pedal mit Tastatur-Modus.</p>') +
+    (Object.values(own).some(Boolean) ? '<button type="button" class="btn quiet pedal-wide" onclick="resetPedal()">Angelerntes zur\u00fccksetzen</button>' : '');
+  if (pedalFocus) { byId('pedalBody').querySelector('[data-a="' + pedalFocus + '"]')?.focus({ preventScroll: true }); pedalFocus = null; }
+}
 
 // --- Vollbild (Buehnenmodus) ---
 function openTeleprompter() {
