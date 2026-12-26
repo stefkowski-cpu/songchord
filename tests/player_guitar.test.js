@@ -28,7 +28,9 @@ assert.match(ctx.playerGuitar('C/E'),/Kein passender Gitarrengriff/);
 for(const i of ['piano','epiano','pianoWarm','pianoBright','synth','xylophone']){instrument=i;assert.equal(vm.runInContext('playerDiagramType()',ctx),'piano');}
 ctx.playerDiagramKind='guitar';assert.equal(vm.runInContext('playerDiagramType()',ctx),'guitar');assert.match(ctx.playerGuitar('Em7'),/<svg class="pl-guitar"/,'guitar shape with piano sound');
 ctx.playerDiagram=false;assert.equal(vm.runInContext('playerDiagramType()',ctx),'off');
-assert.match(html,/function setInstrument\(v\)[^\n]+relayoutPlayer\(\)/);
+assert.match(html,/function setInstrument\(v\)[^]{0,900}relayoutPlayer\(\)/);
+// Wechsel zwischen Gitarre und Tasten stellt ein fest gewaehltes Griffbild zurueck auf Automatisch
+assert.match(html,/studioIsGuitar\(v\) !== studioIsGuitar\(selectedStudioInstrument\(\)\)[^\n]+playerDiagramKind = 'auto'/);
 assert.match(html,/function playCpAt\(i\)[\s\S]*?renderPlayer\(\)/);
 assert.match(html,/container.innerHTML = data \? guitarDiagramMarkup\(data,chordName\)/);
 console.log('Player guitar shapes: Dmaj7, Bm7, Em7, A7, barre, capo, missing/custom piano shape, instrument and diagram kind.');

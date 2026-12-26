@@ -260,3 +260,7 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 ### v71 – Vorschau mit Text und Akkorden
 
 - Die Vorschau neben der Übersicht zeigt Text und Akkorde zum Scrollen statt des großen Covers. Leere Songs bieten dort „Text eingeben“ an.
+
+### v72 – Griffbild passt zum Instrument
+
+- „Griffbild-Art“ startet auf jedem Gerät wieder mit „Automatisch“; ein alter Wert aus dem früheren Teleprompter wird nicht mehr übernommen. Beim Wechsel zwischen Gitarre und Tasteninstrument wechselt das Griffbild immer mit.

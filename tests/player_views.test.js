@@ -14,9 +14,9 @@ assert.equal(prefs({}),'chords,sheet,true,auto,true');
 assert.equal(prefs({},true),'chords,sheet,true,auto,true','works without storage');
 assert.equal(prefs({songchord_player_sound:'0',songchord_player_view:'track',songchord_player_diagram:'0',chordsheet_cp_auto:'0'}),'teleprompter,track,false,auto,false');
 assert.equal(prefs({songchord_player_view:'quatsch',songchord_player_sound:'x'}),'chords,sheet,true,auto,true');
-assert.equal(prefs({songchord_tp_grip_mode:'piano'}),'chords,sheet,true,piano,true');
+assert.equal(prefs({songchord_tp_grip_mode:'piano'}),'chords,sheet,true,auto,true');
 assert.equal(prefs({songchord_tp_grip_mode:'off'}),'chords,sheet,true,auto,true');
-assert.equal(prefs({songchord_tp_grip_mode:'piano',songchord_player_diagram_kind:'guitar'}),'chords,sheet,true,guitar,true');
+assert.equal(prefs({songchord_player_diagram_kind:'piano',songchord_player_diagram_kind_v72:'guitar'}),'chords,sheet,true,guitar,true');
 
 // Position, Pfeile und Wechsel zwischen Ton und Text
 const log=[],store={};

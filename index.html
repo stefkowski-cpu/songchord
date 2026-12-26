@@ -1640,7 +1640,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v71 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v72 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2518,7 +2518,10 @@ function syncInstrumentSelects() {
   const v = INSTRUMENTS[localStorage.getItem('chordsheet_instrument')] ? localStorage.getItem('chordsheet_instrument') : 'piano';
   document.querySelectorAll('.instrument-select').forEach(s => { if (!s.options.length) s.innerHTML = instrumentOptions(); s.value = v; });
 }
-function setInstrument(v) { if (!INSTRUMENTS[v]) return; localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); if(document.body.dataset.view==='viewJam')updateJamPiano();else if(document.body.dataset.view==='viewPlay')relayoutPlayer(); }
+function setInstrument(v) { if (!INSTRUMENTS[v]) return;
+  // Wechsel zwischen Gitarre und Tasten: das Griffbild geht mit
+  if (studioIsGuitar(v) !== studioIsGuitar(selectedStudioInstrument()) && playerDiagramKind !== 'auto') { playerDiagramKind = 'auto'; savePlayerPref(DIAGRAM_KIND_KEY, 'auto'); }
+  localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); if(document.body.dataset.view==='viewJam')updateJamPiano();else if(document.body.dataset.view==='viewPlay')relayoutPlayer(); }
 
 // ===== Dark Mode =====
 function setTheme(mode) {
@@ -7348,8 +7351,9 @@ function savePlayerPref(key, value) { try { localStorage.setItem(key, value); } 
 let playScreenMode = playerPref('songchord_player_sound', ['1', '0'], '1') === '1' ? 'chords' : 'teleprompter';
 let playerView = playerPref('songchord_player_view', ['sheet', 'stage', 'track'], 'sheet');
 let playerDiagram = playerPref('songchord_player_diagram', ['1', '0'], '1') === '1';
-// Bis v62 hiess die Einstellung songchord_tp_grip_mode; 'off' wird zu Automatisch
-let playerDiagramKind = playerPref('songchord_player_diagram_kind', ['auto', 'guitar', 'piano'], playerPref('songchord_tp_grip_mode', ['guitar', 'piano'], 'auto'));
+// Neuer Schluessel seit v72: Der alte Wert konnte aus dem frueheren Teleprompter stammen und zeigte dann Klavier zur Gitarre
+const DIAGRAM_KIND_KEY = 'songchord_player_diagram_kind_v72';
+let playerDiagramKind = playerPref(DIAGRAM_KIND_KEY, ['auto', 'guitar', 'piano'], 'auto');
 let playReturnToList = false;
 let cpChords = [];
 let cpIndex = 0;
@@ -7766,7 +7770,7 @@ function playerSet(action) {
     else if (what === 'sound') { playScreenMode = value === '1' ? 'chords' : 'teleprompter'; savePlayerPref('songchord_player_sound', value); }
     else if (what === 'auto') { cpAuto = !cpAuto; savePlayerPref(CP_AUTO_KEY, flip(cpAuto)); }
     else if (what === 'diagram') { playerDiagram = !playerDiagram; savePlayerPref('songchord_player_diagram', flip(playerDiagram)); }
-    else if (what === 'kind') { playerDiagramKind = nextOf(DIAGRAM_KINDS.map(([k]) => k), playerDiagramKind); savePlayerPref('songchord_player_diagram_kind', playerDiagramKind); }
+    else if (what === 'kind') { playerDiagramKind = nextOf(DIAGRAM_KINDS.map(([k]) => k), playerDiagramKind); savePlayerPref(DIAGRAM_KIND_KEY, playerDiagramKind); }
     else if (what === 'size') { tpFontSizeVal = clamp(tpFontSizeVal + +value, 14, 34); savePlayerPref(FONT_KEY, tpFontSizeVal); }
     else songPlaybackSet(what, value);
     renderSongLine(); renderSongDock();
@@ -7777,7 +7781,7 @@ function playerSet(action) {
   else if (what === 'size') tpChangeFontSize(+value);
   else if (what === 'auto') setCpAuto(!cpAuto);
   else if (what === 'diagram') { playerDiagram = !playerDiagram; savePlayerPref('songchord_player_diagram', playerDiagram ? '1' : '0'); relayoutPlayer(); }
-  else if (what === 'kind') { playerDiagramKind = nextOf(DIAGRAM_KINDS.map(([k]) => k), playerDiagramKind); savePlayerPref('songchord_player_diagram_kind', playerDiagramKind); relayoutPlayer(); }
+  else if (what === 'kind') { playerDiagramKind = nextOf(DIAGRAM_KINDS.map(([k]) => k), playerDiagramKind); savePlayerPref(DIAGRAM_KIND_KEY, playerDiagramKind); relayoutPlayer(); }
   else if (what === 'full') { if (document.body.classList.contains('stage-focus')) closeTeleprompter(); else openTeleprompter(); }
   else if (what === 'top') { playerToStart(); closePlayerSheet(); return; }
   else songPlaybackSet(what, value);
