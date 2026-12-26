@@ -224,3 +224,9 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - **Tempo:** überall BPM und Takte pro Minute. „Nur Text“ nutzt dasselbe Tempo; eine Zeile dauert so viele Takte, wie ihre Akkorde brauchen, oder fest 1/2/4/8 (`lineBars`). Ein älteres `scrollSpeed` behält sein Lauftempo und wird bei der nächsten Tempoänderung umgerechnet.
 - **Griffe:** F, Fm, F7, Fm7 und C7 korrigiert. Bei Vierklängen darf die Quinte im Gitarrengriff fehlen, damit der gezeigte Griff auch klingt.
 - **Akkordspur im großen Querformat:** Die Blöcke sind nummeriert und mit Pfeilen verbunden. Der laufende Block ist hervorgehoben („Jetzt“), der folgende markiert („Danach“), gespielte treten zurück.
+
+### v66 – Passende nächste Akkorde
+
+- Der Editor hat den Umschalter **Passend / Im Song / Alle** (`songchord_edit_palette`). „Passend“ schlägt zum vorherigen Akkord übliche Folgeakkorde der Tonart vor, dazu Farbakkorde. Passt die eingetragene Tonart überwiegend nicht zu den Akkorden, wird eine passendere angenommen und angezeigt; gespeichert wird sie nicht.
+- Auf einem freien Wort setzt der Vorschlag sofort. Steht dort schon ein Akkord, wird er mit dem nächsten Tipp in den Text gesetzt.
+- „Griff bearbeiten“ ist jetzt ein Stift-Symbol am Griffbild.

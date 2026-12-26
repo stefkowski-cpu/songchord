@@ -864,13 +864,18 @@ body.song-editing #headerActions .grow { flex: 1; }
 .ed-btn:disabled { opacity: .35; }
 .ed-target { display: flex; align-items: center; gap: 7px; min-height: 48px; }
 .ed-what { flex: 1; padding-left: 3px; min-width: 0; font-size: 15px; line-height: 1.3; }
-.ed-what b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-what .ed-link { display: block; text-align: left; white-space: nowrap; min-height: 26px; margin: 0; padding: 0; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; position: relative; }
-.ed-what .ed-link::after { content: ''; position: absolute; inset: -7px -10px; }
-.ed-grip { --grip: 76px; flex: none; min-width: 84px; max-width: 128px; padding: 5px 8px; border-radius: 13px; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 88px; }
+.ed-what :is(span, b) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-what b { font-size: 17px; }
+.ed-grip { --grip: 76px; flex: none; min-width: 84px; max-width: 106px; padding: 5px 7px; border-radius: 13px; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 88px; }
 .ed-grip .pl-nogrip { width: 82px; font-size: 11px; }
+button.ed-grip { position: relative; }
+.ed-grip .ed-pen { position: absolute; right: -5px; bottom: -5px; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); box-shadow: 0 0 0 3px var(--surface); display: flex; align-items: center; justify-content: center; }
+.ed-pen .i { width: 15px; height: 15px; }
+#songDock .seg { margin-top: 10px; }
+.ed-hold { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 14px; font-weight: 600; line-height: 1.35; }
 .ed-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -14px !important; padding: 3px 14px; overscroll-behavior-x: contain; }
 .ed-strip::-webkit-scrollbar { display: none; }
+.ed-strip.wrap { flex-wrap: wrap; max-height: 156px; overflow-y: auto; }
 .ed-key { flex: none; min-width: 48px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 16px; font-weight: 700; white-space: nowrap; }
 .ed-key.plain { background: var(--surface-2); }
 .ed-key[aria-pressed=true] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
@@ -892,7 +897,10 @@ body.song-editing #headerActions .grow { flex: 1; }
 @media (min-width: 640px) and (max-width: 939px) and (max-height: 500px) {
   #songView { padding-right: calc(344px + var(--sar)); padding-left: max(16px, var(--sal)); margin: 0; max-width: none; }
   #songDock { right: max(10px, var(--sar)); top: calc(var(--head-h) + 6px); width: 320px; max-height: calc(100dvh - var(--head-h) - 12px); padding: 12px; }
-  .ed-grip { min-height: 0; --grip: 58px; }
+  .ed-grip { min-height: 0; max-width: 84px; --grip: 56px; }
+  .ed-target .ed-btn.icon { min-width: 38px; }
+  .ed-row .ed-btn { padding: 0 9px; min-width: 40px; }
+  .ed-row .ed-btn.icon { padding: 0; }
 }
 
 /* ===== DRUCK ===== */
@@ -1541,7 +1549,7 @@ body.song-editing #headerActions .grow { flex: 1; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v65 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v66 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -3092,12 +3100,47 @@ function spliceDoc(doc, p, text, shiftHere) {
 function copyDoc(doc, a, b) {
   return { t: doc.t.slice(a, b), m: doc.m.filter(m => m.k !== 'l' && m.p >= a && (m.p < b || (m.k === 'c' && m.p === b))).map(m => ({ ...m, p: m.p - a })) };
 }
+// ===== Passende naechste Akkorde =====
+// Uebliche Folgen je Stufe (Abstand in Halbtoenen zum Grundton der Tonart), das Gaengigste zuerst
+const NEXT_MAJOR = { 0: [7, 5, 9, 2, 4], 2: [7, 5, 9, 0, 4], 4: [9, 5, 2, 0, 7], 5: [7, 0, 2, 9, 4], 7: [0, 9, 5, 2, 4], 9: [5, 7, 2, 0, 4], 11: [0, 9, 4, 5, 7] };
+const NEXT_MINOR = { 0: [8, 10, 5, 3, 7], 2: [7, 0, 5, 10, 8], 3: [10, 8, 5, 0, 7], 5: [0, 10, 7, 8, 3], 7: [0, 8, 5, 10, 3], 8: [10, 3, 0, 5, 7], 10: [0, 3, 8, 5, 7] };
+const SCALE_MAJOR = { 0: '', 2: 'm', 4: 'm', 5: '', 7: '', 9: 'm', 11: 'dim' }, SCALE_MINOR = { 0: 'm', 2: 'dim', 3: '', 5: 'm', 7: 'm', 8: '', 10: '' };
+const keyParts = key => { const minor = key.length > 1 && key.endsWith('m'); return { minor, root: noteToSemitone(minor ? key.slice(0, -1) : key) }; };
+const triadOf = chord => { const p = parseChordRoot(chord), q = p?.modifier || ''; return { root: p ? noteToSemitone(p.root) : undefined, q: /^(dim|m7b5)/.test(q) ? 'dim' : /^m(?!aj)/.test(q) ? 'm' : '' }; };
+function chordFitsKey(chord, key) {
+  const { minor, root } = keyParts(key), t = triadOf(chord);
+  if (root === undefined || t.root === undefined) return false;
+  const d = (t.root - root + 12) % 12;
+  return (minor ? SCALE_MINOR : SCALE_MAJOR)[d] === t.q || (minor && d === 7 && t.q === ''); // Dur-Dominante in Moll
+}
+// Eingetragene Tonart, ausser die Akkorde passen ueberwiegend nicht dazu
+function suggestKey(key, chords) {
+  const list = [...new Set(chords)].filter(c => triadOf(c).root !== undefined), fit = k => list.filter(c => chordFitsKey(c, k)).length;
+  if (!list.length || (ALL_KEYS.includes(key) && fit(key) * 2 >= list.length)) return ALL_KEYS.includes(key) ? key : 'C';
+  const first = triadOf(chords[0]), home = k => { const p = keyParts(k); return p.root === first.root && p.minor === (first.q === 'm') ? .5 : 0; };
+  return ALL_KEYS.reduce((a, b) => fit(b) + home(b) > fit(a) + home(a) ? b : a);
+}
+function suggestChords(prev, key) {
+  const { minor, root } = keyParts(key), scale = minor ? SCALE_MINOR : SCALE_MAJOR, table = minor ? NEXT_MINOR : NEXT_MAJOR, own = getAccidentalPreference(key), pref = own === 'neutral' ? 'flat' : own;
+  const name = (d, q) => preferredRoot(((root + d) % 12 + 12) % 12, pref) + (q ?? scale[(d + 12) % 12]);
+  const from = prev ? triadOf(prev) : null, d = from && from.root !== undefined ? (from.root - root + 12) % 12 : null;
+  let steps = d === null ? (minor ? [0, 8, 5, 10, 3] : [0, 9, 5, 7, 2]) : table[d] || table[0];
+  const best = steps.map(x => name(x));
+  // Leiterfremder Dur- oder Septakkord zieht eine Quarte nach oben, z. B. D7 nach G
+  if (d !== null && scale[d] !== from.q && from.q === '') { const t = (d + 5) % 12; best.unshift(name(t, scale[t] ?? '')); }
+  const color = minor ? [name(7, '7'), name(8, 'maj7'), name(5, 'm7'), name(3, 'maj7'), name(5, ''), name(0, 'm7'), name(10, '7')]
+    : [name(7, '7'), name(5, 'maj7'), name(9, 'm7'), name(2, 'm7'), name(4, '7'), name(5, 'm'), name(10, ''), name(2, '7'), name(0, 'maj7')];
+  const uniq = [...new Set(best)].filter(c => c !== prev).slice(0, 6);
+  return { best: uniq, more: [...new Set(color)].filter(c => c !== prev && !uniq.includes(c)).slice(0, 8) };
+}
+// ===== Ende passende naechste Akkorde =====
 // ===== Ende Editor-Dokument =====
 
 const DOCK_SIDE = '(min-width: 940px), (min-width: 640px) and (max-height: 500px)'; // Leiste rechts statt unten
 const isWordChar = c => !!c && /[\p{L}\p{N}'\u2019]/u.test(c);
 let ed = null, dockOpen = false, edClip = null, gripReturn = null;
 let edGripOn = playerPrefEarly('songchord_edit_grip') !== '0';
+let edPalette = ['song', 'all'].find(v => v === playerPrefEarly('songchord_edit_palette')) || 'fit';
 function playerPrefEarly(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
 
 function setSongHeader() {
@@ -3175,6 +3218,7 @@ function startSongEditing(typing) {
   byId('edText').inputMode = ed.kbd ? 'text' : 'none';
   renderSongPage();
   pageScrollTo(0, 0);
+  if (ed.doc.t.trim()) requestAnimationFrame(() => { if (ed && !gripReturn) revealEditor(ed.cur); }); // Text nicht hinter der Leiste verstecken
 }
 function loadEditor() {
   clearTimeout(ed.timer);
@@ -3344,7 +3388,7 @@ function hearChord(name) { playStudioChord(name, selectedStudioInstrument(), 2, 
 function refreshEditor() { drawEditor(); renderEditorDock(); updateSongEditControls(); }
 function selectEditorChord(x) {
   stopPlayback();
-  ed.sel = x; ed.cur = x.p; ed.panel = ''; ed.root = null;
+  ed.sel = x; ed.cur = x.p; ed.panel = ''; ed.root = null; ed.arm = null;
   if (ed.kbd) setEditorTyping(false);
   hearChord(x.ref.chord);
   drawChords(); renderEditorDock();
@@ -3354,6 +3398,7 @@ function setEditorChord(name) {
   if (!flushEditorForChord()) return false;
   const { t, m } = ed.doc;
   if (!ed.sel && edHeadAt(ed.cur)) { toast('Akkorde geh\u00f6ren in eine Zeile, nicht in die \u00dcberschrift.'); return false; }
+  ed.arm = null;
   let x = edChord(), changed = !!x;
   if (x) x.ref = { ...x.ref, chord: name };
   else {
@@ -3383,7 +3428,7 @@ function deleteEditorChord() {
   if (!x || flushText() === false) return;
   const id = x.ref.id;
   ed.doc.m = ed.doc.m.filter(c => c.k !== 'c' || c.ref.id !== id);
-  ed.sel = null; ed.last = null;
+  ed.sel = null; ed.last = null; ed.arm = null;
   if (commitEditor(x.ref.chord + ' gel\u00f6scht', 'Akkord', 'Entfernt')) refreshEditor();
 }
 // In einer Akkordzeile bezieht sich die Auswahl auf den zuletzt gesetzten Akkord
@@ -3420,7 +3465,7 @@ function stepEditor(d) {
   const here = edRowBlank(ed.cur) ? rowStart(t, ed.cur) : edWord(ed.cur)[0];
   const next = d > 0 ? stops.find(p => p > here) : stops.filter(p => p < here).pop();
   if (next === undefined) return;
-  ed.cur = next; ed.last = null; ed.root = null;
+  ed.cur = next; ed.last = null; ed.root = null; ed.arm = null;
   placeCaret(); drawChords(); renderEditorDock(); revealEditor(next);
 }
 function placeCaret() { const el = byId('edText'); if (document.activeElement === el) el.setSelectionRange(ed.cur, ed.cur); }
@@ -3527,6 +3572,28 @@ function edVariants(root) {
   const own = gripCatalogueCustoms().map(g => g.name).filter(n => parseChordRoot(n)?.root === root);
   return [...chordMods.map(m => root + m), ...own];
 }
+function edPrevChord() { // der Akkord an dieser Stelle, sonst der letzte davor
+  const here = edChord() || lastLaneChord();
+  if (here) return here.ref.chord;
+  const at = m => m.p + m.o / 100;
+  return ed.doc.m.filter(m => m.k === 'c' && m.p < ed.cur).sort((a, b) => at(a) - at(b)).pop()?.ref.chord || '';
+}
+function edFitHtml(song, strip) {
+  const prev = edPrevChord(), all = ed.doc.m.filter(m => m.k === 'c').sort((a, b) => a.p - b.p || a.o - b.o).map(m => m.ref.chord), key = suggestKey(song.key, all), { best, more } = suggestChords(prev, key);
+  const keyName = key.length > 1 && key.endsWith('m') ? key.slice(0, -1) + '-Moll' : key + '-Dur';
+  const btn = c => '<button type="button" class="ed-key" style="' + chordBg(c) + '" aria-pressed="' + (ed.arm === c) + '" data-chord="' + esc(c) + '" onclick="pickNextChord(this.dataset.chord)">' + esc(c) + '</button>';
+  return '<div class="ed-label">' + (prev ? 'Nach ' + esc(prev) + ' passt gut' : 'Guter Anfang') + ' \u00b7 ' + esc(keyName) + '</div>' + strip('best', best.map(btn).join('')) +
+    '<div class="ed-label">Mit mehr Farbe</div>' + strip('more', more.map(btn).join('')) +
+    (ed.arm ? '<div class="ed-hold" role="status">Tippe jetzt auf das Wort, bei dem ' + esc(ed.arm) + ' kommen soll.</div>' : '');
+}
+// Vorschlag: auf einem freien Wort sofort setzen, sonst merken und mit dem naechsten Tipp in den Text setzen
+function pickNextChord(name) {
+  if (ed.arm === name) { ed.arm = null; renderEditorDock(); return; }
+  const lane = !ed.sel && edRowBlank(ed.cur);
+  if (!lane && (edChord() || edHeadAt(ed.cur))) { stopPlayback(); ed.arm = name; hearChord(name); renderEditorDock(); return; }
+  setEditorChord(name);
+}
+function setEditorPalette(v) { edPalette = v; ed.arm = null; savePlayerPref('songchord_edit_palette', v); renderEditorDock(); }
 function renderEditorDock() {
   const dock = byId('songDock'), song = getSong(currentSongId), scroll = {};
   dock.querySelectorAll('[data-keep]').forEach(el => { scroll[el.dataset.keep] = el.scrollLeft; });
@@ -3547,14 +3614,16 @@ function renderEditorDock() {
       '<button type="button" class="ed-btn icon" aria-pressed="' + edGripOn + '" onclick="toggleEditorGrip()" aria-label="Griffbild zeigen">' + ic('grip') + '</button>' +
       '<button type="button" class="ed-btn icon" onclick="playSong()" aria-label="' + (isPlaying ? 'Stopp' : 'Ab hier anh\u00f6ren') + '">' + ic(isPlaying ? 'stop' : 'play') + '</button></div>' +
       (ed.panel === 'section' ? '<div class="ed-label">' + (head ? 'Abschnitt umbenennen' : 'Vor dieser Zeile einf\u00fcgen') + '</div><div class="ed-sections">' + SECTION_TYPES.map(s => '<button type="button" class="ed-key plain" onclick="insertEditorSection(\'' + s + '\')">' + s + '</button>').join('') + '</div>'
-        : '<div class="ed-target">' + (edGripOn && chord ? '<div class="ed-grip">' + playerGrip(chord.ref.chord, edGripType(), song.key) + '</div>' : '') +
-          '<div class="ed-what">' + place + '<b>' + esc(what) + '</b>' + (chord ? '<button type="button" class="ed-link" onclick="editChordGrip()">Griff bearbeiten</button>' : '') + '</div>' +
+        : '<div class="ed-target">' + (edGripOn && chord ? '<button type="button" class="ed-grip" onclick="editChordGrip()" aria-label="Griff von ' + esc(chord.ref.chord) + ' bearbeiten" title="Griff bearbeiten">' + playerGrip(chord.ref.chord, edGripType(), song.key) + '<span class="ed-pen">' + ic('pencil') + '</span></button>' : '') +
+          '<div class="ed-what"><span>' + place + '</span><b>' + esc(what) + '</b></div>' +
           (chord ? '<button type="button" class="ed-btn icon" onclick="deleteEditorChord()" aria-label="Akkord l\u00f6schen">' + ic('trash') + '</button>' : '') +
           '<button type="button" class="ed-btn icon" onclick="stepEditor(-1)" aria-label="' + (ed.sel ? 'Akkord nach links' : 'Wort zur\u00fcck') + '">' + ic('back') + '</button>' +
           '<button type="button" class="ed-btn icon" onclick="stepEditor(1)" aria-label="' + (ed.sel ? 'Akkord nach rechts' : 'Wort weiter') + '">' + ic('next') + '</button></div>' +
-          (edSongChords().length ? '<div class="ed-label">Im Song</div>' + strip('song', edSongChords().map(c => edKey(c, '', 'setEditorChord')).join('')) : '') +
+          '<div class="seg" role="group" aria-label="Akkordauswahl">' + [['fit', 'Passend'], ['song', 'Im Song'], ['all', 'Alle']].map(([k, l]) => '<button type="button" class="' + (edPalette === k ? 'active' : '') + '" aria-pressed="' + (edPalette === k) + '" onclick="setEditorPalette(\'' + k + '\')">' + l + '</button>').join('') + '</div>' +
+          (edPalette === 'fit' ? edFitHtml(song, strip) : edPalette === 'song' ?
+            edSongChords().length ? '<div class="ed-label">Akkorde dieses Songs</div><div class="ed-strip wrap">' + edSongChords().map(c => edKey(c, '', 'setEditorChord')).join('') + '</div>' : '<div class="ed-hold">Dieser Song hat noch keine Akkorde.</div>' :
           '<div class="ed-label">Grundton</div>' + strip('roots', roots.map(r => edKey(r, '', 'pickEditorRoot')).join('')) +
-          (root ? '<div class="ed-label">Varianten von ' + esc(root) + '</div>' + strip('var-' + root, edVariants(root).map(c => edKey(c, '', 'pickEditorVariant')).join('') + '<button type="button" class="ed-key plain" onclick="openEditorPicker()">Weitere \u2026</button>') : ''));
+          (root ? '<div class="ed-label">Varianten von ' + esc(root) + '</div>' + strip('var-' + root, edVariants(root).map(c => edKey(c, '', 'pickEditorVariant')).join('') + '<button type="button" class="ed-key plain" onclick="openEditorPicker()">Weitere \u2026</button>') : '')));
   }
   dock.querySelectorAll('[data-keep]').forEach(el => {
     el.scrollLeft = scroll[el.dataset.keep] || 0;
@@ -3562,11 +3631,11 @@ function renderEditorDock() {
     if (on && (on.offsetLeft < el.scrollLeft || on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollLeft = on.offsetLeft - 60;
   });
 }
-function toggleEditorPanel() { ed.panel = ed.panel ? '' : 'section'; renderEditorDock(); }
+function toggleEditorPanel() { ed.arm = null; ed.panel = ed.panel ? '' : 'section'; renderEditorDock(); }
 function toggleEditorGrip() { edGripOn = !edGripOn; savePlayerPref('songchord_edit_grip', edGripOn ? '1' : '0'); renderEditorDock(); }
 function setEditorTyping(on) {
   const el = byId('edText');
-  ed.kbd = on; ed.panel = ''; ed.last = null;
+  ed.kbd = on; ed.panel = ''; ed.last = null; ed.arm = null;
   if (on) ed.sel = null;
   stopPlayback();
   el.inputMode = on ? 'text' : 'none';
@@ -3628,7 +3697,13 @@ function installSongEditor() {
     drawChords(); renderEditorDock();
   };
   document.addEventListener('selectionchange', () => caret(false));
-  el.addEventListener('click', () => { stopPlayback(); caret(true); });
+  el.addEventListener('click', () => {
+    stopPlayback(); caret(true);
+    const name = ed?.arm;
+    if (!name || ed.kbd) return;
+    ed.arm = null; ed.sel = null;
+    if (!setEditorChord(name)) { ed.arm = name; renderEditorDock(); }
+  });
   const copy = () => { if (el.selectionEnd > el.selectionStart) edClip = copyDoc(ed.doc, el.selectionStart, el.selectionEnd); };
   el.addEventListener('copy', copy); el.addEventListener('cut', copy);
   el.addEventListener('beforeinput', e => {
