@@ -1,12 +1,19 @@
-const CACHE_NAME = 'songchord-v82-swipe';
-const CACHE_PREFIX = 'songchord-';
-const ASSETS = ['./', './index.html', './songchord-nas.js?v=80', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
+// Der Name enthaelt den Pfad: Zwei Installationen auf demselben Server stoeren sich nicht
+const CACHE_PREFIX = 'songchord:' + self.registration.scope + ':';
+const CACHE_NAME = CACHE_PREFIX + 'v83';
+const INDEX = new URL('./index.html', self.registration.scope).href;
+const ASSETS = ['./', './index.html', './songchord-nas.js?v=83', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.map(async k => {
+    if (k === CACHE_NAME) return;
+    // Bis v82 ohne Pfad im Namen: nur loeschen, wenn der Speicher zu dieser Installation gehoert
+    const old = /^songchord-v\d+/.test(k) && await (await caches.open(k)).match(INDEX);
+    if (old || k.startsWith(CACHE_PREFIX)) await caches.delete(k);
+  }))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   const req = event.request, url = new URL(req.url);

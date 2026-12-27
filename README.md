@@ -303,6 +303,13 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 
 - In „Kann ich“ lassen sich die Griffe vor der Auswahl ansehen: „Griffe zeigen“ macht aus den Akkorden Kacheln mit Griffbild (wird gemerkt), sonst erscheint der Griff beim Darüberfahren mit der Maus oder beim Halten mit dem Finger. Ein Tipp oder Klick wählt weiterhin sofort aus. Gezeigt wird Gitarre oder Klavier wie im Editor, umschaltbar direkt über den Kacheln.
 
+### v83 – Korrekturen aus der Prüfung vom 27.12.2026
+- **Dateien:** Eine Datei mit kaputten Zeilen wird ganz abgelehnt, fehlende oder doppelte Kennungen werden ersetzt. Vergleich berücksichtigt jetzt Taktart, Zwischenzeilen, Credits, Griffe und Bild. „Ersetzen“ ersetzt ganz, „Beide behalten“ verbindet mitgebrachte Setlists mit der neuen Fassung.
+- **Bestand:** Beschädigte Songs werden beim Start repariert, das Original liegt unter `songchord_original_songs`. Zwei offene Fenster überschreiben sich nicht mehr: Änderungen werden pro Song, Ordner und Setlist abgeglichen, bei gleichzeitiger Änderung bleiben beide Fassungen. Voller Speicher führt zum letzten gesicherten Stand zurück.
+- **NAS-Abgleich (nur App, Server unverändert):** Geändert schlägt gelöscht, Kennung und Setlist-Verweise bleiben. Konfliktkopien zeigen auf die eigene Fassung. Änderungen während eines Abgleichs werden direkt danach nachgeholt. Der Offline-Speicher ist an den Installationspfad gebunden.
+- **Recorder:** Verlassen oder zweiter Tipp während der Mikrofon-Freigabe bricht sauber ab.
+- **Bedienung:** Leere Entwürfe verschwinden beim Abbrechen, mehrere Löschungen lassen sich gemeinsam zurücknehmen, Tempo überall 20–300 BPM, Taktart 2/4, Ordner per Tastatur, Fokus in allen Dialogen, Player-Knöpfe ab 320 px ohne Überlappung, fehlende Songs in Setlists sichtbar, Credits auf dem Ausdruck, Hinweis zur KI-Ausweichsuche.
+
 ### v82 – Wischen für Setlists und am Computer, Kapodaster im Editor
 - **Kapodaster im Editor:** eigene Kachel neben der Tonart, solange Gitarrengriffe gezeigt werden. Die Tonart ist auch hier die klingende.
 - **Wischen überall:** auch bei den Setlists (Löschen mit Rückgängig, Bearbeiten, Kopieren) und den Einträgen einer Setlist (Entfernen mit Rückgängig, Song bearbeiten; Zurück führt wieder in die Setlist). Am Computer mit gedrückter Maustaste ziehen oder mit zwei Fingern auf dem Trackpad.

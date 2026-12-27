@@ -26,6 +26,7 @@
       if (left === right) { if (l) result.push(l); }
       else if (left === old) { if (r) result.push(r); }
       else if (right === old) { if (l) result.push(l); }
+      else if (!r || !l) { conflicts++; result.push(l || r); } // geaendert schlaegt geloescht, Kennung und Verweise bleiben
       else {
         conflicts++;
         if (r) result.push(r);
@@ -52,8 +53,17 @@
       if (s.folderId && !valid.has(s.folderId)) return Object.assign({}, s, {folderId: null});
       return s;
     });
+    // Konfliktkopien stammen von diesem Geraet: Sie zeigen aufeinander statt auf die Fassung der Gegenseite
+    const songCopies = new Set(songResult.copies.values()), folderCopies = new Set(folders.copies.values());
+    merged.forEach((s, i) => {
+      if (!songCopies.has(s.id)) return;
+      const ids = [...new Set((Array.isArray(s.folderIds) ? s.folderIds : s.folderId ? [s.folderId] : []).map(id => folders.copies.get(id) || id))];
+      if (ids.length) merged[i] = Object.assign({}, s, {folderId: ids[0]}, Array.isArray(s.folderIds) ? {folderIds: ids} : {});
+    });
+    const folderList = folders.result.map(f => folderCopies.has(f.id) && Array.isArray(f.items) ?
+      Object.assign({}, f, {items: f.items.map(x => songResult.copies.has(x.songId) ? Object.assign({}, x, {songId: songResult.copies.get(x.songId)}) : x)}) : f);
     merged.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || a.id.localeCompare(b.id));
-    return {book: {songs: merged, folders: folders.result}, remoteHashes: rh, conflicts: folders.conflicts + songResult.conflicts};
+    return {book: {songs: merged, folders: folderList}, remoteHashes: rh, conflicts: folders.conflicts + songResult.conflicts};
   }
   function countPending(current, base) {
     return ['songs', 'folders'].reduce((n, k) => n + [...new Set([...Object.keys(current[k]), ...Object.keys(base[k] || {})])]
@@ -63,7 +73,7 @@
   if (typeof module !== 'undefined') { module.exports = core; return; }
   // Default for the H15 household; other NAS endpoints remain configurable.
   const DEFAULT_NAS_URL = 'https://songchord-heim.synology.me:8794/songchord/';
-  let cfg = {}, baseline = {}, busy = false, importBusy = false, pairBusy = false, timer, statusTimer, initialized = false;
+  let cfg = {}, baseline = {}, busy = false, importBusy = false, pairBusy = false, again = false, timer, statusTimer, initialized = false;
   let state = 'not-configured', detail = '', statusSeq = 0;
   let searchEpoch = 0, searchResults = [], searchContext = {};
   const el = id => document.getElementById(id);
@@ -179,6 +189,7 @@
     const changed = canonical({songs, folders, setlists}) !== canonical({songs:book.songs, folders:plain, setlists:sets});
     songs = book.songs; folders = plain; setlists = sets;
     if (currentSongId && !getSong(currentSongId)) currentSongId = null;
+    if (root.noteStored) root.noteStored();
     if (changed) renderSongList();
   }
   async function synchronize(manual) {
@@ -213,12 +224,13 @@
     } catch (e) {
       setStatus(e.offline ? 'offline' : 'error', e.message);
       if (manual) toast(e.message);
-    } finally { busy = false; if (state === 'syncing') state = 'offline'; refreshStatus(); }
+    } finally { busy = false; if (state === 'syncing') state = 'offline'; refreshStatus(); if (again) { again = false; schedule(300); } }
   }
   function schedule(delay) {
     clearTimeout(timer);
     if (!ready()) return;
-    timer = setTimeout(() => synchronize(false), delay === undefined ? 1000 : delay);
+    // Waehrend eines laufenden Abgleichs nur vormerken, danach genau einmal nachholen
+    timer = setTimeout(() => { if (busy) again = true; else synchronize(false); }, delay === undefined ? 1000 : delay);
   }
   function changed() {
     if (!initialized) return;
@@ -597,7 +609,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(100); });
     window.addEventListener('storage', e => {
       if ([CONFIG,BASE,'chordsheet_songs','chordsheet_folders',SETS].includes(e.key) && safeView() && !busy) {
-        cfg = read(CONFIG); baseline = read(BASE); const book = localBook(); songs = book.songs; folders = book.folders.filter(f => !isSet(f)); setlists = book.folders.filter(isSet); renderSongList(); refreshStatus();
+        cfg = read(CONFIG); baseline = read(BASE); const book = localBook(); songs = book.songs; folders = book.folders.filter(f => !isSet(f)); setlists = book.folders.filter(isSet); if (root.noteStored) root.noteStored(); renderSongList(); refreshStatus();
       }
     });
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);
