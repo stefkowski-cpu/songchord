@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const code=html.slice(html.indexOf('const CREDIT_FIELDS='),html.indexOf('function loadFolders()'));
+const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v))};
+const c={localStorage:storage,rcStore:storage,rcFallback:false,confirm:()=>true,renderSongList(){},toast(){},uid:()=>String(Math.random()),FOLDER_DEFAULT_COLOR:'#000000'};
+vm.createContext(c);vm.runInContext('let songs=[],folders=[];const STORAGE_KEY="songs",FOLDERS_KEY="folders";function saveSongs(){'+(html.includes("const STARTER_KEY = 'rubichord")?'rcStore':'localStorage')+'.setItem(STORAGE_KEY,JSON.stringify(songs))}function saveFolders(){localStorage.setItem(FOLDERS_KEY,JSON.stringify(folders))}\n'+code,c);
+const run=s=>vm.runInContext(s,c),get=s=>JSON.parse(JSON.stringify(run(s)));
+run('initStarterLibrary()');assert.equal(run('songs.length'),0);assert.equal(run('folders.length'),1);
+run('let example={};assignOwnFolder(example)');assert.deepEqual(get('songFolderIds(example)'),['starter-own']);
+run('setSongFolders(example,["starter-own","other","starter-own"])');assert.deepEqual(get('songFolderIds(example)'),['starter-own','other']);
+run('setSongFolders(example,[])');assert.deepEqual(get('songFolderIds(example)'),[]);
+assert.deepEqual(get('songFolderIds({folderId:"old"})'),['old']);
+assert.deepEqual(get('songFolderIds({folderId:"old",folderIds:[]})'),[]);
+run('folders=[];initStarterLibrary()');assert.equal(run('folders.length'),0);
+assert.deepEqual(get('normalizeCredits({music:"  Author ",rights:"own",copyright:"note",bogus:true})'),{music:"Author",copyright:"note",rights:"own"});
+console.log('Folder defaults, multiple memberships, no automatic examples in private edition, credits.');

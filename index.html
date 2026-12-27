@@ -1264,6 +1264,8 @@ button.ed-grip { position: relative; }
 #gripGuitarControls[hidden],#gripPianoControls[hidden],#gripCapoLabel[hidden],.piano-preview[hidden]{display:none!important}
 #chordDiagram:has(.piano-keyboard){width:100%;display:block}
 .piano-preview{margin:8px 0}.piano-preview.compact .piano-keyboard{height:64px}
+
+.credits-fields{display:grid;gap:8px;max-height:56vh;overflow:auto}.credits-editor{margin:8px 0}.credits-line{font-size:.77rem;opacity:.76;margin:14px 0}.credits-line[hidden]{display:none!important}.folder-choice{cursor:pointer;display:flex;align-items:center;gap:12px}.folder-choice input{width:22px;height:22px;accent-color:var(--accent);flex:none}.move-folder-list{max-height:46vh;overflow:auto}#moveFolderCount{font-size:.9rem;color:var(--ink-2)}
 </style>
 </head>
 <body data-view="listView">
@@ -1432,10 +1434,12 @@ button.ed-grip { position: relative; }
       <div class="field"><label for="songMeterSelect">Taktart</label><select id="songMeterSelect" onchange="setTempo({ meter: this.value }, true)"><option>4/4</option><option>3/4</option><option>6/8</option></select></div>
     </div>
     <textarea id="songNotesField" class="song-notes-field" rows="1" placeholder="Notizen, Kapo &hellip;" aria-label="Notizen" oninput="autoGrowTextarea(this)" onblur="onNotesBlur(this.value)"></textarea>
+    <details class="credits-editor"><summary>Credits</summary><button type="button" class="btn quiet" onclick="openCredits(currentSongId)">Credits bearbeiten</button></details>
     <p id="songHint"></p>
     <div id="songDoc"><div id="edMirror" aria-hidden="true"></div><textarea id="edText" aria-label="Liedtext mit Akkorden" placeholder="Liedtext eingeben oder einf&uuml;gen &hellip;" autocapitalize="sentences" autocomplete="off" spellcheck="false"></textarea><div id="edLayer"></div></div>
   </div>
   <div id="songSheet" class="song-show"></div>
+  <p id="songCreditsLine" class="song-show credits-line" hidden></p>
   <div id="songDock"></div>
 </main>
 
@@ -1690,6 +1694,7 @@ button.ed-grip { position: relative; }
     </div>
     <small>NAS-Abruf und -Speicherung nur im H15-WLAN. Songs bleiben lokal verfügbar.</small>
   </div>
+  <h2 class="prefs-section-title">Beispielsongs</h2>
   <h2 class="prefs-section-title">Akkord-Farben</h2>
   <div class="prefs-card">
     <div class="chord-mono-settings"><label class="switch"><input type="checkbox" role="switch" id="chordGrayscaleToggle" onchange="setChordGrayscale(this.checked)">Akkorde in Grautönen</label><small>Die eingestellten Farben bleiben erhalten.</small></div>
@@ -1698,7 +1703,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v75 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v76 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1906,11 +1911,13 @@ button.ed-grip { position: relative; }
   </div>
 </div>
 
+<div class="modal-overlay" id="creditsModal"><div class="modal"><h3 id="creditsTitle">Credits</h3><div class="credits-fields"><label class="field"><span>Musik</span><input id="credit-music" maxlength="2000"></label><label class="field"><span>Text</span><input id="credit-lyrics" maxlength="2000"></label><label class="field"><span>Bearbeitung / Übersetzung</span><input id="credit-arrangement" maxlength="2000"></label><label class="field"><span>Quelle</span><input id="credit-source" maxlength="2000"></label><label class="field"><span>Copyright-Hinweis</span><input id="credit-copyright" maxlength="2000"></label><label class="field"><span>Rechte</span><select id="credit-rights"><option value="unknown">Unbekannt</option><option value="public-domain">Gemeinfrei</option><option value="own">Eigenes Werk</option><option value="permission">Mit Erlaubnis</option></select></label></div><button class="btn" id="creditsSave" onclick="saveCredits()">Speichern</button><button class="btn quiet btn-cancel" onclick="closeCredits()">Schließen</button></div></div>
 <div class="modal-overlay" id="moveFolderModal">
   <div class="modal-box">
-    <h3>In Ordner verschieben</h3>
+    <h3>Ordner zuordnen</h3>
     <div class="move-folder-list" id="moveFolderList"></div>
-    <div class="modal-actions"><button class="btn-cancel" onclick="closeMoveFolderModal()">Abbrechen</button></div>
+    <p id="moveFolderCount" role="status"></p><button class="btn quiet" onclick="clearFolderSelection()">Alle Zuordnungen entfernen</button>
+    <div class="modal-actions"><button class="btn-cancel" onclick="closeMoveFolderModal()">Abbrechen</button><button class="btn-primary" onclick="applyFolderSelection()">Speichern</button></div>
   </div>
 </div>
 
@@ -1943,7 +1950,7 @@ button.ed-grip { position: relative; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=45"></script>
+<script src="songchord-nas.js?v=76"></script>
 <script>
 // ===============================================
 // DATA
@@ -1963,7 +1970,81 @@ const FOLDER_DEFAULT_COLOR = '#0f3460';
 let folders = [];
 let editingFolderId = null;
 let movingSongId = null;
+let pendingFolderIds = new Set();
+// folderIds is authoritative when present; folderId remains a legacy primary pointer.
+// Optional structured credits, independent of the edition.
+const CREDIT_FIELDS=[['music','Musik'],['lyrics','Text'],['arrangement','Bearbeitung / Übersetzung'],['source','Quelle'],['copyright','Copyright-Hinweis']];
+const CREDIT_RIGHTS={'public-domain':'Gemeinfrei',own:'Eigenes Werk',permission:'Mit Erlaubnis',unknown:'Unbekannt'};
+function normalizeCredits(value){
+ if(!value||typeof value!=='object'||Array.isArray(value))return undefined;
+ const out={};for(const k of ['music','lyrics','arrangement','source','copyright'])if(typeof value[k]==='string'&&value[k].trim())out[k]=value[k].trim().slice(0,2000);
+ if(Object.prototype.hasOwnProperty.call(CREDIT_RIGHTS,value.rights))out.rights=value.rights;
+ return Object.keys(out).length?{...out,rights:out.rights||'unknown'}:undefined;
+}
+let creditSongId=null;
+function creditsSummary(song){
+ const c=normalizeCredits(song?.credits);if(!c)return '';
+ return [c.music&&'Musik: '+c.music,c.lyrics&&'Text: '+c.lyrics,CREDIT_RIGHTS[c.rights]].filter(Boolean).join(' · ');
+}
+function openCredits(id){
+ const song=getSong(id);if(!song)return;
+ creditSongId=id;const c=normalizeCredits(song.credits)||{},locked=!!song.bundledId;
+ byId('creditsTitle').textContent='Credits · '+song.title;
+ for(const [k] of CREDIT_FIELDS){const el=byId('credit-'+k);el.value=c[k]||'';el.readOnly=locked;}
+ byId('credit-rights').value=c.rights||'unknown';byId('credit-rights').disabled=locked;
+ byId('creditsSave').hidden=locked;
+ byId('creditsModal').classList.add('visible');
+}
+function closeCredits(){byId('creditsModal').classList.remove('visible');creditSongId=null;}
+function saveCredits(){
+ const song=getSong(creditSongId);if(!song||song.bundledId)return;
+ const value={rights:byId('credit-rights').value};for(const [k] of CREDIT_FIELDS)value[k]=byId('credit-'+k).value;
+ const old=song.credits;song.credits=normalizeCredits(value);
+ try{saveSongs();}catch(e){song.credits=old;toast('Credits konnten nicht gespeichert werden.');return;}
+ closeCredits();if(document.body.dataset.view==='songView')renderSongPage();toast('Credits gespeichert');
+}
 
+function songFolderIds(song) {
+  const ids = Array.isArray(song?.folderIds) ? song.folderIds : (song?.folderId ? [song.folderId] : []);
+  return [...new Set(ids.filter(id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id)))];
+}
+function setSongFolders(song, ids) {
+  song.folderIds = songFolderIds({folderIds:ids});
+  song.folderId = song.folderIds[0] || null;
+}
+function assignOwnFolder(song) {
+  const own = folders.find(f => f.id === 'starter-own') || folders.find(f => f.defaultOwn === true);
+  setSongFolders(song, own ? [own.id] : []);
+}
+function prepareImportedFolders(song, folderMap) {
+  const explicitlyAssigned = Array.isArray(song.folderIds) || Object.prototype.hasOwnProperty.call(song,'folderId');
+  if(!explicitlyAssigned){assignOwnFolder(song);return;}
+  const ids=songFolderIds(song).map(id => folderMap?.get(id)||id).filter(id=>folders.some(f=>f.id===id));
+  // A single imported file with unknown folder IDs is a new song; no phantom folders.
+  if(!folderMap && songFolderIds(song).length && !ids.length)assignOwnFolder(song);else setSongFolders(song,ids);
+}
+function mergeImportedFolders(list) {
+  const map=new Map();
+  if(!Array.isArray(list))return map;
+  for(const f of list){
+    if(!f || typeof f.id!=='string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(f.id) || typeof f.name!=='string')continue;
+    const existing=folders.find(x=>x.id===f.id);
+    if(existing && existing.name===f.name){map.set(f.id,f.id);continue;}
+    const id=existing?uid():f.id;
+    folders.push({id,name:f.name.slice(0,160),color:/^#[a-f0-9]{6}$/i.test(f.color)?f.color:FOLDER_DEFAULT_COLOR});
+    map.set(f.id,id);
+  }
+  return map;
+}
+
+const STARTER_KEY='chordsheet_folder_setup_v1';
+function initStarterLibrary(){
+ if(localStorage.getItem(STARTER_KEY))return;
+ const own=folders.find(f=>f.id==='starter-own'||f.defaultOwn===true||String(f.name).trim().toLowerCase()==='eigene');
+ if(own){if(!own.defaultOwn){own.defaultOwn=true;saveFolders();}}
+ else {folders.push({id:'starter-own',name:'Eigene',color:'#526d70',defaultOwn:true});saveFolders();}
+ localStorage.setItem(STARTER_KEY,'1');
+}
 function loadFolders() {
   try { folders = JSON.parse(localStorage.getItem(FOLDERS_KEY)) || []; } catch { folders = []; }
 }
@@ -2016,7 +2097,7 @@ function closeFolderEditModal() {
 
 function deleteFolder(id) {
   folders = folders.filter(f => f.id !== id);
-  songs.forEach(s => { if (s.folderId === id) s.folderId = null; });
+  songs.forEach(s => { if (songFolderIds(s).includes(id)) setSongFolders(s,songFolderIds(s).filter(x=>x!==id)); });
   saveFolders();
   saveSongs();
   renderSongList();
@@ -2031,28 +2112,38 @@ function toggleFolder(id) {
 }
 
 function showMoveFolderModal(songId) {
-  movingSongId = songId;
-  const list = document.getElementById('moveFolderList');
-  let html = '<button class="row-btn" onclick="moveSongToFolder(null)">' + ic('close') + '<span>Kein Ordner</span></button>';
-  folders.forEach(f => {
-    html += '<button class="row-btn" onclick="moveSongToFolder(\''+f.id+'\')">' + ic('folder') + '<span>' + esc(f.name) + '</span></button>';
-  });
-  list.innerHTML = html;
+  const song=getSong(songId);if(!song)return;
+  movingSongId=songId;
+  pendingFolderIds=new Set(songFolderIds(song).filter(id=>folders.some(f=>f.id===id)));
+  renderFolderSelection();
   document.getElementById('moveFolderModal').classList.add('visible');
 }
-
-function closeMoveFolderModal() {
-  document.getElementById('moveFolderModal').classList.remove('visible');
-  movingSongId = null;
+function renderFolderSelection(){
+  const list=document.getElementById('moveFolderList');
+  list.replaceChildren();
+  if(!folders.length)list.textContent='Noch keine Ordner. Lege im Katalog einen Ordner an.';
+  for(const folder of folders){
+    const row=document.createElement('label');row.className='row-btn folder-choice';
+    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=pendingFolderIds.has(folder.id);
+    checkbox.addEventListener('change',()=>{if(checkbox.checked)pendingFolderIds.add(folder.id);else pendingFolderIds.delete(folder.id);updateFolderSelectionCount();});
+    const label=document.createElement('span');label.textContent=folder.name;
+    row.append(checkbox,label);list.append(row);
+  }
+  updateFolderSelectionCount();
 }
-
-function moveSongToFolder(folderId) {
-  const song = songs.find(s => s.id === movingSongId);
-  if (song) { song.folderId = folderId || null; saveSongs(); }
-  closeMoveFolderModal();
-  renderSongList();
-  const target = folders.find(f => f.id === folderId);
-  toast(target ? 'Verschoben nach \u201e' + target.name + '\u201c' : 'Aus dem Ordner entfernt');
+function updateFolderSelectionCount(){
+  document.getElementById('moveFolderCount').textContent=pendingFolderIds.size?pendingFolderIds.size+' Ordner zugeordnet':'Keinem Ordner zugeordnet';
+}
+function clearFolderSelection(){pendingFolderIds.clear();renderFolderSelection();}
+function closeMoveFolderModal(){
+  document.getElementById('moveFolderModal').classList.remove('visible');movingSongId=null;pendingFolderIds.clear();
+}
+function applyFolderSelection(){
+  const song=getSong(movingSongId);if(!song)return;
+  const previous={folderIds:song.folderIds,folderId:song.folderId};
+  setSongFolders(song,[...pendingFolderIds].filter(id=>folders.some(f=>f.id===id)));
+  try{saveSongs();}catch(e){if(previous.folderIds===undefined)delete song.folderIds;else song.folderIds=previous.folderIds;if(previous.folderId===undefined)delete song.folderId;else song.folderId=previous.folderId;toast('Ordnerzuordnung konnte nicht gespeichert werden.');return;}
+  closeMoveFolderModal();renderSongList();toast('Ordnerzuordnung gespeichert');
 }
 
 // ===== CHORD HISTORY (recent + frequency) =====
@@ -2532,7 +2623,8 @@ function openSongMenu(id) {
   openActionSheet(song.title, [
     { icon: 'jam', label: 'Jam mit diesem Song', run: () => openJamWithSong(id) },
     { icon: 'image', label: hasImage(song) ? 'Eigenes Bild \u00e4ndern' : 'Eigenes Bild hinzuf\u00fcgen', run: () => openImageMenu(id) },
-    { icon: 'folder', label: 'In Ordner verschieben', run: () => showMoveFolderModal(id) },
+    { icon: 'info', label: 'Credits', run: () => openCredits(id) },
+    { icon: 'folder', label: 'Ordner zuordnen', run: () => showMoveFolderModal(id) },
     { icon: 'copy', label: 'Duplizieren', run: () => { duplicateSong(id); toast('Kopie erstellt'); } },
     { icon: 'print', label: 'Drucken oder als PDF sichern', run: () => printSong(id) },
     { icon: 'export', label: 'Exportieren (.chord.json)', run: () => exportSong(id) },
@@ -3082,7 +3174,7 @@ function renderSongList() {
   const folderState = getFolderState();
   // Render folders
   folders.forEach(f => {
-    const folderSongs = sortSongs(songs.filter(s => s.folderId === f.id));
+    const folderSongs = sortSongs(songs.filter(s => songFolderIds(s).includes(f.id)));
     const collapsed = !!folderState[f.id];
     html += '<div class="folder-card' + (collapsed ? ' collapsed' : '') + '" data-folder-id="'+f.id+'">' +
       '<div class="folder-header" onclick="toggleFolder(\''+f.id+'\')">' + ic('folder') +
@@ -3091,13 +3183,13 @@ function renderSongList() {
       '<span class="folder-toggle">' + ic('down') + '</span>' +
       '<button class="icon-btn" onclick="event.stopPropagation();openFolderMenu(\''+f.id+'\')" aria-label="Aktionen f\u00fcr Ordner ' + esc(f.name) + '">' + ic('more') + '</button>' +
       '</div>' +
-      '<div class="folder-body">' + (folderSongs.length ? renderStack(folderSongs) : '<div class="folder-empty">Noch leer. Songs \u00fcber ihr Men\u00fc hierher verschieben.</div>') + '</div>' +
+      '<div class="folder-body">' + (folderSongs.length ? renderStack(folderSongs) : '<div class="folder-empty">Noch leer. Songs über ihr Menü zuordnen.</div>') + '</div>' +
       '</div>';
   });
 
   // Songs without folder
-  const loose = sortSongs(songs.filter(s => !s.folderId || !folders.find(f => f.id === s.folderId)));
-  if (loose.length) html += (folders.length ? '<h2 class="known-title">Ohne Ordner</h2>' : '') + renderStack(loose);
+  const loose = sortSongs(songs.filter(s => !songFolderIds(s).some(id=>folders.some(f=>f.id===id))));
+  html += '<h2 class="known-title">Ohne Ordner ('+loose.length+')</h2>' + (loose.length?renderStack(loose):'<div class="folder-empty">Keine Songs ohne Ordner.</div>');
   c.innerHTML = html + total;
 }
 
@@ -3108,6 +3200,7 @@ function createNewSong() {
   const song = { id: uid(), title: 'Neuer Song', key: 'C', bpm: null,
     createdAt: new Date().toISOString(), notes: '', history: [], sections: [] };
   addHistory(song, 'Erstellt');
+  if(typeof assignOwnFolder==='function')assignOwnFolder(song);
   songs.unshift(song);
   saveSongs();
   showSong(song.id);
@@ -3466,6 +3559,9 @@ function renderSongPage() {
   if (ed) { renderEditorHint(); drawEditor(); }
   else byId('songSheet').innerHTML = song.sections.length ? renderReadonlyChordView(song)
     : '<div class="empty-state">Dieser Song hat noch keinen Text. Tippe auf \u201eEditieren\u201c.</div>';
+  const creditsLine=byId('songCreditsLine');
+  const summary=typeof creditsSummary==='function'?creditsSummary(song):'';
+  if(creditsLine){creditsLine.textContent=summary;creditsLine.hidden=!summary;}
   renderSongDock();
 }
 // Nach Aenderungen am Song von aussen (Tonart, Rueckgaengig): Dokument neu aufbauen
@@ -3510,7 +3606,7 @@ function updateSongDock() {
   updateSoundLenUi();
 }
 // --- Editor: Beginn, Ende, Speichern ---
-const EDIT_FIELDS = ['title', 'artist', 'notes', 'bpm', 'meter', 'chordEvery', 'chordSec', 'scrollSpeed', 'lineBars'];
+const EDIT_FIELDS = ['title', 'artist', 'notes', 'bpm', 'meter', 'chordEvery', 'chordSec', 'scrollSpeed', 'lineBars', 'credits'];
 function startSongEditing(typing) {
   const song = getSong(currentSongId);
   if (!song || ed) return;
@@ -4289,7 +4385,7 @@ function exportSong(id) {
 function exportAllSongs() {
   if (!songs.length) { toast('Noch keine Songs zum Sichern'); return; }
   toast(songs.length + (songs.length === 1 ? ' Song' : ' Songs') + ' gesichert');
-  downloadJSON({ type:'songbook-export', songs, exportedAt: new Date().toISOString() }, 'songbook-export.json');
+  downloadJSON({ type:'songbook-export', songs, folders, exportedAt: new Date().toISOString() }, 'songbook-export.json');
 }
 
 function downloadJSON(data, filename) {
@@ -4989,6 +5085,7 @@ function openReview(raw, meta, suggested) {
   const src = cleanChordSource(raw, aiSelected);
   const pick = k => (meta && meta[k]) || src[k] || (suggested && suggested[k]) || '';
   rv = { searchSelection, items: markDoubts(itemizeSong(src.text, src.adsAt), aiSelected), editing: null, now: null, tabLines: src.tabLines, image: pick('image'), imageSource: pick('imageSource'), imageRequested: !!(meta && meta.imageRequested), sourceUrl: pick('sourceUrl'), sourcesChecked: pick('sourcesChecked') };
+  rv.credits = typeof normalizeCredits==='function' ? normalizeCredits({...src.credits,...meta?.credits}) : undefined;
   document.getElementById('rvTitle').value = pick('title');
   document.getElementById('rvArtist').value = unifyArtist(pick('artist'));
   document.getElementById('rvCapo').value = pick('capo') || '';
@@ -5307,7 +5404,7 @@ function reviewNextDoubt() {
 
 function reviewMeta() {
   const val = id => document.getElementById(id).value.trim();
-  return { title: val('rvTitle'), artist: unifyArtist(val('rvArtist')), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0, image: rv && rv.image || '', imageSource: rv && rv.imageSource || '', sourceUrl: rv && rv.sourceUrl || '', sourcesChecked: rv && rv.sourcesChecked || 0 };
+  return { credits:rv?.credits, title: val('rvTitle'), artist: unifyArtist(val('rvArtist')), key: val('rvKey'), capo: parseInt(val('rvCapo')) || 0, image: rv && rv.image || '', imageSource: rv && rv.imageSource || '', sourceUrl: rv && rv.sourceUrl || '', sourcesChecked: rv && rv.sourcesChecked || 0 };
 }
 // Zurueck zum Textfeld, mit allen bisherigen Aenderungen
 function reviewToText() {
@@ -5577,6 +5674,7 @@ function cleanChordSource(raw, aiSelected = false) {
       const k = d[1].toLowerCase(), v = d[2];
       if (k === 'title' || k === 't') out.title = v;
       else if (k === 'artist' || k === 'subtitle' || k === 'st') out.artist = out.artist || v;
+      else if (['composer','lyricist','arranger','copyright'].includes(k)) {out.credits=out.credits||{rights:'unknown'};out.credits[{composer:'music',lyricist:'lyrics',arranger:'arrangement',copyright:'copyright'}[k]]=v;}
       else if (k === 'key') out.key = normKey(v);
       else if (k === 'capo') out.capo = parseInt(v) || 0;
       else if (k === 'soc' || k === 'start_of_chorus' || k === 'chorus') return ['[' + (v || 'Chorus') + ']'];
@@ -5683,10 +5781,12 @@ function sectionsFromItems(items) {
 function createImportedSong(meta, sections) {
   const notes = meta.capo ? 'Kapo ' + meta.capo : '';
   const song = { id: uid(), title: meta.title || 'Importierter Song', artist: meta.artist || '', key: meta.key || 'C', bpm: null, notes, createdAt: new Date().toISOString(), history: [], sections };
+  if(typeof normalizeCredits==='function'&&normalizeCredits(meta.credits))song.credits=normalizeCredits(meta.credits);
   if (meta.image) song.image = meta.image;
   if (meta.image && meta.imageSource) song.imageSource = meta.imageSource;
   if (meta.sourceUrl) song.sourceUrl = meta.sourceUrl;
   addHistory(song, 'Importiert', '');
+  if(typeof assignOwnFolder==='function')assignOwnFolder(song);
   songs.unshift(song);
   try { saveSongs(); }
   catch { songs.shift(); toast('Lokaler Speicher voll. Bitte Bild entfernen oder zuerst ein Backup erstellen.'); return false; }
@@ -5707,7 +5807,9 @@ function importChordJson(event) {
     try {
       const data = JSON.parse(e.target.result);
       if (data.type === 'songbook-export' && Array.isArray(data.songs)) {
-        for (const s of data.songs) await importSingleSong(s);
+        const folderMap=mergeImportedFolders(data.folders);
+        for (const s of data.songs) await importSingleSong(s,folderMap);
+        saveFolders();
       } else if (data.id && data.title && data.sections) {
         await importSingleSong(data);
       } else { alert('Ung\u00fcltiges Dateiformat.'); }
@@ -5718,7 +5820,8 @@ function importChordJson(event) {
   event.target.value = '';
 }
 
-function importSingleSong(songData) {
+function importSingleSong(songData,folderMap) {
+  songData=JSON.parse(JSON.stringify(songData));prepareImportedFolders(songData,folderMap);
   return new Promise(resolve => {
     const existing = songs.find(s => s.id === songData.id);
     if (existing) {
@@ -8899,6 +9002,7 @@ function createSongFromJam() {
   // Preserve custom definitions if the progression includes a saved grip.
   for(const name of new Set(sequence))if(typeof gripAttachToSong==='function')gripAttachToSong(song,name);
   addHistory(song,'Erstellt','Aus Jam Board · '+sequence.length+' Akkorde');
+  if(typeof assignOwnFolder==='function')assignOwnFolder(song);
   songs.unshift(song);
   try{saveSongs();}catch(_){songs.shift();toast('Song konnte nicht gespeichert werden. Die Akkordfolge bleibt erhalten.');return;}
   showSong(song.id);
@@ -9093,6 +9197,7 @@ document.addEventListener('keydown', event => {
 // ===============================================
 loadSongs();
 loadFolders();
+initStarterLibrary();
 loadChordHistory();
 initDarkMode();
 initChordGrayscale();
@@ -10043,7 +10148,8 @@ startSongChordPwa();
       }]
     };
     if (typeof songs !== 'undefined' && Array.isArray(songs) && typeof saveSongs === 'function') {
-      songs.unshift(song);
+      if(typeof assignOwnFolder==='function')assignOwnFolder(song);
+  songs.unshift(song);
       saveSongs();
       jr_log('saved as song', song.id, 'withText=', !!transcribed);
       if (typeof showSong === 'function') {

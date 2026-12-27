@@ -45,6 +45,10 @@
     // Keep references valid; ambiguous folder edits preserve both folder versions.
     const valid = new Set(folders.result.map(f => f.id));
     const merged = songResult.result.map(s => {
+      if (Array.isArray(s.folderIds)) {
+        const ids = [...new Set(s.folderIds.filter(id=>typeof id==='string' && valid.has(id)))];
+        return Object.assign({}, s, {folderIds:ids,folderId:ids[0]||null});
+      }
       if (s.folderId && !valid.has(s.folderId)) return Object.assign({}, s, {folderId: null});
       return s;
     });

@@ -282,3 +282,8 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - „Klangdauer“ in der Wiedergabe (Songseite und Player) legt fest, wie lange ein Akkord klingt: vom kurzen Anschlag bis „Bis zum nächsten Akkord“ (Standard, wie bisher). Die Einheit ist wählbar: Schläge und Takte folgen dem Songtempo, Sekunden bleiben fest (`songchord_sound_len`, je Gerät).
 - Nach dem Loslassen des Reglers erklingt ein Beispielakkord. Der Akkordwechsel selbst bleibt unverändert; das Jam Board behält seine eigene Klangdauer.
 - Das Blatt „Wiedergabe“ ist kompakter: flachere Kacheln, Klangauswahl und Zeilen.
+
+
+### v76 – Mehrfachordner und Credits
+Songs können in beliebig vielen Ordnern oder ohne Ordner abgelegt werden. Eigene wird einmalig leer eingerichtet und kann umbenannt oder entfernt werden. Neue Songs werden dort zugeordnet, sofern der Ordner existiert. Das Löschen eines Ordners löscht keine Songs. Alte Einzelordner bleiben kompatibel. Strukturierte optionale Credits (inklusive ChordPro-Metadaten).
+Keine mitgelieferten Beispielsongs in der privaten Edition.
