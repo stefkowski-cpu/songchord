@@ -28,7 +28,7 @@ function simulate(paired, behavior = () => null, localSongs = []) {
     localStorage:storage, location:{hostname:'stefkowski-cpu.github.io',href:'https://stefkowski-cpu.github.io/songchord/'},
     document:{getElementById:element,querySelector:()=>null,body:{dataset:{view:'prefsSheet'}},addEventListener(){}},
     window:{addEventListener(){}}, setTimeout:(fn,delay)=>{ if(delay===350) queueMicrotask(fn); return 1; }, clearTimeout(){}, setInterval(){},
-    songs:[],folders:[],currentSongId:null,uid:()=> 'fresh', toast(){}, renderSongList(){}, getSong(){return null;},
+    songs:[],folders:[],setlists:[],currentSongId:null,uid:()=> 'fresh', toast(){}, renderSongList(){}, getSong(){return null;},
     openPrefsSheet(){}, confirm(){return true;},
     fetch:async (url, opts)=>{
       const path=url.pathname;

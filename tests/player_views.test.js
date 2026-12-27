@@ -22,7 +22,7 @@ assert.equal(prefs({songchord_player_diagram_kind:'piano',songchord_player_diagr
 const log=[],store={};
 const sheet={scrollTop:0};
 const ctx={clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),window:{innerWidth:390,innerHeight:844},byId:()=>sheet,
-  cpChords:['C','G','C','G','Am'].map(chord=>({chord})),playScreenMode:'chords',cpIndex:0,cpIsPlaying:false,cpTimer:null,cpAuto:true,tpIndex:0,autoScroll:{on:false},
+  cpChords:['C','G','C','G','Am'].map(chord=>({chord})),stage:null,playScreenMode:'chords',cpIndex:0,cpIsPlaying:false,cpTimer:null,cpAuto:true,tpIndex:0,autoScroll:{on:false},
   clearTimeout(){},savePlayerPref:(k,v)=>{store[k]=v;},stopCpSustain(){log.push('stille');},renderPlayer(){},updateScrollUi(){},highlightCurrentLine(i){log.push('zeile '+i);},setSheetScroll(){},
   playCpAt(i){ctx.cpIsPlaying=true;ctx.cpIndex=i+1;log.push('ton '+i);},scheduleCpAuto(){ctx.cpTimer=1;log.push('takt');},
   tpJumpTo(i){ctx.tpIndex=i;sheet.scrollTop=i*50;log.push('sprung '+i);},toggleAutoScroll(){ctx.autoScroll.on=true;log.push('scroll');},stopAutoScroll(){ctx.autoScroll.on=false;},switchPlayMode(m){ctx.playScreenMode=m;}};

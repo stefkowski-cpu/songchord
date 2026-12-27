@@ -30,3 +30,14 @@ const S = (id, title, extra={}) => ({id, title, sections:[], createdAt:'2026-12-
   assert.equal(result.book.songs[0].folderId,'f'); assert.equal(result.book.folders.length,1);
   console.log('Sync tests passed (merge, image, add/edit/delete, conflicts, pending, folders).');
 })().catch(err=>{console.error(err);process.exit(1);});
+
+// Setlists reisen als Ordner-Eintrag: unveraendert, mit Loeschen und Konflikt wie Ordner
+(async()=>{
+  const assert=require('node:assert/strict'),{hashes,mergeBooks}=require('../songchord-nas.js');
+  const set={id:'g1',name:'Hof',color:'#0f3460',kind:'setlist',date:'',time:'',items:[{id:'i',songId:'s'}],createdAt:'2026-12-27T10:00:00Z'};
+  let m=await mergeBooks({songs:[],folders:[set]},{songs:[],folders:[]},{},()=>'neu');assert.deepEqual(m.book.folders,[set]);
+  const base=await hashes({songs:[],folders:[set]});
+  m=await mergeBooks({songs:[],folders:[]},{songs:[],folders:[set]},base,()=>'neu');assert.equal(m.book.folders.length,0,'local delete wins over unchanged remote');
+  m=await mergeBooks({songs:[],folders:[{...set,items:[]}]},{songs:[],folders:[{...set,date:'2027-01-01'}]},base,()=>'neu');assert.equal(m.conflicts,1);assert.equal(m.book.folders.length,2);assert(m.book.folders.every(f=>f.kind==='setlist'));
+  console.log('Setlists over NAS merge passed');
+})().catch(e=>{console.error(e);process.exit(1);});

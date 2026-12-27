@@ -302,3 +302,13 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 ### v79 – Griffe vor der Auswahl ansehen
 
 - In „Kann ich“ lassen sich die Griffe vor der Auswahl ansehen: „Griffe zeigen“ macht aus den Akkorden Kacheln mit Griffbild (wird gemerkt), sonst erscheint der Griff beim Darüberfahren mit der Maus oder beim Halten mit dem Finger. Ein Tipp oder Klick wählt weiterhin sofort aus. Gezeigt wird Gitarre oder Klavier wie im Editor, umschaltbar direkt über den Kacheln.
+
+### v80 – Setlists, Bühne und Akkorde einspielen
+
+- **Setlists** neben den Songs: Songs der Reihe nach antippen, Reihenfolge durch Ziehen oder mit Pfeilen ändern, Pausen, Notiz und Tonart nur für diesen Auftritt, freiwillig Datum und Uhrzeit. Am Auftrittstag steht die Setlist oben auf der Startseite. Eine Setlist verweist auf Songs und kopiert sie nicht.
+- **Bühne:** Plan der ganzen Setlist, Player mit „2 von 6“ und dem nächsten Song, danach ein Übergang mit dem nächsten Titel und seinen Akkorden. Weiter per Tipp oder Pedal, nichts startet von selbst. Der Stand bleibt 12 Stunden erhalten, falls die App neu lädt.
+- **Bildschirm bleibt an** auf der Bühne, im Player, im Jam Board und im Recorder, soweit das Gerät es erlaubt (Wake Lock). Der Bühnenplan zeigt, ob es klappt.
+- **Tonart und Kapodaster** in den Wiedergabe-Einstellungen, im Player und auf der Songseite. Die Tonart ist immer die klingende; mit Kapo stehen die Griffe hinter dem Bund im Text und der Ton passt dazu. Klavier zeigt die klingenden Akkorde. Auf der Bühne gilt beides nur für diesen Auftritt. Neues Songfeld `capo` (0–11).
+- **Wischen in der Songliste** (Touch): nach links Papierkorb mit sofortigem Löschen und 6 Sekunden „Rückgängig“, nach rechts Bearbeiten und Setlist.
+- **Akkorde einspielen:** Im Editor hört „Spielen“ über das Mikrofon zu und setzt den erkannten Akkord ans gewählte Wort; ähnliche Akkorde stehen zur Korrektur daneben. Auswertung nur auf dem Gerät, keine Aufnahme.
+- Setlists werden über die NAS mit abgeglichen. Sie reisen als Ordner-Eintrag mit `kind: "setlist"`, der Server bleibt unverändert. Geräte mit einer älteren App-Fassung zeigen sie bis zum Update als leeren Ordner.

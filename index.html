@@ -408,6 +408,18 @@ img.key-tile { object-fit: cover; background: var(--surface-2); }
 
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 600; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); }
 #toast.visible { opacity: 1; transform: translate(-50%, 0); }
+/* Wischen in der Songliste */
+#songListContainer :is(.band, .song-row, .song-card) { position: relative; overflow: hidden; touch-action: pan-y; }
+[data-swipe] > :not(.swipe-acts) { transform: translateX(var(--dx, 0)); transition: transform .2s ease-out; }
+.swiping > * { transition: none !important; }
+.swipe-acts { position: absolute; top: 0; bottom: 0; right: 0; width: var(--dw, 0); display: flex; justify-content: flex-end; overflow: hidden; transition: width .2s ease-out; }
+[data-swipe="1"] > .swipe-acts { right: auto; left: 0; justify-content: flex-start; }
+.swipe-acts button { flex: 1 0 84px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 650; color: #fff; background: #2c5f9e; } .swipe-acts button:focus-visible { outline-offset: -4px; }
+[data-swipe="1"] > .swipe-acts button { flex-basis: 88px; } .swipe-acts .set { background: #17706f; } .swipe-acts .del { background: var(--accent-fill); } .swipe-acts .i { width: 22px; height: 22px; }
+#toast { width: max-content; }
+body[data-view=viewPlay]:not(:has(#playerSheet.visible)) #toast { bottom: auto; top: calc(var(--sat, 0px) + 66px); } /* unten liegen die Player-Knoepfe */
+#toast.act { display: flex; align-items: center; gap: 6px; width: max-content; padding: 4px 6px 4px 18px; } #toast.act.visible { pointer-events: auto; } #toast.act span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#toast button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 9px; font-weight: 750; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Websuche und Import per Einfuegen */
 .web-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
@@ -992,7 +1004,8 @@ body.song-editing #headerActions .grow { flex: 1; }
 .opt-unit button::after { content: ''; position: absolute; inset: -8px 0; }
 .opt-unit button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .opt-key { display: flex; align-items: center; gap: 8px; }
-.opt-key em { min-width: 44px; text-align: center; }
+.opt-key em { min-width: 58px; text-align: center; }
+.pl-rows .opt-tune { padding-block: 5px; } .opt-tune small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.25; color: var(--ink-2); }
 .ed-row { display: flex; align-items: center; gap: 8px; }
 .ed-row + *, .ed-target + * { margin-top: 8px; }
 .ed-btn { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 13px; background: var(--surface-2); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
@@ -1279,6 +1292,70 @@ button.ed-grip { position: relative; }
 #chordDiagram:has(.piano-keyboard){width:100%;display:block}
 .piano-preview{margin:8px 0}.piano-preview.compact .piano-keyboard{height:64px}
 
+/* ===== SETLISTS ===== */
+#homeTabs { margin-bottom: 14px; } #homeTabs[hidden] { display: none; } #homeTabs button { font-size: 16px; min-height: 44px; } #homeTabs button.active { background: var(--ink); color: var(--bg); }
+body[data-sets] .catalog-search { display: none; }
+.hero-set .hero-text { padding: 20px 20px 22px; } .hero-set .hero-text b { margin-top: 2px; padding: 0; } .hero-set .btn { width: 100%; min-height: 54px; margin-top: 16px; font-size: 17px; }
+.set-new { width: 100%; background: var(--ink); color: var(--bg); }
+.set-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 8px; margin-top: 12px; }
+.set-card { display: flex; align-items: center; border-radius: 18px; background: var(--surface); }
+.set-card > button:first-child { flex: 1; min-width: 0; padding: 14px 4px 15px 16px; text-align: left; } .set-card > .icon-btn { width: 56px; height: 56px; }
+.set-card b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; } .set-card small { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+.set-strip { display: flex; height: 8px; margin-top: 11px; border-radius: 4px; overflow: hidden; } .set-strip i { flex: 1; }
+#setlistView { padding-bottom: calc(var(--nav-h) + 96px); }
+#setlistView [hidden] { display: none; }
+.set-hint { margin: 2px 2px 12px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+#setPicks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 6px; margin-top: 10px; }
+.set-pick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 62px; padding: 8px 12px 8px 10px; border-radius: 15px; background: var(--surface); text-align: left; }
+:is(.set-pick, .set-main, .stage-plan) .txt { flex: 1; min-width: 0; } :is(.set-pick, .set-main) b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.set-pick, .set-main, #setBar) small { display: block; margin-top: 1px; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-pick .no { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface-2); color: var(--ink-2); font-size: 18px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.set-pick[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--accent-fill); } .set-pick[aria-pressed=true] .no { background: var(--accent-fill); color: #fff; }
+.set-when { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin: 10px 0 14px; } .set-when input { font-size: 16px; min-width: 0; }
+#setList { list-style: none; margin: 0; padding: 0; position: relative; }
+.set-item { border-bottom: 1px solid var(--line); -webkit-user-select: none; user-select: none; } .set-row { display: flex; align-items: center; }
+.set-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 0; text-align: left; }
+.set-main .no { flex: none; width: 34px; display: flex; justify-content: center; font-size: 21px; font-weight: 760; font-variant-numeric: tabular-nums; color: var(--accent); } .set-main .no .i { color: var(--ink-2); }
+.set-grab { flex: none; width: 48px; height: 58px; display: flex; align-items: center; justify-content: center; color: var(--ink-3); cursor: grab; touch-action: none; }
+.set-item.on { margin: 0 -8px; padding: 0 8px; border-radius: 16px; border-color: transparent; background: var(--surface); }
+.set-item.dragging { position: relative; z-index: 5; border-radius: 14px; background: var(--surface); box-shadow: 0 8px 26px rgba(10,11,22,.35); }
+.set-more { padding: 2px 0 12px; } .set-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .set-tools .icon-btn { background: var(--surface-2); } .set-tools .up { transform: rotate(180deg); }
+.set-key { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 12px; background: var(--surface-2); font-size: 14px; color: var(--ink-2); } .set-key :is(select, input) { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font-size: 16px; font-weight: 600; }
+.set-note { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 16px; }
+.set-add { display: flex; gap: 8px; margin-top: 14px; } .set-add .btn { flex: 1; }
+#setBar { position: fixed; z-index: 90; left: 0; right: 0; bottom: var(--nav-h); display: flex; align-items: center; gap: 14px; padding: 10px max(16px, var(--sar)) 10px max(16px, var(--sal)); background: var(--bg); border-top: 1px solid var(--line); } #setBar .txt { flex: 1; min-width: 0; } #setBar b { font-size: 18px; } #setBar .btn { flex: 1; min-height: 52px; font-size: 17px; } #setBar .txt + .btn { flex: none; padding: 0 28px; }
+.set-note-box { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+@media (min-width: 900px) {
+  #setlistView.active { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 34vw, 460px); gap: 28px; align-items: start; max-width: 1480px; }
+  #setOrder { position: sticky; top: calc(var(--head-h) + 14px); max-height: calc(100dvh - var(--head-h) - var(--nav-h) - 110px); overflow-y: auto; padding: 20px; border-radius: 22px; background: var(--surface); } #setOrder .set-item.on { background: var(--surface-2); } #setOrder :is(.set-tools .icon-btn, .set-key) { background: var(--surface); } #setOrder .field { background: var(--surface-2); }
+  #setBar { left: auto; right: max(24px, calc(50vw - 716px)); width: clamp(360px, 34vw, 460px); padding: 10px 0; border: 0; }
+  body[data-sets] #catalogPreview { display: none; } body[data-sets] #catalogPanel { grid-template-columns: minmax(0, 1fr); }
+  #songHero:has(.hero-set) { display: block; } .hero-set { margin: 0 0 16px !important; border-radius: 24px !important; } .hero-set .hero-text { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; } .hero-set .hero-text > :not(.btn) { grid-column: 1; } .hero-set .btn { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: auto; margin: 0; padding: 0 26px; }
+  #catalogPanel:has(.hero-set) #songHero { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) { body[data-view=listView][data-home] .hero-set .hero-text { padding-top: 74px; } }
+/* Buehne: eigene Vollansicht ohne Kopf- und Fussleiste */
+body[data-view=stageView] :is(#header, #bottomNav) { display: none; }
+body[data-view=stageView] { padding: 0; }
+#stageView { max-width: none; padding: 0; } #stageView > div { box-sizing: border-box; }
+.stage-plan { max-width: 720px; margin: 0 auto; padding: calc(var(--sat) + 6px) max(14px, var(--sar)) calc(var(--sab) + 112px) max(14px, var(--sal)); }
+.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; font-size: 16px; } .stage-top b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stage-top > :is(button, span) { flex: none; display: flex; align-items: center; gap: 4px; color: var(--ink-2); } .stage-top .head-text { padding: 0; color: var(--ink); }
+#stageAwake { min-height: 20px; margin: 0 4px 8px; font-size: 14px; line-height: 1.4; color: var(--ink-2); } #stageAwake.warn { padding: 10px 14px; border-radius: 14px; background: var(--surface-2); color: var(--ink); font-size: 15px; }
+.stage-plan ol { list-style: none; margin: 0; padding: 0; } .stage-plan li button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 10px 14px; border-radius: 20px; text-align: left; }
+.stage-plan .no { flex: none; width: 34px; display: flex; justify-content: center; font-size: 24px; font-weight: 780; font-variant-numeric: tabular-nums; } .stage-plan li b { display: block; font-size: 21px; font-weight: 740; letter-spacing: -.015em; line-height: 1.18; overflow-wrap: anywhere; } .stage-plan li small { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+.stage-plan .done > :not(.i) { opacity: .5; } .stage-plan .now { background: var(--ink); color: var(--bg); } .stage-plan .now b { font-size: 26px; } .stage-plan .now small { color: inherit; opacity: .75; }
+.stage-bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; padding: 12px max(16px, var(--sar)) calc(var(--sab) + 12px) max(16px, var(--sal)); background: var(--bg); border-top: 1px solid var(--line); } .stage-bar .btn { flex: 1; min-width: 0; min-height: 62px; border-radius: 20px; font-size: 20px; font-weight: 720; } .stage-bar .btn.quiet { flex: none; padding: 0 18px; font-size: 16px; } .stage-bar .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-card { display: flex; flex-direction: column; min-height: 100dvh; max-width: 760px; margin: 0 auto; padding: max(calc(var(--sat) + 10px), 18px) max(20px, var(--sar)) calc(var(--sab) + 14px) max(20px, var(--sal)); }
+.stage-dots { display: flex; gap: 4px; height: 6px; flex: none; } .stage-dots i { flex: 1; border-radius: 3px; background: var(--surface-2); } .stage-dots .brk { flex: none; width: 8px; } .stage-dots .done { background: var(--ink-3); } .stage-dots .now { background: var(--accent); }
+.stage-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0; } .stage-mid p { font-size: 18px; color: var(--ink-2); } .stage-mid .sub { color: var(--ink); font-size: 19px; }
+.stage-mid h2 { margin: 4px 0 10px; font-size: clamp(40px, 13vw, 72px); font-weight: 800; letter-spacing: -.04em; line-height: 1; text-wrap: balance; overflow-wrap: anywhere; } .stage-mid .chips { gap: 8px; margin: 18px 0; } .stage-mid .chips i { font-size: 21px; line-height: 42px; padding: 0 13px; border-radius: 12px; }
+.stage-go { min-height: 88px; border-radius: 28px; font-size: 24px; font-weight: 750; } .stage-go .i { width: 30px; height: 30px; } .stage-foot { margin-top: 10px; text-align: center; font-size: 15px; color: var(--ink-2); }
+@media (max-height: 480px) { .stage-mid h2 { font-size: 44px; } .stage-go { min-height: 60px; } .stage-foot { display: none; } .stage-mid .chips { margin: 8px 0; } }
+.pl-skip, #plSetDots { display: none; } body.on-stage .pl-skip { display: inline-flex; } body.on-stage .pl-help { display: none; }
+body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; } body.on-stage #viewPlay:not([data-layout=land]) #plSetDots { display: block; position: absolute; left: 16px; right: 16px; bottom: 0; } #plSetDots .stage-dots { height: 4px; }
+/* Akkorde einspielen */
+.ed-mic { padding: 4px 2px 6px; } .mic-now { display: flex; align-items: center; gap: 14px; min-height: 64px; } .mic-chord { flex: none; min-width: 64px; height: 56px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); font-size: 24px; font-weight: 760; } .mic-now p { flex: 1; min-width: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.mic-level { height: 6px; margin: 6px 0 12px; border-radius: 3px; background: var(--surface-2); overflow: hidden; } .mic-level i { display: block; width: 100%; height: 100%; border-radius: 3px; background: #27ae60; transform: scaleX(0); transform-origin: left; }
 /* Credits: lesen und bearbeiten */
 .credits-line { display: block; width: 100%; min-height: 44px; padding: 10px 2px; margin: 8px 0; font-size: 14px; line-height: 1.45; text-align: left; color: var(--ink-2); }
 .credits-line[hidden] { display: none !important; }
@@ -1399,6 +1476,7 @@ button.ed-grip { position: relative; }
       <button type="button" class="search-add" onclick="addSong()" aria-label="Neuen Song hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
     </div>
     <div id="songHero"></div>
+    <div class="seg" id="homeTabs" role="group" aria-label="Songs oder Setlists" hidden></div>
     <div class="catalog-views" id="catalogViews" role="group" aria-label="Songs sortieren und filtern" hidden></div>
     <div class="list-toolbar catalog-toolbar" id="listToolbar">
       <button class="btn quiet" onclick="createFolder()"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Ordner erstellen</button>
@@ -1479,7 +1557,8 @@ button.ed-grip { position: relative; }
 <main class="view" id="viewPlay" data-mode="chords" data-pview="sheet" data-layout="phone" data-diagram="guitar">
   <header class="pl-head">
     <button class="icon-btn" type="button" onclick="exitPlayScreen()" aria-label="Zur&uuml;ck"><svg class="i"><use href="#i-back"/></svg></button>
-    <div class="pl-titles"><h2 class="play-title" id="playScreenTitle">Song</h2><div class="play-sub" id="playScreenSub"></div></div>
+    <div id="plSetDots"></div><div class="pl-titles"><h2 class="play-title" id="playScreenTitle">Song</h2><div class="play-sub" id="playScreenSub"></div></div>
+    <button class="icon-btn pl-skip" type="button" onclick="stageNext()" aria-label="Weiter zum nächsten Song der Setlist"><svg class="i"><use href="#i-step"/></svg></button>
     <button class="icon-btn pl-opt" type="button" onclick="openPlayerSheet()" aria-label="Wiedergabe einstellen" aria-haspopup="dialog"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
   <div class="pl-text">
@@ -1513,6 +1592,13 @@ button.ed-grip { position: relative; }
 </main>
 
 <!-- VIEW: JAM BOARD -->
+<main class="view" id="setlistView">
+  <section id="setPick" aria-label="Songs wählen" hidden></section>
+  <section id="setOrder" aria-label="Reihenfolge"></section>
+  <div id="setBar"></div>
+</main>
+<main class="view" id="stageView"></main>
+
 <main class="view" id="viewJam">
   <div class="jam-active-keys" id="jamActiveKeys"></div>
   <div class="jam-history-bar">
@@ -1734,7 +1820,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v79 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v80 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1983,7 +2069,7 @@ button.ed-grip { position: relative; }
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="songchord-nas.js?v=76"></script>
+<script src="songchord-nas.js?v=80"></script>
 <script>
 // ===============================================
 // DATA
@@ -2522,8 +2608,8 @@ function loadSongs() {
   songs.forEach(s => { if (!s.key) { s.key = 'C'; changed = true; } });
   if (changed) saveSongs();
 }
-function saveSongs() { localStorage.setItem(STORAGE_KEY, JSON.stringify(songs)); if (window.SongChordNAS) SongChordNAS.changed(); }
-function getSong(id) { return songs.find(s => s.id === id); }
+function saveSongs() { if (typeof stageSong !== 'undefined' && stageSong) keepStageSettings(); localStorage.setItem(STORAGE_KEY, JSON.stringify(songs)); if (window.SongChordNAS) SongChordNAS.changed(); }
+function getSong(id) { return typeof stageSong !== 'undefined' && stageSong?.id === id ? stageSong : songs.find(s => s.id === id); }
 
 // ===============================================
 // NAVIGATION
@@ -2620,7 +2706,7 @@ function showSong(id) {
 }
 
 function navigateBack() {
-  if (document.body.dataset.view === 'reviewView') { if (rv && (rv.fromDirectory || rv.searchSelection)) discardReview(); else reviewToText(); return; }
+  if (document.body.dataset.view === 'setlistView') { if (setPicking && !setWide()) { setPickMode(false); return; } homeTab = 'sets'; showSongList(); return; }  if (document.body.dataset.view === 'reviewView') { if (rv && (rv.fromDirectory || rv.searchSelection)) discardReview(); else reviewToText(); return; }
   if (document.body.dataset.view === 'viewChords' && gripReturn) { returnToEditor(); return; }
   if (document.body.dataset.view === 'viewJam' && jamReturnSong && getSong(jamReturnSong)) showSong(jamReturnSong);
   else showSongList();
@@ -2637,11 +2723,14 @@ function setView(id) {
   if (prev === 'songView' && id !== prev) { if(flushText()===false)throw new Error('Text konnte nicht gespeichert werden'); closeEditor(); }
   if (prev === 'viewChords' && id !== prev) { stopStudioChannel('grip'); gripReturn = null; byId('gripReturnHint').hidden = true; }
   if (prev === 'viewJam' && id !== prev) { stopJamAudio(); closeJamSongOverlay(); }
+  if (prev === 'setlistView' && id !== prev) leaveSetlist();
+  if (stage && id !== 'viewPlay' && id !== 'stageView') leaveStage();
   if (prev === 'jamRecorderView' && id !== prev && window.jr_stopIfRecording) jr_stopIfRecording();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.body.dataset.view = id;
   if (window.SongChordNAS) SongChordNAS.viewChanged();
+  if (AWAKE_VIEWS.includes(id)) requestWakeLock(); else releaseWakeLock();
   if (id !== prev) pageScrollTo(0, 0);
 }
 
@@ -2675,7 +2764,8 @@ function fillPrintSheet() {
   const song = getSong(currentSongId);
   if (!song) return false;
   const meta = [];
-  if (song.key) meta.push('Tonart: ' + song.key);
+  if (song.key) meta.push('Tonart: ' + soundKey(song));
+  if (capoOf(song)) meta.push('Kapo: ' + capoOf(song) + '. Bund');
   if (song.bpm) meta.push(song.bpm + ' BPM');
   document.getElementById('printSheet').innerHTML = '<div class="print-head"><h1>' + esc(song.title) + '</h1>' +
     (song.artist ? '<div class="print-meta">' + esc(song.artist) + '</div>' : '') +
@@ -2709,6 +2799,7 @@ function openSongMenu(id) {
     { icon: 'jam', label: 'Jam mit diesem Song', run: () => openJamWithSong(id) },
     { icon: 'image', label: hasImage(song) ? 'Eigenes Bild \u00e4ndern' : 'Eigenes Bild hinzuf\u00fcgen', run: () => openImageMenu(id) },
     { icon: 'info', label: 'Credits', run: () => openCredits(id) },
+    { icon: 'songs', label: 'Zu einer Setlist hinzuf\u00fcgen', run: () => addToSetlist(id) },
     { icon: 'folder', label: 'Ordner zuordnen', run: () => showMoveFolderModal(id) },
     { icon: 'copy', label: 'Duplizieren', run: () => { duplicateSong(id); toast('Kopie erstellt'); } },
     { icon: 'print', label: 'Drucken oder als PDF sichern', run: () => printSong(id) },
@@ -2728,12 +2819,18 @@ function openFolderMenu(id) {
 }
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, action, run) {
   const el = document.getElementById('toast');
   el.textContent = msg;
+  el.classList.toggle('act', !!action);
+  if (action) {
+    el.innerHTML = '<span></span><button type="button"></button>';
+    el.firstChild.textContent = msg; el.lastChild.textContent = action;
+    el.lastChild.onclick = () => { el.classList.remove('visible'); run(); };
+  }
   el.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('visible'), 2200);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), action ? 6000 : 2200);
 }
 
 // Dialoge: Tipp auf den Hintergrund oder Escape = Abbrechen
@@ -3040,7 +3137,7 @@ function sortSongs(list) {
 
 function songFacts(s) {
   const n = new Set(sectionChords(s).flat()).size;
-  return [s.key, s.bpm && s.bpm + ' BPM', n && n + (n === 1 ? ' Akkord' : ' Akkorde')].filter(Boolean).join(' \u00b7 ');
+  return [soundKey(s), capoText(s), s.bpm && s.bpm + ' BPM', n && n + (n === 1 ? ' Akkord' : ' Akkorde')].filter(Boolean).join(' \u00b7 ');
 }
 // Zeile in den Suchtreffern
 function renderSongCard(s, hint) {
@@ -3080,7 +3177,8 @@ function renderHero(s, note) {
 }
 // Setzt den grossen Song und schaltet die schwebende Kopfzeile am Smartphone
 function renderHome() {
-  const s = !songQuery && heroSong(), box = byId('songHero');
+  const s = !songQuery && heroSong(), box = byId('songHero'), gig = s && todaysSetlist();
+  if (gig) { box.innerHTML = renderSetHero(gig); document.body.toggleAttribute('data-home', !byId('catalogPanel').hidden); return; }
   box.innerHTML = s ? renderHero(s, recentSongs()[s.id] ? 'zuletzt ge\u00f6ffnet' : 'zuletzt hinzugef\u00fcgt') : '';
   document.body.toggleAttribute('data-home', !!s && !byId('catalogPanel').hidden);
 }
@@ -3187,7 +3285,7 @@ function songChordMap(s) {
 }
 // Kleinster Bund bis 7, mit dem nur leichte offene Griffe uebrig bleiben. Ein notierter Kapo zaehlt mit.
 function capoWayOut(song, map, cant) {
-  const easy = new Set(EASY_CHORDS.map(chordId)), now = +(/\b[kc]apo\D{0,3}(\d{1,2})/i.exec(song.notes || '') || [0, 0])[1];
+  const easy = new Set(EASY_CHORDS.map(chordId)), now = capoBase(song);
   for (let capo = 0; capo <= 7; capo++) {
     if (capo === now) continue;
     const names = [...map.values()].map(c => transposeChord(c, now - capo));
@@ -3280,6 +3378,9 @@ function renderSongList() {
         (coverMode === 'images' ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg>'
           : '<svg class="mosaic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#c0392b" d="M3 6a3 3 0 013-3h6v9H3z"/><path fill="#e67e22" d="M12 3h6a3 3 0 013 3v6h-9z"/><path fill="#1a8a8a" d="M3 12h9v9H6a3 3 0 01-3-3z"/><path fill="#2980b9" d="M12 12h9v6a3 3 0 01-3 3h-6z"/></svg>') + '</button>' : '');
   }
+  renderHomeTabs();
+  const sets = homeTab === 'sets' && !songQuery;
+  if (sets) views.hidden = true;
   document.getElementById('listToolbar').hidden = views.hidden || knownOn || catalogView !== 'folders';
   if (typeof coverColors !== 'undefined') coverColors.clear();
   if (typeof renderCatalogPreview === 'function') { renderHome(); renderCatalogPreview(); }
@@ -3301,6 +3402,7 @@ function renderSongList() {
   if (pending.length > 1) html += '<div class="hits-back"><button type="button" onclick="showNewSongMenu()">' + ic('search') + '<span>Zur\u00fcck zu den Treffern: \u201e' + esc(pending) + '\u201c</span></button>' +
     '<button type="button" class="icon-btn" onclick="dropNewSongHits()" aria-label="Treffer verwerfen">' + ic('close') + '</button></div>';
 
+  if (sets) { c.innerHTML = renderSetlists(); return; }
   const total = '<p class="song-count">' + songs.length + (songs.length === 1 ? ' Song' : ' Songs') + '</p>';
   if (knownOn) { c.innerHTML = html + renderKnown(); return; }
   if (catalogView !== 'folders') { c.innerHTML = html + renderStack(sortSongs(songs), true) + total; return; }
@@ -3326,6 +3428,100 @@ function renderSongList() {
   html += '<h2 class="known-title">Ohne Ordner ('+loose.length+')</h2>' + (loose.length?renderStack(loose):'<div class="folder-empty">Keine Songs ohne Ordner.</div>');
   c.innerHTML = html + total;
 }
+
+// --- Wischen in der Songliste: links Papierkorb, rechts Bearbeiten und Setlist ---
+const SWIPE_ROWS = '#songListContainer .band, #songListContainer .song-row, #songListContainer .song-card';
+let swipeOpen = null, swipeDrag = null, swipeEaten = 0;
+// Wohin die Zeile nach dem Loslassen geht: -1 Papierkorb, 1 Bearbeiten/Setlist, 0 zu
+function swipeEnd(dx, speed, from) {
+  const side = Math.sign(dx);
+  if (!side || (from && side !== from)) return 0;
+  if (Math.abs(speed) > .35) return Math.sign(speed) === side ? side : 0;
+  return Math.abs(dx) > (from ? .6 : .4) * swipeWidth(side) ? side : 0;
+}
+const swipeWidth = side => side < 0 ? 84 : 176;
+function swipePlace(row, dx) {
+  const side = Math.sign(dx), limit = swipeWidth(side), x = Math.abs(dx) > limit ? side * (limit + (Math.abs(dx) - limit) * .2) : dx;
+  if (side && row.dataset.swipe !== String(side)) {
+    row.querySelector('.swipe-acts')?.remove();
+    row.dataset.swipe = side;
+    row.insertAdjacentHTML('beforeend', '<div class="swipe-acts">' + (side < 0
+      ? '<button type="button" class="del" onclick="swipeRun(this, deleteSongNow)" aria-label="L\u00f6schen">' + ic('trash') + 'L\u00f6schen</button>'
+      : '<button type="button" onclick="swipeRun(this, editFromList)">' + ic('pencil') + 'Bearbeiten</button><button type="button" class="set" onclick="swipeRun(this, addToSetlist)">' + ic('songs') + 'Setlist</button>') + '</div>');
+  }
+  row.style.setProperty('--dx', x + 'px');
+  row.style.setProperty('--dw', Math.abs(x) + 'px');
+}
+function swipeSettle(row, side) {
+  row.classList.remove('swiping');
+  swipePlace(row, side * swipeWidth(side));
+  swipeOpen = side ? row : swipeOpen === row ? null : swipeOpen;
+  if (!side) setTimeout(() => { if (swipeOpen !== row && swipeDrag?.row !== row) swipeClean(row); }, 220);
+}
+function swipeClean(row) { row.querySelector('.swipe-acts')?.remove(); row.classList.remove('swiping'); delete row.dataset.swipe; row.style.removeProperty('--dx'); row.style.removeProperty('--dw'); }
+function closeSwipe() { if (swipeOpen) swipeSettle(swipeOpen, 0); }
+function swipeRun(btn, run) { const row = btn.closest('[data-song]'); if (row !== swipeOpen) return; closeSwipe(); run(row.dataset.song); }
+function editFromList(id) { showSong(id); startSongEditing(); }
+// Sofort loeschen; bis der Hinweis verschwindet, holt "Rueckgaengig" den Song an dieselbe Stelle zurueck
+function deleteSongNow(id) {
+  const at = songs.findIndex(s => s.id === id), song = songs[at], last = localStorage.getItem(LAST_SONG_KEY);
+  if (!song) return;
+  songs.splice(at, 1);
+  if (currentSongId === id) currentSongId = null;
+  saveSongs(); renderSongList();
+  toast('\u201e' + song.title + '\u201c gel\u00f6scht', 'R\u00fcckg\u00e4ngig', () => {
+    if (songs.some(s => s.id === id)) return;
+    songs.splice(Math.min(at, songs.length), 0, song);
+    if (last === id) localStorage.setItem(LAST_SONG_KEY, id);
+    saveSongs(); renderSongList();
+  });
+}
+(function wireSwipe() {
+  if (!document.addEventListener) return;
+  document.addEventListener('pointerdown', e => {
+    swipeEaten = 0;
+    if (e.target.closest?.('.swipe-acts')) return;
+    if (swipeOpen && !swipeOpen.isConnected) swipeOpen = null;
+    const row = e.target.closest?.(SWIPE_ROWS), was = swipeOpen;
+    if (was && row !== was) { closeSwipe(); if (row) swipeEaten = Date.now() + 700; return; } // erster Tipp daneben schliesst nur
+    // Der aeusserste linke Rand gehoert der Zurueck-Geste von iOS
+    if (!row || e.pointerType === 'mouse' || !e.isPrimary || (e.clientX < 22 && !was)) return;
+    swipeDrag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, from: was ? Number(row.dataset.swipe) : 0, on: false, dx: 0, last: e.clientX, at: e.timeStamp, speed: 0 };
+  });
+  document.addEventListener('pointermove', e => {
+    const d = swipeDrag;
+    if (!d || e.pointerId !== d.id) return;
+    const mx = e.clientX - d.x, my = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { swipeDrag = null; return; }
+      if (Math.abs(mx) < 10 || Math.abs(mx) < Math.abs(my) * 1.3) return;
+      d.on = true; d.x += Math.sign(mx) * 10; d.row.classList.add('swiping');
+    }
+    const dt = e.timeStamp - d.at;
+    if (dt > 0) { d.speed = d.speed * .4 + (e.clientX - d.last) / dt * .6; d.last = e.clientX; d.at = e.timeStamp; }
+    d.dx = d.from * swipeWidth(d.from) + e.clientX - d.x;
+    if (d.from && Math.sign(d.dx) !== d.from) d.dx = 0; // offene Zeile erst schliessen, nicht durchziehen
+    swipePlace(d.row, d.dx);
+  });
+  const drop = e => {
+    // Direkt nach dem Wischen verschluckt der Browser manchmal den Tipp: dann selbst ausloesen (swipeRun laeuft nur einmal)
+    const btn = e.type === 'pointerup' && e.pointerType !== 'mouse' && e.target.closest?.('.swipe-acts button');
+    if (btn) setTimeout(() => { if (btn.isConnected) btn.click(); }, 120);
+    const d = swipeDrag;
+    if (!d || e.pointerId !== d.id) return;
+    swipeDrag = null;
+    if (!d.on) { if (d.from && e.type === 'pointerup') { closeSwipe(); swipeEaten = Date.now() + 700; } return; }
+    swipeEaten = Date.now() + 400;
+    swipeSettle(d.row, e.type === 'pointercancel' ? d.from : swipeEnd(d.dx, e.timeStamp - d.at > 90 ? 0 : d.speed, d.from));
+  };
+  document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+  document.addEventListener('click', e => {
+    if (Date.now() < swipeEaten && e.target.closest?.(SWIPE_ROWS) && !e.target.closest('.swipe-acts')) { e.stopPropagation(); e.preventDefault(); }
+    swipeEaten = 0;
+  }, true);
+  document.addEventListener('scroll', () => { if (!swipeDrag?.on) closeSwipe(); }, { passive: true, capture: true });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSwipe(); });
+})();
 
 // ===============================================
 // SONG CRUD
@@ -3425,6 +3621,7 @@ function renderSongMeta() {
   const keySel = document.getElementById('songKeySelect');
   keySel.innerHTML = keys.map(k => '<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');
   keySel.value = song.key;
+  document.querySelector('label[for=songKeySelect]').textContent = capoOf(song) ? 'Griffe in (' + capoText(song) + ')' : 'Tonart';
   document.getElementById('songBpmInput').value = song.bpm || '';
   byId('songMeterSelect').value = tempoOf(song).meter;
   const notesEl = document.getElementById('songNotesField');
@@ -3674,6 +3871,495 @@ let edGripOn = playerPrefEarly('songchord_edit_grip') !== '0';
 let edPalette = ['song', 'all'].find(v => v === playerPrefEarly('songchord_edit_palette')) || 'fit';
 function playerPrefEarly(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
 
+// ===============================================
+// SETLISTS: zusammenstellen, ordnen, auf der Buehne spielen
+// ===============================================
+// Eine Setlist verweist auf Songs und kopiert sie nicht. Notiz und Tonart gelten nur fuer diesen Auftritt.
+// Aufbau wie ein Ordner-Eintrag (id, name, color), damit derselbe Abgleich sie mitnehmen kann.
+const SETLIST_KEY = 'chordsheet_setlists', STAGE_KEY = 'chordsheet_stage';
+let setlists = [], homeTab = 'songs', setNow = null, setPicking = false, setOpen = null, setQuery = '', setFresh = false;
+let stage = null, stageSong = null;
+const getSetlist = id => setlists.find(s => s.id === id);
+const setSafeId = v => typeof v === 'string' && /^[\w-]{1,100}$/.test(v);
+function cleanSetlist(raw) {
+  if (!raw || !setSafeId(raw.id) || typeof raw.name !== 'string' || !Array.isArray(raw.items)) return null;
+  const items = raw.items.slice(0, 500).map(x => {
+    if (!x || (!setSafeId(x.songId) && !(x.pause > 0))) return null;
+    const item = { id: setSafeId(x.id) ? x.id : uid() };
+    if (setSafeId(x.songId)) item.songId = x.songId; else item.pause = Math.min(240, Math.round(x.pause));
+    if (typeof x.note === 'string' && x.note.trim()) item.note = x.note.trim().slice(0, 500);
+    if (item.songId && ALL_KEYS.includes(x.key)) item.key = x.key;
+    if (item.songId && Number.isInteger(x.capo) && x.capo >= 0) item.capo = Math.min(x.capo, 11);
+    return item;
+  }).filter(Boolean);
+  return { id: raw.id, name: raw.name.slice(0, 160), color: '#0f3460', kind: 'setlist', date: /^\d{4}-\d\d-\d\d$/.test(raw.date) ? raw.date : '', time: /^\d\d:\d\d$/.test(raw.time) ? raw.time : '', items,
+    createdAt: Number.isFinite(Date.parse(raw.createdAt)) ? raw.createdAt : new Date().toISOString() };
+}
+function loadSetlists() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(SETLIST_KEY)) || []; } catch (_) {}
+  setlists = (Array.isArray(list) ? list : []).map(cleanSetlist).filter(Boolean);
+  // Eine aeltere App-Fassung auf einem anderen Geraet legt abgeglichene Setlists als Ordner ab
+  const strays = folders.filter(f => f.kind === 'setlist');
+  if (!strays.length) return;
+  strays.forEach(f => { const s = cleanSetlist(f); if (s && !getSetlist(s.id)) setlists.push(s); });
+  folders = folders.filter(f => f.kind !== 'setlist');
+  saveSetlists(); saveFolders();
+}
+function saveSetlists() {
+  try { localStorage.setItem(SETLIST_KEY, JSON.stringify(setlists)); } catch (_) { toast('Speicher voll. Die Setlist wurde nicht gesichert.'); }
+  if (window.SongChordNAS) SongChordNAS.changed();
+}
+// Geloeschte Songs fallen still heraus
+const setItems = set => set.items.filter(x => x.pause || getSong(x.songId));
+function songMinutes(song) {
+  const n = sectionChords(song).flat().length;
+  return n ? Math.max(1, Math.round(n * chordSecOf(song) / 60)) : 0;
+}
+function setFacts(set) {
+  const items = setItems(set), list = items.filter(x => x.songId), min = list.reduce((sum, x) => sum + songMinutes(getSong(x.songId)), 0);
+  return { count: list.length, min, text: (list.length === 1 ? '1 Song' : list.length + ' Songs') + (min ? ', etwa ' + min + ' Min' : '') };
+}
+const localDay = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function setWhen(set) {
+  if (!set.date) return '';
+  const today = localDay(), tomorrow = localDay(new Date(Date.now() + 864e5));
+  return (set.date === today ? 'Heute' : set.date === tomorrow ? 'Morgen' : new Date(set.date + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' })) + (set.time ? ', ' + set.time + ' Uhr' : '');
+}
+const setSub = (item, song) => [song.artist, item.key || soundKey(song), item.capo ? 'Kapo ' + item.capo : item.capo === undefined && capoText(song), songMinutes(song) && songMinutes(song) + ' Min'].filter(Boolean).join(' \u00b7 ');
+
+// --- Startseite: Umschalter und Liste ---
+function setHomeTab(tab) { homeTab = tab; renderSongList(); }
+function renderHomeTabs() {
+  const box = byId('homeTabs');
+  if (!box) return;
+  if (!songs.length) homeTab = 'songs';
+  const sets = homeTab === 'sets' && !songQuery;
+  box.hidden = !songs.length || !!songQuery;
+  document.body.toggleAttribute('data-sets', sets);
+  box.innerHTML = [['songs', 'Songs'], ['sets', 'Setlists']].map(([k, l]) => '<button type="button" class="' + (homeTab === k ? 'active' : '') + '" aria-pressed="' + (homeTab === k) + '" onclick="setHomeTab(\'' + k + '\')">' + l + '</button>').join('');
+}
+function todaysSetlist() {
+  const today = localDay();
+  return setlists.filter(s => s.date === today && setFacts(s).count).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))[0];
+}
+function renderSetHero(set) {
+  const first = getSong(setItems(set).find(x => x.songId).songId), at = stageSaved(set);
+  return '<div class="hero hero-set"><div class="hero-text"><small>' + esc(setWhen(set)) + '</small><b>' + esc(set.name) + '</b><small>' + setFacts(set).text + '. Beginnt mit ' + esc(first.title) + '.</small>' +
+    '<button type="button" class="btn" onclick="openStage(\'' + set.id + '\')">' + ic('play') + (at ? 'Auf der B\u00fchne weitermachen' : 'Auf die B\u00fchne') + '</button></div></div>';
+}
+function renderSetlists() {
+  const today = localDay(), rank = s => !s.date ? 1 : s.date >= today ? 0 : 2;
+  const list = [...setlists].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? (a.date + a.time).localeCompare(b.date + b.time) : rank(a) === 2 ? b.date.localeCompare(a.date) : b.createdAt.localeCompare(a.createdAt)));
+  return '<button type="button" class="btn set-new" onclick="newSetlist()">' + ic('plus') + 'Neue Setlist</button>' +
+    (list.length ? '<div class="set-cards">' + list.map(s => {
+      const f = setFacts(s), strip = setItems(s).filter(x => x.songId).slice(0, 40).map(x => sectionChords(getSong(x.songId)).flat()[0]);
+      return '<div class="set-card"><button type="button" onclick="openSetlist(\'' + s.id + '\')"><b>' + esc(s.name) + '</b><small>' + [setWhen(s), f.text].filter(Boolean).join(' \u00b7 ') + '</small>' +
+        (strip.length ? '<span class="set-strip" aria-hidden="true">' + strip.map(c => '<i style="background:' + (c ? coverColor(c) : 'var(--line)') + '"></i>').join('') + '</span>' : '') + '</button>' +
+        '<button type="button" class="icon-btn accent" onclick="openStage(\'' + s.id + '\')" aria-label="' + esc(s.name) + ' auf der B\u00fchne spielen"' + (f.count ? '' : ' disabled') + '>' + ic('play') + '</button></div>';
+    }).join('') + '</div>' : '<div class="empty-state">Stell dir die Songs f\u00fcr einen Auftritt zusammen, in der Reihenfolge, in der du sie spielst.</div>');
+}
+
+// --- Zusammenstellen und ordnen ---
+const setWide = () => window.matchMedia('(min-width: 900px)').matches;
+function newSetlist(songId) {
+  const set = cleanSetlist({ id: uid(), name: 'Neue Setlist', items: songId ? [{ songId }] : [] });
+  setlists.push(set); saveSetlists();
+  setFresh = true;
+  openSetlist(set.id, true);
+}
+function openSetlist(id, picking) {
+  if (!getSetlist(id)) return;
+  setNow = id; setPicking = !!picking; setOpen = null; setQuery = '';
+  setView('setlistView'); setActiveNav('navList');
+  renderSetlistPage();
+  pageScrollTo(0, 0);
+}
+// Unberuehrte leere Setlist nicht liegen lassen
+function leaveSetlist() {
+  const set = getSetlist(setNow);
+  if (set && setFresh && !set.items.length && set.name === 'Neue Setlist') { setlists = setlists.filter(s => s !== set); saveSetlists(); }
+  setFresh = false; setNow = null;
+}
+function setPickMode(on) { setPicking = on; setOpen = null; renderSetlistPage(); pageScrollTo(0, 0); }
+function renderSetlistPage() {
+  const set = getSetlist(setNow);
+  if (!set) return;
+  const wide = setWide(), pick = setPicking && !wide;
+  byId('setlistView').dataset.mode = pick ? 'pick' : 'order';
+  setHeader(pick ? 'Songs w\u00e4hlen' : 'Setlist', true, '<button class="icon-btn" onclick="openSetlistMenu()" aria-label="Aktionen f\u00fcr diese Setlist">' + ic('more') + '</button>');
+  byId('setPick').hidden = !pick && !wide;
+  byId('setOrder').hidden = pick;
+  if (pick || wide) {
+    byId('setPick').innerHTML = '<p class="set-hint">Tippe die Songs in der Reihenfolge an, in der du sie spielst.</p><div class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="setSearch" placeholder="Song suchen" aria-label="Song suchen" autocomplete="off" value="' + esc(setQuery) + '" oninput="setQuery=this.value;renderSetPicks()"></div><div id="setPicks"></div>';
+    renderSetPicks();
+  }
+  if (!pick) renderSetOrder();
+  renderSetBar();
+}
+function renderSetPicks() {
+  const set = getSetlist(setNow), box = byId('setPicks');
+  if (!set || !box) return;
+  const order = new Map(), q = setQuery.trim().toLowerCase();
+  setItems(set).filter(x => x.songId).forEach((x, i) => { if (!order.has(x.songId)) order.set(x.songId, i + 1); });
+  const list = sortSongs(songs).filter(s => !q || q.split(/\s+/).every(w => (s.title + ' ' + (s.artist || '')).toLowerCase().includes(w)));
+  box.innerHTML = list.map(s => {
+    const no = order.get(s.id);
+    return '<button type="button" class="set-pick" data-song="' + esc(s.id) + '" aria-pressed="' + !!no + '" onclick="toggleSetSong(this.dataset.song)"><span class="no">' + (no || ic('plus')) + '</span><span class="txt"><b>' + esc(s.title) + '</b><small>' + esc(setSub({}, s)) + '</small></span></button>';
+  }).join('') || '<div class="empty-state">Kein Song passt zu dieser Suche.</div>';
+}
+function toggleSetSong(songId) {
+  const set = getSetlist(setNow);
+  if (!set || !getSong(songId)) return;
+  if (set.items.some(x => x.songId === songId)) set.items = set.items.filter(x => x.songId !== songId);
+  else set.items.push({ id: uid(), songId });
+  setOpen = null;
+  saveSetlists(); renderSetPicks(); renderSetBar();
+  if (setWide()) renderSetOrder();
+}
+function renderSetBar() {
+  const set = getSetlist(setNow), f = setFacts(set), pick = setPicking && !setWide();
+  byId('setBar').innerHTML = pick ? '<span class="txt"><b>' + (f.count === 1 ? '1 Song' : f.count + ' Songs') + '</b><small>' + (f.min ? 'etwa ' + f.min + ' Minuten' : 'Noch nichts gew\u00e4hlt') + '</small></span><button type="button" class="btn" onclick="setPickMode(false)">Weiter</button>'
+    : '<button type="button" class="btn" onclick="openStage(setNow)"' + (f.count ? '' : ' disabled') + '>' + ic('play') + 'Auf die B\u00fchne</button>';
+}
+function renderSetOrder() {
+  const set = getSetlist(setNow), items = setItems(set), f = setFacts(set);
+  let no = 0;
+  byId('setOrder').innerHTML = '<input id="setName" class="song-title-input" aria-label="Name der Setlist" placeholder="Name der Setlist" autocomplete="off" maxlength="160" value="' + esc(set.name === 'Neue Setlist' ? '' : set.name) + '" onchange="changeSetlist(\'name\',this.value)">' +
+    '<div class="set-when"><label class="field"><span>Datum</span><input type="date" value="' + set.date + '" onchange="changeSetlist(\'date\',this.value)"></label><label class="field"><span>Uhrzeit</span><input type="time" value="' + set.time + '" onchange="changeSetlist(\'time\',this.value)"></label></div>' +
+    '<p class="set-hint">' + f.text + (items.length > 1 ? '. Zum Umordnen am Griff ziehen.' : '') + '</p><ol id="setList">' +
+    items.map((x, i) => {
+      const song = x.songId && getSong(x.songId), on = setOpen === x.id, title = song ? song.title : 'Pause';
+      if (song) no++;
+      return '<li class="set-item' + (on ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div class="set-row"><button type="button" class="set-main" aria-expanded="' + on + '" onclick="openSetItem(\'' + x.id + '\')"><span class="no">' + (song ? no : SET_CUP) + '</span><span class="txt"><b>' + esc(title) + '</b><small>' + esc(song ? setSub(x, song) : x.pause + ' Min') + (x.note ? ' \u00b7 ' + esc(x.note) : '') + '</small></span></button>' +
+        '<span class="set-grab" aria-hidden="true">' + SET_GRAB + '</span></div>' +
+        (on ? '<div class="set-more"><div class="set-tools"><button type="button" class="icon-btn" onclick="moveSetItem(-1)" aria-label="' + esc(title) + ' nach oben"' + (i ? '' : ' disabled') + '><svg class="i up"><use href="#i-down"/></svg></button><button type="button" class="icon-btn" onclick="moveSetItem(1)" aria-label="' + esc(title) + ' nach unten"' + (i < items.length - 1 ? '' : ' disabled') + '>' + ic('down') + '</button>' +
+          (song ? '<label class="set-key">Tonart<select onchange="changeSetItem(\'key\',this.value)"' + (songHasCustomGrips(song) ? ' disabled title="Dieser Song enth\u00e4lt eigene Griffe"' : '') + '><option value="">' + esc(soundKey(song)) + ' (wie im Song)</option>' + ALL_KEYS.filter(k => k !== soundKey(song) && /m$/.test(k) === /m$/.test(song.key)).map(k => '<option' + (k === x.key ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></label>'
+            : '<label class="set-key">Minuten<input type="number" inputmode="numeric" min="1" max="240" value="' + x.pause + '" onchange="changeSetItem(\'pause\',this.value)"></label>') +
+          '<button type="button" class="icon-btn" onclick="removeSetItem()" aria-label="' + esc(title) + ' aus der Setlist nehmen">' + ic('trash') + '</button></div>' +
+          '<input class="set-note" aria-label="Notiz f\u00fcr diesen Auftritt" placeholder="Notiz f\u00fcr diesen Auftritt, z. B. Kapo 2" maxlength="500" autocomplete="off" value="' + esc(x.note || '') + '" onchange="changeSetItem(\'note\',this.value)"></div>' : '') + '</li>';
+    }).join('') + '</ol>' + (items.length ? '' : '<div class="empty-state">Noch keine Songs in dieser Setlist.</div>') +
+    '<div class="set-add">' + (setWide() ? '' : '<button type="button" class="btn quiet" onclick="setPickMode(true)">' + ic('plus') + 'Songs</button>') + '<button type="button" class="btn quiet" onclick="addSetPause()">' + SET_CUP + 'Pause</button></div>';
+}
+const SET_CUP = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM16 9.5h1.5a2.5 2.5 0 010 5H16"/></svg>';
+const SET_GRAB = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></svg>';
+function changeSetlist(field, value) {
+  const set = getSetlist(setNow);
+  if (!set) return;
+  if (field === 'name') set.name = value.trim().slice(0, 160) || 'Neue Setlist';
+  else { set[field] = value; if (field === 'time' && value && !set.date) set.date = localDay(); }
+  saveSetlists();
+  if (field !== 'name') renderSetOrder();
+}
+function openSetItem(id) { setOpen = setOpen === id ? null : id; renderSetOrder(); byId('setList').querySelector('[data-id="' + id + '"] .set-main')?.focus({ preventScroll: true }); }
+function changeSetItem(field, value) {
+  const x = getSetlist(setNow)?.items.find(i => i.id === setOpen);
+  if (!x) return;
+  if (field === 'pause') x.pause = clamp(Math.round(+value) || 15, 1, 240);
+  else if (value.trim()) x[field] = value.trim(); else delete x[field];
+  saveSetlists();
+  if (field !== 'note') renderSetOrder();
+}
+function moveSetItem(d) {
+  const set = getSetlist(setNow), shown = setItems(set), i = shown.findIndex(x => x.id === setOpen), other = shown[i + d];
+  if (!other) return;
+  const a = set.items.indexOf(shown[i]), b = set.items.indexOf(other);
+  [set.items[a], set.items[b]] = [set.items[b], set.items[a]];
+  setChanged();
+  byId('setList').querySelector('.set-item.on')?.scrollIntoView({ block: 'nearest' });
+}
+function removeSetItem() { const set = getSetlist(setNow); set.items = set.items.filter(x => x.id !== setOpen); setOpen = null; setChanged(); }
+function addSetPause() { const x = { id: uid(), pause: 15 }; getSetlist(setNow).items.push(x); setOpen = x.id; setChanged(); }
+function setChanged() { saveSetlists(); renderSetOrder(); renderSetPicks(); renderSetBar(); }
+function openSetlistMenu() {
+  const set = getSetlist(setNow);
+  openActionSheet(set.name, [
+    { icon: 'copy', label: 'Duplizieren', run: () => { const copy = cleanSetlist({ ...set, id: uid(), name: set.name + ' (Kopie)', date: '', time: '', createdAt: '' }); copy.items.forEach(x => { x.id = uid(); }); setlists.push(copy); saveSetlists(); openSetlist(copy.id); toast('Kopie erstellt'); } },
+    { icon: 'export', label: 'Als Text teilen', run: () => shareSetlist(set) },
+    { icon: 'trash', label: 'Setlist l\u00f6schen', danger: true, run: () => { if (!confirm('\u201e' + set.name + '\u201c l\u00f6schen? Die Songs bleiben erhalten.')) return; setlists = setlists.filter(s => s !== set); saveSetlists(); homeTab = 'sets'; showSongList(); toast('Setlist gel\u00f6scht'); } },
+  ]);
+}
+async function shareSetlist(set) {
+  let no = 0;
+  const text = [set.name, setWhen(set), '', ...setItems(set).map(x => x.songId ? ++no + '. ' + getSong(x.songId).title + (x.key ? ' (' + x.key + ')' : '') + (x.note ? ' \u2013 ' + x.note : '') : '   Pause, ' + x.pause + ' Min')].filter((l, i) => l || i === 2).join('\n');
+  try { if (navigator.share) { await navigator.share({ title: set.name, text }); return; } await navigator.clipboard.writeText(text); toast('Setlist kopiert'); }
+  catch (e) { if (e.name !== 'AbortError') toast('Teilen ist hier nicht m\u00f6glich.'); }
+}
+function addToSetlist(songId) {
+  openActionSheet('Zu welcher Setlist?', [...setlists.map(s => ({ icon: s.items.some(x => x.songId === songId) ? 'check' : 'songs', label: s.name, run: () => {
+    if (s.items.some(x => x.songId === songId)) { toast('Der Song steht schon in dieser Setlist.'); return; }
+    s.items.push({ id: uid(), songId }); saveSetlists(); toast('Hinzugef\u00fcgt zu \u201e' + s.name + '\u201c');
+  } })), { icon: 'plus', label: 'Neue Setlist', run: () => { newSetlist(songId); setPickMode(false); } }]);
+}
+// Ziehen am Griff: die Zeile wandert mit, sobald sie die Mitte der naechsten erreicht
+(function wireSetDrag() {
+  const view = document.getElementById('setlistView'); // laeuft beim Laden, byId gibt es erst spaeter
+  if (!view?.addEventListener) return;
+  let drag = null;
+  const place = () => {
+    const y = drag.y - drag.off, rows = [...byId('setList').children], i = rows.indexOf(drag.el);
+    drag.el.style.transform = '';
+    const top = drag.el.offsetTop, box = byId('setList').getBoundingClientRect().top, now = y - box, h = drag.el.offsetHeight;
+    const prev = rows[i - 1], next = rows[i + 1];
+    if (prev && now < prev.offsetTop + prev.offsetHeight / 2) prev.before(drag.el);
+    else if (next && now + h > next.offsetTop + next.offsetHeight / 2) next.after(drag.el);
+    drag.el.style.transform = 'translateY(' + (y - drag.el.getBoundingClientRect().top) + 'px)';
+  };
+  view.addEventListener('pointerdown', e => {
+    const grab = e.target.closest('.set-grab');
+    if (!grab || (e.pointerType === 'mouse' && e.button)) return;
+    e.preventDefault();
+    if (setOpen) { const id = grab.closest('.set-item').dataset.id; setOpen = null; renderSetOrder(); drag = { el: byId('setList').querySelector('[data-id="' + id + '"]') }; }
+    else drag = { el: grab.closest('.set-item') };
+    drag.y = e.clientY; drag.off = Math.min(e.clientY - drag.el.getBoundingClientRect().top, drag.el.offsetHeight); drag.id = e.pointerId;
+    drag.el.classList.add('dragging');
+    drag.timer = setInterval(() => { // am Rand mitscrollen
+      const h = window.innerHeight, d = drag.y < Math.min(130, h * .2) ? -9 : drag.y > h - Math.min(150, h * .2) ? 9 : 0;
+      if (d) { const wide = getComputedStyle(byId('setOrder')).overflowY === 'auto'; if (wide) byId('setOrder').scrollTop += d; else pageScrollTo(0, pageScrollY() + d); place(); }
+    }, 16);
+  });
+  document.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { drag.y = e.clientY; place(); } });
+  const drop = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    clearInterval(drag.timer);
+    drag = null;
+    const set = getSetlist(setNow), order = [...byId('setList').children].map(li => li.dataset.id), shown = order.map(id => set.items.find(x => x.id === id));
+    set.items = [...shown, ...set.items.filter(x => !shown.includes(x))];
+    setChanged();
+  };
+  document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+})();
+
+// --- Buehne: Plan, Player, Uebergang ---
+const stageItems = () => setItems(getSetlist(stage.id) || { items: [] });
+function stageSaved(set) {
+  try { const s = JSON.parse(localStorage.getItem(STAGE_KEY)); return s && s.id === set.id && Date.now() - s.at < 12 * 36e5 && s.pos > 0 && s.pos < setItems(set).length ? s : null; } catch (_) { return null; }
+}
+function saveStage() { try { localStorage.setItem(STAGE_KEY, JSON.stringify({ id: stage.id, pos: stage.pos, done: stage.done, at: Date.now() })); } catch (_) {} }
+function openStage(id, fresh) {
+  const set = getSetlist(id);
+  if (!set || !setFacts(set).count) { toast('Diese Setlist hat noch keine Songs.'); return; }
+  const saved = !fresh && stageSaved(set);
+  stage = { id, pos: saved ? saved.pos : 0, done: saved && Array.isArray(saved.done) ? saved.done : [], card: false, awake: null };
+  if (pedalStored('songchord_midi') === '1') connectPedalMidi();
+  showStage(false);
+}
+function showStage(card) {
+  stage.card = card; stageSong = null;
+  document.body.classList.remove('on-stage');
+  setView('stageView');
+  saveStage(); renderStage();
+  requestWakeLock().then(ok => { if (stage) { stage.awake = ok; renderStageAwake(); } });
+}
+function leaveStage() { stage = null; stageSong = null; document.body.classList.remove('on-stage'); }
+function endStage() { homeTab = 'sets'; leaveStage(); showSongList(); }
+const stageNo = i => stageItems().slice(0, i + 1).filter(x => x.songId).length;
+const stageTitle = x => !x ? 'Ende' : x.pause ? 'Pause' : getSong(x.songId).title;
+function stageDots() { return '<div class="stage-dots" aria-hidden="true">' + stageItems().map((x, i) => '<i class="' + (x.pause ? 'brk ' : '') + (i === stage.pos ? 'now' : stage.done.includes(x.id) ? 'done' : '') + '"></i>').join('') + '</div>'; }
+function stageSub(song) { const items = stageItems(), n = items.filter(x => x.songId).length; return stageNo(stage.pos) + ' von ' + n + (capoOf(song) ? ' \u00b7 ' + capoText(song) : '') + ' \u00b7 Danach: ' + stageTitle(items[stage.pos + 1]); }
+function renderStage() {
+  const items = stageItems(), x = items[stage.pos], set = getSetlist(stage.id), box = byId('stageView'), n = items.filter(i => i.songId).length;
+  if (stage.card && x) {
+    const song = x.songId && getSong(x.songId), before = items[stage.pos - 1], names = song ? [...songChordMap(stageCopy(x) || song).values()].slice(0, 6) : [];
+    box.innerHTML = '<div class="stage-card">' + stageDots() + '<div class="stage-top"><button type="button" class="head-text" onclick="showStage(false)">' + ic('back') + 'Plan</button>' + (before ? '<span>' + ic('check') + esc(stageTitle(before)) + '</span>' : '') + '</div>' +
+      '<div class="stage-mid"><p>' + (song ? 'Als N\u00e4chstes' : 'Jetzt') + '</p><h2>' + esc(stageTitle(x)) + '</h2><p class="sub">' + esc(song ? setSub(x, song) : x.pause + ' Minuten') + '</p>' + (names.length ? chordChips(names) : '') + (x.note ? '<div class="set-note-box">' + esc(x.note) + '</div>' : '') + '<p>Danach ' + esc(stageTitle(items[stage.pos + 1])) + '</p></div>' +
+      '<button type="button" class="btn stage-go" onclick="stageGo()">' + (song ? ic('play') + 'Song \u00f6ffnen' : 'Pause beenden') + '</button><p class="stage-foot">oder Pedal treten</p></div>';
+    box.querySelector('.stage-go').focus({ preventScroll: true });
+    return;
+  }
+  const over = !x || stage.over;
+  box.innerHTML = '<div class="stage-plan"><div class="stage-top"><button type="button" class="head-text" onclick="endStage()">' + ic('back') + 'Beenden</button><b>' + esc(set.name) + '</b><span>' + (over ? n + ' Songs' : stageNo(stage.pos) + ' von ' + n) + '</span></div><p id="stageAwake" role="status"></p><ol>' +
+    items.map((i, k) => { const song = i.songId && getSong(i.songId); return '<li><button type="button" class="' + (k === stage.pos && !over ? 'now' : stage.done.includes(i.id) ? 'done' : '') + '"' + (k === stage.pos && !over ? ' aria-current="true"' : '') + ' onclick="stagePick(' + k + ')"><span class="no">' + (song ? stageNo(k) : SET_CUP) + '</span><span class="txt"><b>' + esc(stageTitle(i)) + '</b><small>' + esc(song ? setSub(i, song) : i.pause + ' Min') + (i.note ? ' \u00b7 ' + esc(i.note) : '') + '</small></span>' + (stage.done.includes(i.id) ? ic('check') : '') + '</button></li>'; }).join('') + '</ol></div>' +
+    '<div class="stage-bar">' + (over ? '<button type="button" class="btn" onclick="openStage(stage.id,true)">Noch einmal von vorn</button>' : (stage.done.length ? '<button type="button" class="btn quiet" onclick="openStage(stage.id,true)">Von vorn</button>' : '') + '<button type="button" class="btn" onclick="stageGo()"><span>' + ic('play') + '</span><span class="cut">' + esc(stageTitle(x)) + '</span></button>') + '</div>';
+  renderStageAwake();
+  box.querySelector('.now')?.scrollIntoView({ block: 'center' });
+}
+function renderStageAwake() {
+  const el = byId('stageAwake');
+  if (!el || stage.awake === null) return;
+  el.className = stage.awake ? 'ok' : 'warn';
+  el.textContent = stage.awake ? '\u2713 Bildschirm bleibt an' : 'Der Bildschirm kann ausgehen. Stell am Ger\u00e4t die automatische Sperre auf \u201eNie\u201c und schalte den Stromsparmodus aus.';
+}
+function stagePick(i) { stage.pos = i; stage.over = false; saveStage(); renderStage(); }
+// Andere Tonart nur fuer den Auftritt: eine Kopie, der Song selbst bleibt unveraendert
+function stageCopy(x) {
+  const song = songs.find(s => s.id === x.songId);
+  if (!song || (!x.key && x.capo === undefined) || songHasCustomGrips(song)) return null;
+  const base = x.capo === undefined ? capoOf(song) : capoBase(song), capo = x.capo === undefined ? base : capoNum(x.capo), now = shiftKey(song.key, base), want = x.key || now;
+  const from = noteToSemitone(parseChordRoot(now)?.root), to = noteToSemitone(parseChordRoot(want)?.root);
+  if (from === undefined || to === undefined) return null;
+  const up = ((to - from + base - capo) % 12 + 12) % 12;
+  if (!up && capo === capoOf(song)) return null;
+  const copy = JSON.parse(JSON.stringify(song));
+  shiftChords(copy, up > 6 ? up - 12 : up, capo ? shiftKey(want, -capo) : want);
+  copy.capo = capo;
+  return copy;
+}
+// Tempo und Zeilenlaenge gehoeren zum Song, auch wenn gerade die Kopie gespielt wird
+function keepStageSettings() {
+  const song = stageSong && songs.find(s => s.id === stageSong.id);
+  if (song) ['bpm', 'meter', 'chordEvery', 'chordSec', 'scrollSpeed', 'lineBars'].forEach(k => { if (stageSong[k] === undefined) delete song[k]; else song[k] = stageSong[k]; });
+}
+function stageGo() {
+  const x = stageItems()[stage.pos];
+  if (!x) return;
+  if (x.pause) { if (stage.card) stageNext(); else showStage(true); return; }
+  stageSong = stageCopy(x);
+  rememberSong(x.songId);
+  playReturnToList = false;
+  document.body.classList.add('on-stage');
+  openPlayScreen();
+}
+// Song oder Pause fertig: weiter zum Uebergang, nach dem letzten zurueck in den Plan
+function stageNext() {
+  if (!stage) return;
+  const items = stageItems(), x = items[stage.pos];
+  if (x && !stage.done.includes(x.id)) stage.done.push(x.id);
+  if (document.body.dataset.view === 'viewPlay') closePlayer();
+  if (stage.pos + 1 >= items.length) { stage.over = true; showStage(false); try { localStorage.removeItem(STAGE_KEY); } catch (_) {} toast('Geschafft! Das war der letzte Song.'); return; }
+  stage.pos++;
+  showStage(true);
+}
+function stagePedal(action) {
+  if (action !== 'prev') { if (!stage.over) stageGo(); }
+  else if (stage.card) showStage(false);
+  else if (stage.pos) stagePick(stage.pos - 1);
+}
+const stageNote = () => { const x = stage && stageItems()[stage.pos]; return x?.note ? '<div class="set-note-box">' + esc(x.note) + '</div>' : ''; };
+
+// ===== Akkorde einspielen: Mikrofon hoert zu und setzt den erkannten Akkord ans gewaehlte Wort =====
+// Alles laeuft auf dem Geraet, es wird nichts aufgenommen oder gespeichert.
+const MIC_FFT = 8192, MIC_FRAMES = 7;
+const MIC_SHAPES = [['', [0, 4, 7]], ['m', [0, 3, 7]], ['7', [0, 4, 7, 10]], ['m7', [0, 3, 7, 10]], ['maj7', [0, 4, 7, 11]], ['sus4', [0, 5, 7]], ['sus2', [0, 2, 7]], ['dim', [0, 3, 6]]];
+let chordMic = null;
+// Klangfarbe aus dem Spektrum: nur echte Spitzen zaehlen, Obertoene werden vom Grundton abgezogen
+function micChroma(db, rate) {
+  const bin = rate / MIC_FFT, amp = new Map();
+  const lo = Math.max(2, Math.floor(72 / bin)), hi = Math.min(db.length - 3, Math.ceil(2200 / bin));
+  let top = -Infinity;
+  for (let i = lo; i <= hi; i++) if (db[i] > top) top = db[i];
+  if (!Number.isFinite(top)) return null;
+  for (let i = lo; i <= hi; i++) {
+    if (db[i] < top - 42 || db[i] <= db[i - 1] || db[i] < db[i + 1]) continue;
+    const a = db[i - 1], b = db[i], c = db[i + 1], shift = (a - c) / (2 * (a - 2 * b + c)) || 0;
+    const midi = 69 + 12 * Math.log2((i + shift) * bin / 440), note = Math.round(midi);
+    if (Math.abs(midi - note) > .42) continue;
+    amp.set(note, Math.max(amp.get(note) || 0, Math.pow(10, b / 20)));
+  }
+  const clean = new Map(amp);
+  [...amp.keys()].sort((x, y) => x - y).forEach(n => [[12, .5], [19, .45], [24, .3], [28, .3], [31, .2], [34, .15], [36, .15]].forEach(([up, part]) => { if (clean.has(n + up)) clean.set(n + up, Math.max(0, clean.get(n + up) - part * clean.get(n))); }));
+  const out = new Array(12).fill(0);
+  let bass = null;
+  [...clean.keys()].sort((x, y) => x - y).forEach(n => { const v = Math.sqrt(clean.get(n)); out[n % 12] += v * (n < 72 ? 1 : .6); if (bass === null && clean.get(n) > .12 * Math.max(...amp.values())) bass = n % 12; });
+  const max = Math.max(...out);
+  return max > 0 ? { v: out.map(x => x / max), bass } : null;
+}
+// Rangliste; Akkorde aus Song und Tonart werden bei fast gleicher Wertung bevorzugt
+function micRank(chroma, bass, prefer) {
+  const norm = Math.hypot(...chroma) || 1, list = [];
+  for (let root = 0; root < 12; root++) MIC_SHAPES.forEach(([mod, tones]) => {
+    const has = tones.map(t => chroma[(root + t) % 12]), rest = chroma.reduce((s, v) => s + v, 0) - has.reduce((s, v) => s + v, 0);
+    const id = root + '|' + mod;
+    let score = has.reduce((s, v) => s + v, 0) / (norm * Math.sqrt(tones.length)) - .035 * rest - (Math.min(...has) < .18 ? .14 : 0);
+    if (mod) score -= mod === 'm' ? 0 : .035;
+    if (bass === root) score += .05;
+    if (prefer.has(id)) score += .03;
+    list.push({ root, mod, score });
+  });
+  return list.sort((a, b) => b.score - a.score);
+}
+function micPrefer(song) {
+  const set = new Set(), add = name => { const p = parseChordRoot(plainChord(name)), pc = p && noteToSemitone(p.root); if (pc !== undefined && pc !== null) set.add(pc + '|' + p.modifier); };
+  sectionChords(song).flat().forEach(add);
+  const p = parseChordRoot(song.key || 'C'), root = p && noteToSemitone(p.root);
+  if (root !== undefined && root !== null) (/^m(?!aj)/.test(p.modifier) ? [[0, 'm'], [3, ''], [5, 'm'], [7, 'm'], [7, ''], [8, ''], [10, '']] : [[0, ''], [2, 'm'], [4, 'm'], [5, ''], [7, ''], [9, 'm']]).forEach(([d, m]) => set.add((root + d) % 12 + '|' + m));
+  return set;
+}
+// Schreibweise wie im Song (Bb statt A#), sonst nach Tonart
+function micName({ root, mod }, song) {
+  const used = sectionChords(song).flat().find(c => { const p = parseChordRoot(plainChord(c)); return p && p.modifier === mod && noteToSemitone(p.root) === root; });
+  return used ? plainChord(used) : transposeChord('C' + mod, root, getAccidentalPreference(song.key || 'C'));
+}
+async function startChordMic() {
+  if (chordMic) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const m = chordMic = { state: 'ask', frames: [], quiet: 0, floor: .002, armed: true, peak: 0, name: '', alts: [], since: 0 };
+  if (!navigator.mediaDevices?.getUserMedia || !AC) { m.state = 'none'; paintChordMic(); return; }
+  try {
+    stopPlayback(); stopStudioChannel('preview');
+    m.ctx = new AC();
+    if (m.ctx.state === 'suspended') m.ctx.resume().catch(() => {});
+    m.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (chordMic !== m) { releaseChordMic(m); return; }
+    m.source = m.ctx.createMediaStreamSource(m.stream);
+    m.node = m.ctx.createAnalyser(); m.node.fftSize = MIC_FFT; m.node.smoothingTimeConstant = 0;
+    m.source.connect(m.node);
+    m.db = new Float32Array(m.node.frequencyBinCount); m.wave = new Float32Array(2048);
+    m.state = 'listen';
+    m.timer = setInterval(chordMicTick, 60);
+  } catch (err) { if (chordMic !== m) return; releaseChordMic(m); m.state = err?.name === 'NotAllowedError' ? 'denied' : 'none'; }
+  paintChordMic();
+}
+function releaseChordMic(m) {
+  clearInterval(m.timer);
+  m.stream?.getTracks().forEach(t => t.stop());
+  if (m.ctx && m.ctx.state !== 'closed') m.ctx.close().catch(() => {});
+  m.stream = m.ctx = null;
+}
+function stopChordMic() { if (chordMic) { const m = chordMic; chordMic = null; releaseChordMic(m); } }
+function chordMicTick() {
+  const m = chordMic;
+  if (!m || !ed || m.state !== 'listen') return;
+  m.node.getFloatTimeDomainData(m.wave);
+  const rms = Math.sqrt(m.wave.reduce((s, v) => s + v * v, 0) / m.wave.length), gate = clamp(m.floor * 2.5, .003, .02);
+  const bar = byId('micLevel');
+  if (bar) bar.style.transform = 'scaleX(' + Math.min(1, Math.sqrt(rms) * 2.4).toFixed(3) + ')';
+  if (rms < gate) { // still: Grundrauschen nachfuehren und fuer den naechsten Anschlag bereit sein
+    m.floor = rms < m.floor ? m.floor * .6 + rms * .4 : Math.min(rms, m.floor * 1.01); // Ausklingen ist kein Rauschen
+    m.frames = []; m.since = 0; m.low = 0;
+    if (++m.quiet > 2) m.armed = true;
+    return;
+  }
+  m.quiet = 0;
+  // Neuer Anschlag, waehrend der alte Akkord noch klingt
+  if (!m.armed) {
+    m.low = m.low ? Math.min(m.low * 1.01, rms) : rms;
+    if (rms < m.low * 1.7) return;
+    m.armed = true; m.frames = [];
+  }
+  if (!m.frames.length && !m.since) { m.since = performance.now(); return; }
+  if (performance.now() - m.since < 150) return; // Anschlaggeraeusch abwarten
+  m.node.getFloatFrequencyData(m.db);
+  const c = micChroma(m.db, m.ctx.sampleRate);
+  if (!c) return;
+  const capo = capoOf(getSong(currentSongId)); // gehoert wird der Klang, eingesetzt der Griff hinter dem Kapo
+  if (capo) { c.v = c.v.map((_, i) => c.v[(i + capo) % 12]); if (c.bass !== null) c.bass = (c.bass - capo + 12) % 12; }
+  m.frames.push(c);
+  if (m.frames.length < MIC_FRAMES) return;
+  const song = getSong(currentSongId), prefer = micPrefer(song), sum = new Array(12).fill(0), bassCount = {};
+  m.frames.forEach(f => { f.v.forEach((v, i) => { sum[i] += v / m.frames.length; }); if (f.bass !== null) bassCount[f.bass] = (bassCount[f.bass] || 0) + 1; });
+  const bass = +Object.keys(bassCount).sort((a, b) => bassCount[b] - bassCount[a])[0], rank = micRank(sum, bass, prefer);
+  const steady = m.frames.filter(f => { const top = micRank(f.v, f.bass, prefer)[0]; return top.root === rank[0].root; }).length;
+  if (rank[0].score < .8 || steady < MIC_FRAMES * .6) { // unklar: weiter zuhoeren
+    m.frames.shift();
+    if (performance.now() - m.since > 2600 && !m.hint) { m.hint = true; paintChordMic(); }
+    return;
+  }
+  m.frames = []; m.since = 0; m.armed = false; m.low = rms; m.hint = false;
+  m.alts = [...new Set(rank.slice(0, 9).map(x => micName(x, song)))].slice(0, 6);
+  useMicChord(m.alts[0]);
+}
+function useMicChord(name) { if (chordMic) chordMic.name = name; if (!setEditorChord(name) && chordMic) chordMic.name = ''; paintChordMic(); }
+function edMicHtml() {
+  const m = chordMic || { state: 'ask', alts: [] }, word = ed.sel ? 'an dieser Stelle' : edRowBlank(ed.cur) ? 'f\u00fcr diese Zeile' : 'f\u00fcr \u201e' + ed.doc.t.slice(...edWord(ed.cur)) + '\u201c';
+  if (m.state === 'denied' || m.state === 'none') return '<div class="ed-mic"><div class="ed-hold">' + (m.state === 'denied' ? 'Das Mikrofon ist f\u00fcr diese App gesperrt. Erlaube es in den Einstellungen deines Browsers und versuche es noch einmal.' : 'Hier ist kein Mikrofon verf\u00fcgbar.') + '</div><button type="button" class="ed-btn" onclick="stopChordMic();startChordMic();renderEditorDock()">Nochmal versuchen</button></div>';
+  const now = m.name && edChord()?.ref.chord === m.name ? m.name : '';
+  return '<div class="ed-mic"><div class="mic-now"><span class="mic-chord"' + (now ? ' style="' + chordBg(now) + '"' : '') + '>' + (now ? esc(now) : ic('mic')) + '</span><p role="status">' + (m.state === 'ask' ? 'Bitte das Mikrofon erlauben.' : now ? 'Eingesetzt. Stimmt nicht? Spiel ihn nochmal oder w\u00e4hle unten. Dann tippe aufs n\u00e4chste Wort.' : m.hint ? 'Noch nicht erkannt. Spiel alle T\u00f6ne zusammen, etwas lauter und n\u00e4her am Ger\u00e4t.' : 'Spiel den Akkord ' + esc(word) + '.') + '</p></div>' +
+    '<div class="mic-level" aria-hidden="true"><i id="micLevel"></i></div>' + (now ? '<div class="ed-strip" data-keep="mic">' + m.alts.map(c => edKey(c, '', 'useMicChord')).join('') + '</div>' : '') + '</div>';
+}
+function paintChordMic() { if (ed && !ed.kbd && edPalette === 'mic') renderEditorDock(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && chordMic) { stopChordMic(); if (edPalette === 'mic') { edPalette = 'fit'; if (ed && !ed.kbd) renderEditorDock(); } } });
+
 function setSongHeader() {
   document.body.classList.toggle('song-editing', !!ed);
   if (ed) {
@@ -3710,7 +4396,7 @@ function renderSongLine() {
   const t = tempoOf(song);
   byId('songHeadline').textContent = song.title;
   byId('songByline').textContent = song.artist || '';
-  byId('songMetaLine').textContent = ['Tonart ' + song.key, t.bpm + ' BPM', t.meter + '-Takt', song.notes].filter(Boolean).join(' \u00b7 ');
+  byId('songMetaLine').textContent = ['Tonart ' + soundKey(song), capoLine(song), t.bpm + ' BPM', t.meter + '-Takt', song.notes].filter(Boolean).join(' \u00b7 ');
 }
 
 // --- Leiste: Abspielen mit Optionen ---
@@ -3773,6 +4459,7 @@ function finishSongEditing() {
 function closeEditor() {
   if (!ed) return;
   clearTimeout(ed.timer);
+  stopChordMic(); if (edPalette === 'mic') edPalette = 'fit';
   stopPlayback(); closeChordPopup();
   byId('edText').blur();
   ed = null;
@@ -3920,7 +4607,7 @@ function renderEditorHint() {
 }
 
 // --- Editor: Akkorde setzen, verschieben, loeschen ---
-function hearChord(name) { playStudioChord(name, selectedStudioInstrument(), 2, 'preview'); }
+function hearChord(name) { if (chordMic) return; playStudioChord(capoSound(name, capoOf(getSong(currentSongId))), selectedStudioInstrument(), 2, 'preview'); }
 function refreshEditor() { drawEditor(); renderEditorDock(); updateSongEditControls(); }
 function selectEditorChord(x) {
   stopPlayback();
@@ -4129,7 +4816,7 @@ function pickNextChord(name) {
   if (!lane && (edChord() || edHeadAt(ed.cur))) { stopPlayback(); ed.arm = name; hearChord(name); renderEditorDock(); return; }
   setEditorChord(name);
 }
-function setEditorPalette(v) { edPalette = v; ed.arm = null; savePlayerPref('songchord_edit_palette', v); renderEditorDock(); }
+function setEditorPalette(v) { edPalette = v; ed.arm = null; if (v === 'mic') startChordMic(); else { stopChordMic(); savePlayerPref('songchord_edit_palette', v); } renderEditorDock(); }
 function renderEditorDock() {
   const dock = byId('songDock'), song = getSong(currentSongId), scroll = {};
   dock.querySelectorAll('[data-keep]').forEach(el => { scroll[el.dataset.keep] = el.scrollLeft; });
@@ -4155,8 +4842,8 @@ function renderEditorDock() {
           (chord ? '<button type="button" class="ed-btn icon" onclick="deleteEditorChord()" aria-label="Akkord l\u00f6schen">' + ic('trash') + '</button>' : '') +
           '<button type="button" class="ed-btn icon" onclick="stepEditor(-1)" aria-label="' + (ed.sel ? 'Akkord nach links' : 'Wort zur\u00fcck') + '">' + ic('back') + '</button>' +
           '<button type="button" class="ed-btn icon" onclick="stepEditor(1)" aria-label="' + (ed.sel ? 'Akkord nach rechts' : 'Wort weiter') + '">' + ic('next') + '</button></div>' +
-          '<div class="seg" role="group" aria-label="Akkordauswahl">' + [['fit', 'Passend'], ['song', 'Im Song'], ['all', 'Alle']].map(([k, l]) => '<button type="button" class="' + (edPalette === k ? 'active' : '') + '" aria-pressed="' + (edPalette === k) + '" onclick="setEditorPalette(\'' + k + '\')">' + l + '</button>').join('') + '</div>' +
-          (edPalette === 'fit' ? edFitHtml(song, strip) : edPalette === 'song' ?
+          '<div class="seg" role="group" aria-label="Akkordauswahl">' + [['fit', 'Passend'], ['song', 'Im Song'], ['all', 'Alle'], ['mic', 'Spielen']].map(([k, l]) => '<button type="button"' + (k === 'mic' ? ' aria-label="Akkord einspielen"' : '') + ' class="' + (edPalette === k ? 'active' : '') + '" aria-pressed="' + (edPalette === k) + '" onclick="setEditorPalette(\'' + k + '\')">' + (k === 'mic' ? ic('mic') : '') + l + '</button>').join('') + '</div>' +
+          (edPalette === 'mic' ? edMicHtml() : edPalette === 'fit' ? edFitHtml(song, strip) : edPalette === 'song' ?
             edSongChords().length ? '<div class="ed-label">Akkorde dieses Songs</div><div class="ed-strip wrap">' + edSongChords().map(c => edKey(c, '', 'setEditorChord')).join('') + '</div>' : '<div class="ed-hold">Dieser Song hat noch keine Akkorde.</div>' :
           '<div class="ed-label">Grundton</div>' + strip('roots', roots.map(r => edKey(r, '', 'pickEditorRoot')).join('')) +
           (root ? '<div class="ed-label">Varianten von ' + esc(root) + '</div>' + strip('var-' + root, edVariants(root).map(c => edKey(c, '', 'pickEditorVariant')).join('') + '<button type="button" class="ed-key plain" onclick="openEditorPicker()">Weitere \u2026</button>') : '')));
@@ -4172,6 +4859,7 @@ function toggleEditorGrip() { edGripOn = !edGripOn; savePlayerPref('songchord_ed
 function setEditorTyping(on) {
   const el = byId('edText');
   ed.kbd = on; ed.panel = ''; ed.last = null; ed.arm = null;
+  if (on && edPalette === 'mic') { stopChordMic(); edPalette = 'fit'; }
   if (on) ed.sel = null;
   stopPlayback();
   el.inputMode = on ? 'text' : 'none';
@@ -4278,12 +4966,12 @@ try{
   const arr=JSON.parse(sessionStorage.getItem(SONG_EDIT_STORAGE)||'[]');
   if(Array.isArray(arr))for(const item of arr)if(Array.isArray(item)&&typeof item[0]==='string'&&Array.isArray(item[1]?.entries)&&item[1].entries.length<=SONG_EDIT_LIMIT&&Number.isInteger(item[1].cursor)&&item[1].cursor>=0&&item[1].cursor<=item[1].entries.length&&item[1].entries.every(e=>typeof e.before==='string'&&typeof e.after==='string'&&typeof e.label==='string'))editTimelines.set(item[0],item[1]);
 }catch(_){}
-function songEditState(song){return JSON.stringify({sections:song.sections,key:song.key,customGrips:song.customGrips});}
+function songEditState(song){return JSON.stringify({sections:song.sections,key:song.key,capo:song.capo,customGrips:song.customGrips});}
 function applySongEditState(song,state){
   const next=JSON.parse(state);
   if(!Array.isArray(next.sections))throw Error('Ungültiger Bearbeitungsstand');
   song.sections=next.sections;
-  for(const field of ['key','customGrips']){if(Object.prototype.hasOwnProperty.call(next,field))song[field]=next[field];else delete song[field];}
+  for(const field of ['key','capo','customGrips']){if(Object.prototype.hasOwnProperty.call(next,field))song[field]=next[field];else delete song[field];}
 }
 function captureSongEdit(song){return {state:songEditState(song),history:song.history===undefined?undefined:JSON.stringify(song.history)};}
 function rollbackSongEdit(song,before){applySongEditState(song,before.state);if(before.history===undefined)delete song.history;else song.history=JSON.parse(before.history);}
@@ -4520,7 +5208,7 @@ function exportSong(id) {
 function exportAllSongs() {
   if (!songs.length) { toast('Noch keine Songs zum Sichern'); return; }
   toast(songs.length + (songs.length === 1 ? ' Song' : ' Songs') + ' gesichert');
-  downloadJSON({ type:'songbook-export', songs, folders, exportedAt: new Date().toISOString() }, 'songbook-export.json');
+  downloadJSON({ type:'songbook-export', songs, folders, setlists, exportedAt: new Date().toISOString() }, 'songbook-export.json');
 }
 
 function downloadJSON(data, filename) {
@@ -5945,9 +6633,9 @@ function openTextFile(text, name) {
   openReview(text, {}, { title: name.replace(/\.[^.]+$/, '') });
 }
 function songsInFile(data) {
-  if (data.type === 'songbook-export' && Array.isArray(data.songs)) return [data.songs, data.folders];
+  if (data.type === 'songbook-export' && Array.isArray(data.songs)) return [data.songs, data.folders, data.setlists];
   if (data.type === 'rubichord-song' && data.song) return [[data.song]];
-  if (data.type === 'rubichord-backup' && data.settings) return [JSON.parse(data.settings.rubichord_songs || '[]').filter(s => !s.bundledId), JSON.parse(data.settings.rubichord_folders || '[]')];
+  if (data.type === 'rubichord-backup' && data.settings) return [JSON.parse(data.settings.rubichord_songs || '[]').filter(s => !s.bundledId), JSON.parse(data.settings.rubichord_folders || '[]'), JSON.parse(data.settings.rubichord_setlists || '[]')];
   if (data.title && Array.isArray(data.sections)) return [[data]];
   return null;
 }
@@ -5962,9 +6650,21 @@ async function checkImportedSongs(list) {
     return copy;
   });
 }
-const songContent = s => JSON.stringify([s.title, s.artist || '', s.key, s.bpm || null, s.notes || '', s.sections.map(x => [x.label || '', x.lines.map(l => [l.text || '', (l.chords || []).map(c => [c.chord, c.charIndex])])])]);
+const songContent = s => JSON.stringify([s.title, s.artist || '', s.key, capoOf(s), s.bpm || null, s.notes || '', s.sections.map(x => [x.label || '', x.lines.map(l => [l.text || '', (l.chords || []).map(c => [c.chord, c.charIndex])])])]);
 // Erst alles pruefen, hoechstens einmal fragen, dann alles auf einmal uebernehmen
-async function importSongs(list, folderList) {
+// Setlists aus einer Datei: gleiche ueberspringen, abweichende als eigene Fassung behalten
+function mergeImportedSetlists(list, folderList) {
+  let added = 0;
+  [...(Array.isArray(list) ? list : []), ...(Array.isArray(folderList) ? folderList.filter(f => f?.kind === 'setlist') : [])].forEach(raw => {
+    const set = cleanSetlist(raw), old = set && getSetlist(set.id);
+    if (!set || !set.items.some(x => getSong(x.songId)) || (old && JSON.stringify(old) === JSON.stringify(set))) return;
+    if (old) { set.id = uid(); set.name += ' (Import)'; }
+    setlists.push(set); added++;
+  });
+  if (added) saveSetlists();
+  return added;
+}
+async function importSongs(list, folderList, setList) {
   const incoming = await checkImportedSongs(list);
   const twin = song => songs.find(s => s.id === song.id);
   const same = song => { const existing = twin(song); return existing && (songContent(existing) === songContent(song)); };
@@ -5974,7 +6674,7 @@ async function importSongs(list, folderList) {
   const count = { added: 0, replaced: 0, kept: 0 };
   let single = null;
   try {
-    const folderMap = mergeImportedFolders(folderList);
+    const folderMap = mergeImportedFolders(Array.isArray(folderList) ? folderList.filter(f => f?.kind !== 'setlist') : folderList);
     for (const song of incoming.reverse()) {
       const existing = twin(song), assigned = Array.isArray(song.folderIds) || Object.prototype.hasOwnProperty.call(song, 'folderId');
       if (existing && (same(song) || choice === 'keep')) { count.kept++; single = existing.id; continue; }
@@ -5990,7 +6690,8 @@ async function importSongs(list, folderList) {
     throw err;
   }
   if (incoming.length === 1) showSong(single); else { showSongList(); pageScrollTo(0, 0); }
-  toast(importSummary(count));
+  const sets = mergeImportedSetlists(setList, folderList);
+  toast((sets ? importSummary(count).replace(/\.?$/, '.') : importSummary(count)) + (sets ? (sets === 1 ? ' 1 Setlist' : ' ' + sets + ' Setlists') + ' dazu.' : ''));
 }
 function importSummary({ added, replaced, kept }) {
   const n = (x, text) => x + (x === 1 ? ' Song ' : ' Songs ') + text;
@@ -7629,8 +8330,7 @@ function gripDelete(){
 function gripColorChanged(){(chordKind==='piano'?pianoEditor:gripEditor).color=byId('gripColor').value;}
 
 // Collect all chords in order for playback
-function collectPlaybackChords() {
-  const song = getSong(currentSongId);
+function collectPlaybackChords(song = getSong(currentSongId)) {
   if (!song) return [];
   const chords = [];
   song.sections.forEach(sec => {
@@ -7663,6 +8363,7 @@ function highlightChord(chordId) {
 }
 
 function playSong() {
+  if (chordMic) { stopChordMic(); edPalette = 'fit'; }
   if (isPlaying) { stopPlayback(); return; }
   if (!ed || flushText() === false) return;
   playbackChords = collectPlaybackChords();
@@ -7685,7 +8386,7 @@ async function playNextChord() {
   const instrument=selectedStudioInstrument();
   const token=songPlaybackEpoch, seconds=chordSecOf(getSong(currentSongId));
   highlightChord(entry.chordId);
-  await playChordSound(entry.chord,instrument,soundLenSec(getSong(currentSongId)));
+  await playChordSound(capoSound(entry.chord,capoOf(getSong(currentSongId))),instrument,soundLenSec(getSong(currentSongId)));
   if(!isPlaying||token!==songPlaybackEpoch)return;
   playbackIndex++;
   playbackTimer = setTimeout(playNextChord, seconds * 1000);
@@ -7757,27 +8458,31 @@ function openPlayScreen() {
   setView('viewPlay');
   if (pedalStored('songchord_midi') === '1') connectPedalMidi();
   byId('playScreenTitle').textContent = song.title;
-  byId('playSheetInner').innerHTML = song.sections.length ? renderReadonlyChordView(song)
-    : '<div class="empty-state">Dieser Song hat noch keinen Text.</div>';
+  byId('playSheetInner').innerHTML = stageNote() + (song.sections.length ? renderReadonlyChordView(playerSong())
+    : '<div class="empty-state">Dieser Song hat noch keinen Text.</div>');
   byId('playSheet').scrollTop = 0;
   indexPlayerSheet();
   applyPlayerLayout();
-  cpChords = collectPlaybackChords();
+  cpChords = collectPlaybackChords(playerSong());
+  cpTuning = tuningNow(song);
   resetTpGripLayout();
   resetChordPlayer();
   updateTempoUi();
   updateScrollUi();
   renderPlayer(true);
-  requestWakeLock();
+  byId('plSetDots').innerHTML = stage ? stageDots() : '';
 }
 
-function exitPlayScreen() {
+function closePlayer() {
   closePlayerSheet();
   stopAutoScroll();
   resetChordPlayer();
   cpChords = [];
   closeTeleprompter();
-  releaseWakeLock();
+}
+function exitPlayScreen() {
+  closePlayer();
+  if (stage) { showStage(false); return; }
   if (playReturnToList) showSongList();
   else showSong(currentSongId);
 }
@@ -7814,6 +8519,7 @@ function playerGoto(i) {
 }
 function playerStep(d) {
   const i = playerIndex();
+  if (stage && d > 0 && i === cpChords.length - 1 && (cpIsPlaying || playScreenMode === 'teleprompter')) { stageNext(); return; }
   if (i >= 0) playerGoto(i + d);
 }
 
@@ -7994,19 +8700,20 @@ function markPlayer(root, i, line) {
 let plKey = '', plMirrorSong = null;
 function renderPlayer(force) {
   if (document.body.dataset.view !== 'viewPlay') return;
+  if (cpChords.length && cpTuning !== tuningNow(getSong(currentSongId))) { refreshPlayerChords(); return; } // z. B. von Gitarre auf Klavier gewechselt
   const i = playerIndex(), type = playerDiagramType(), instrument = selectedStudioInstrument();
   const line = playScreenMode === 'teleprompter' ? tpLine : plBadgeLine[i] ?? 0;
   const key = [i, line, playScreenMode, playerView, type, instrument].join('|');
   if (!force && key === plKey) return;
   plKey = key;
-  const root = byId('viewPlay'), song = getSong(currentSongId), at = k => cpChords[k] ? cpChords[k].chord : '';
+  const root = byId('viewPlay'), song = getSong(currentSongId), key4 = playerCapo(song) ? song.key : soundKey(song), at = k => cpChords[k] ? cpChords[k].chord : '';
   root.dataset.mode = playScreenMode;
   root.dataset.diagram = type;
   const chord = at(i), next = at(i + 1), prev = at(i - 1);
   byId('plNow').style.cssText = chord ? chordBg(chord) : '';
   byId('plName').textContent = chord || '\u2013';
-  byId('plNotes').textContent = chord && type === 'piano' ? playerNoteNames(playerPianoNotes(chord), song.key, chord) : '';
-  byId('plGrip').innerHTML = playerGrip(chord, type, song.key);
+  byId('plNotes').textContent = chord && type === 'piano' ? playerNoteNames(playerPianoNotes(chord), key4, chord) : '';
+  byId('plGrip').innerHTML = playerGrip(chord, type, key4);
   byId('plNext').textContent = next || (cpChords.length ? 'Ende' : 'Keine Akkorde');
   byId('plNext').classList.toggle('long', !cpChords.length);
   byId('plNextCard').disabled = !next;
@@ -8026,7 +8733,7 @@ function renderPlayer(force) {
   markPlayer(byId('playSheetInner'), i, line);
   const track = byId('plTrack');
   if (playerView === 'track') {
-    track.innerHTML = cpChords.slice(i + 1, i + 7).map((c, k) => '<button type="button" class="pl-tile" data-i="' + (i + 1 + k) + '" aria-label="' + esc('Zu ' + c.chord + ' springen') + '"><b style="' + chordBg(c.chord) + '">' + esc(c.chord) + '</b>' + playerGrip(c.chord, type, song.key) + '</button>').join('');
+    track.innerHTML = cpChords.slice(i + 1, i + 7).map((c, k) => '<button type="button" class="pl-tile" data-i="' + (i + 1 + k) + '" aria-label="' + esc('Zu ' + c.chord + ' springen') + '"><b style="' + chordBg(c.chord) + '">' + esc(c.chord) + '</b>' + playerGrip(c.chord, type, key4) + '</button>').join('');
     track.scrollLeft = 0;
   } else track.innerHTML = '';
   renderPlayerMirror(i, line);
@@ -8142,7 +8849,89 @@ function previewSoundLen() {
   if (inPlayer && cpTimer) return;
   if (inPlayer && cpIsPlaying && !cpAuto) { playSustainedChord(cpChords[cpIndex - 1].chord); return; }
   const chord = (inPlayer && cpChords[Math.max(0, cpIndex - 1)]?.chord) || song?.sections.flatMap(s => s.lines.flatMap(l => l.chords || []))[0]?.chord || 'C';
-  playStudioChord(chord, selectedStudioInstrument(), Math.min(soundLenSec(song), 4), 'preview');
+  playStudioChord(capoSound(chord, inPlayer ? playerCapo(song) : capoOf(song)), selectedStudioInstrument(), Math.min(soundLenSec(song), 4), 'preview');
+}
+
+// --- Tonart und Kapodaster ---
+// Gespeichert sind immer die Griffe, die man sieht. Mit Kapo klingen sie um so viele Halbtoene hoeher.
+const CAPO_MAX = 11;
+const capoNum = v => Number.isInteger(v) && v > 0 ? Math.min(v, CAPO_MAX) : 0;
+const capoOf = song => capoNum(song?.capo);
+const notedCapo = song => capoNum(+(/\b[kc]apo\D{0,3}(\d{1,2})/i.exec(song?.notes || '') || [])[1]);
+const capoBase = song => Number.isInteger(song.capo) ? capoOf(song) : notedCapo(song);
+function shiftKey(key, steps) {
+  const p = parseChordRoot(key || 'C'), semi = p && noteToSemitone(p.root);
+  if (!steps || semi === undefined || semi === null) return key;
+  const to = ((semi + steps) % 12 + 12) % 12, same = k => { const q = parseChordRoot(k); return noteToSemitone(q.root) === to && q.modifier === p.modifier; };
+  return ALL_KEYS.find(same) || (steps > 0 ? CHROMATIC_SHARP : CHROMATIC_FLAT)[to] + p.modifier;
+}
+const soundKey = song => shiftKey(song.key, capoOf(song));
+const capoLine = song => capoOf(song) !== notedCapo(song) && capoText(song); // steht der Kapo schon in der Notiz daneben, nicht doppelt
+const capoText = song => capoOf(song) ? 'Kapo ' + capoOf(song) : '';
+function shiftChords(song, steps, key) {
+  const pref = getAccidentalPreference(key);
+  song.sections.forEach(sec => [...sec.lines.map(l => l.chords || []), ...Object.values(sec._spacerChords || {})].forEach(list => list.forEach(c => { c.chord = transposeChord(c.chord, steps, pref); })));
+  song.key = key;
+}
+// Klavier spielt die klingenden Akkorde, Gitarre die Griffe hinter dem Kapo
+const playerCapo = song => playerDiagramKind === 'piano' || (playerDiagramKind === 'auto' && !studioIsGuitar(selectedStudioInstrument())) ? 0 : capoOf(song);
+function playerSong() {
+  const song = getSong(currentSongId), capo = song ? capoOf(song) : 0;
+  if (!capo || playerCapo(song)) return song;
+  const copy = JSON.parse(JSON.stringify(song));
+  shiftChords(copy, capo, soundKey(song)); copy.capo = 0;
+  return copy;
+}
+const capoSound = (chord, capo) => capo ? transposeChord(chord, capo) : chord;
+function stepCapo(d) {
+  const song = getSong(currentSongId), base = songs.find(s => s.id === currentSongId), noted = !Number.isInteger(song.capo) && notedCapo(song);
+  const first = noted && d > 0, to = first ? noted : clamp(capoOf(song) + d, 0, CAPO_MAX), steps = first ? 0 : capoOf(song) - to; // Notierter Kapo: die Griffe stimmen schon
+  if (to === capoOf(song)) return;
+  if (steps && songHasCustomGrips(song)) { toast('Dieser Song enth\u00e4lt eigene Griffe und l\u00e4sst sich nicht umrechnen.'); return; }
+  if (typeof stage !== 'undefined' && stage) { stageTune(base, x => { x.capo = to; }); }
+  else {
+    if (flushText() === false) return;
+    const before = captureSongEdit(song);
+    shiftChords(song, steps, shiftKey(song.key, steps)); song.capo = to;
+    addHistory(song, 'Kapodaster', to ? 'Bund ' + to : 'Ohne');
+    if (!finishSongEdit(song, before, 'Kapodaster: ' + (to ? 'Bund ' + to : 'ohne'))) return;
+  }
+  tuningChanged();
+}
+function stepKey(d) {
+  const song = getSong(currentSongId);
+  if (typeof stage !== 'undefined' && stage) {
+    if (songHasCustomGrips(song)) { toast('Dieser Song enth\u00e4lt eigene Griffe und l\u00e4sst sich nicht umrechnen.'); return; }
+    stageTune(songs.find(s => s.id === currentSongId), x => { x.key = shiftKey(soundKey(song), d); });
+  } else transposeSong(d);
+  tuningChanged();
+}
+// Auf der Buehne gilt beides nur fuer diesen Auftritt
+function stageTune(base, change) {
+  const x = stageItems()[stage.pos];
+  change(x);
+  if (x.capo === base.capo || (!x.capo && !capoBase(base))) delete x.capo;
+  if (x.key === shiftKey(base.key, x.capo === undefined ? capoOf(base) : capoBase(base))) delete x.key;
+  saveSetlists();
+  stageSong = stageCopy(x);
+}
+function tuningChanged() {
+  if (document.body.dataset.view === 'viewPlay') { refreshPlayerChords(); renderPlayerSheet(); updateTempoUi(); }
+  else { renderSongMeta(); songSectionsChanged(); }
+}
+// Akkorde im Player austauschen, ohne die Stelle im Song zu verlieren
+let cpTuning = '';
+const tuningNow = song => song ? song.id + song.key + capoOf(song) + '|' + playerCapo(song) : '';
+function refreshPlayerChords() {
+  const song = playerSong();
+  cpTuning = tuningNow(getSong(currentSongId));
+  relayoutPlayer(() => { byId('playSheetInner').innerHTML = stageNote() + renderReadonlyChordView(song); indexPlayerSheet(); cpChords = collectPlaybackChords(song); });
+}
+function tuningRowsHtml(song, round) {
+  const capo = capoOf(song), noted = !Number.isInteger(song.capo) && notedCapo(song), piano = capo && !playerCapo(song);
+  const row = (label, small, value, k, less, more) => '<div class="opt-tune"><span>' + label + (small ? '<small>' + small + '</small>' : '') + '</span><span class="opt-key">' + round(k + ':-1', 'minus', less) + '<em aria-live="polite">' + value + '</em>' + round(k + ':1', 'plus', more) + '</span></div>';
+  return row('Tonart', typeof stage !== 'undefined' && stage ? 'nur f\u00fcr diesen Auftritt' : '', esc(soundKey(song)), 'key', 'Halbton runter', 'Halbton hoch') +
+    row('Kapodaster', capo ? (piano ? 'Klavier zeigt die klingenden Akkorde' : 'Griffe in ' + esc(song.key)) : noted ? 'In der Notiz: Bund ' + noted : '', capo ? 'Bund ' + capo : 'Ohne', 'capo', 'Kapo einen Bund tiefer', 'Kapo einen Bund h\u00f6her');
 }
 
 // --- Blatt "Wiedergabe" ---
@@ -8172,9 +8961,8 @@ function playbackOptionsHtml(inPlayer) {
     '<h4>Ansicht</h4><div class="pl-tiles">' + PLAYER_VIEWS.map(([k, l, icon]) => btn('view:' + k, k === playerView, l, icon)).join('') + '</div>' +
     (sound ? '<h4>Instrument</h4><div class="pl-tiles">' + PLAYER_INSTRUMENTS.map(g => btn('group:' + g[0], g === group, g[0], g[2])).join('') + '</div>' +
     '<div class="pl-chips">' + group[1].map(([k, l]) => btn('inst:' + k, k === instrument, l)).join('') + '</div>' : '') +
-    '<div class="pl-rows">' + (sound ? soundLenHtml(song) : '') +
-    (inPlayer ? '' : '<div class="opt-tempo"><span>Tempo<em id="dockTempoText"></em></span>' + round('bpm:-1', 'minus', 'Langsamer') + '<input type="range" id="dockTempo" data-k="tempo" min="' + BPM_MIN + '" max="' + BPM_MAX + '" value="' + t.bpm + '" aria-label="Tempo in BPM" oninput="setTempo({ bpm: +this.value })" onchange="saveSongs()">' + round('bpm:1', 'plus', 'Schneller') + '</div>' +
-      '<div><span>Transponieren</span><span class="opt-key">' + round('key:-1', 'minus', 'Halbton runter') + '<em>' + esc(song?.key) + '</em>' + round('key:1', 'plus', 'Halbton hoch') + '</span></div>') +
+    '<div class="pl-rows">' + tuningRowsHtml(song, round) + (sound ? soundLenHtml(song) : '') +
+    (inPlayer ? '' : '<div class="opt-tempo"><span>Tempo<em id="dockTempoText"></em></span>' + round('bpm:-1', 'minus', 'Langsamer') + '<input type="range" id="dockTempo" data-k="tempo" min="' + BPM_MIN + '" max="' + BPM_MAX + '" value="' + t.bpm + '" aria-label="Tempo in BPM" oninput="setTempo({ bpm: +this.value })" onchange="saveSongs()">' + round('bpm:1', 'plus', 'Schneller') + '</div>') +
     '<div><span>Textgr\u00f6\u00dfe</span><span class="pl-size"><button type="button" data-k="size:-2" onclick="playerSet(this.dataset.k)" aria-label="Text kleiner">A</button><em>' + Math.round(tpFontSizeVal / 19 * 100) + ' %</em><button type="button" data-k="size:2" onclick="playerSet(this.dataset.k)" aria-label="Text gr\u00f6\u00dfer">A</button></span></div>' +
     row('meter', 'Taktart', t.meter) + row('every', 'Akkordwechsel nach', CHORD_EVERY.find(([k]) => k === t.every)[1]) +
     (sound ? toggle('auto', 'Automatisch abspielen', cpAuto) : row('bars', 'Takte pro Textzeile', bars)) + toggle('diagram', 'Griffbild zeigen', playerDiagram) +
@@ -8196,7 +8984,8 @@ function songPlaybackSet(what, value) {
 function playerSet(action) {
   const [what, value] = action.split(':');
   if (what === 'pedal') { openPedalSetup(); return; }
-  if (what === 'key') { transposeSong(+value); return; }
+  if (what === 'key') { stepKey(+value); return; }
+  if (what === 'capo') { stepCapo(+value); return; }
   if (what === 'bpm') { nudgeBpm(+value); return; }
   if (what === 'lenunit') { setSoundLenUnit(value); if (document.body.dataset.view === 'viewPlay') renderPlayerSheet(); else renderSongDock(); return; }
   if (document.body.dataset.view !== 'viewPlay') { // Songseite: nur merken, der Player uebernimmt es beim Start
@@ -8383,7 +9172,7 @@ function updateTempoUi() {
   if (playScreenMode === 'teleprompter' && document.body.dataset.view === 'viewPlay') updateScrollUi();
   else updatePlayerTempo();
   renderBeats();
-  if (song) byId('playScreenSub').textContent = [song.artist, song.key, song.notes].filter(Boolean).join(' \u00b7 ');
+  if (song) byId('playScreenSub').textContent = stage ? stageSub(song) : [song.artist, soundKey(song), capoLine(song), song.notes].filter(Boolean).join(' \u00b7 ');
 }
 
 // --- Chord Player ---
@@ -8402,10 +9191,10 @@ function updateCpCta() {
   let icon = 'play', label = 'Abspielen';
   if (sound) {
     if (cpTimer) { icon = 'pause'; label = 'Pause'; }
-    else if (cpIsPlaying && cpIndex >= cpChords.length) { icon = 'top'; label = 'Von vorn'; }
+    else if (cpIsPlaying && cpIndex >= cpChords.length) { icon = stage ? 'step' : 'top'; label = stage ? 'N\u00e4chster Song' : 'Von vorn'; }
     else if (!cpAuto) { icon = 'step'; label = cpIsPlaying ? 'N\u00e4chster Akkord' : 'Ersten Akkord spielen'; }
   } else if (autoScroll.on) { icon = 'pause'; label = 'Pause'; }
-  else if (sheetMax() > 0 && byId('playSheet').scrollTop >= sheetMax() - 2) { icon = 'top'; label = 'Von vorn'; }
+  else if (sheetMax() > 0 && byId('playSheet').scrollTop >= sheetMax() - 2) { icon = stage ? 'step' : 'top'; label = stage ? 'N\u00e4chster Song' : 'Von vorn'; }
   btn.disabled = sound && !cpChords.length;
   if (btn.dataset.icon !== icon) { btn.dataset.icon = icon; btn.innerHTML = ic(icon); }
   btn.setAttribute('aria-label', label);
@@ -8454,6 +9243,7 @@ function scheduleCpAuto() {
 function playNextPlayChord() {
   if (!cpChords.length) return;
   if (cpIsPlaying && cpIndex >= cpChords.length) {
+    if (stage) { stageNext(); return; }
     resetChordPlayer();
     byId('playSheet').scrollTo({ top: 0, behavior: playerMotion() });
     return;
@@ -8479,7 +9269,7 @@ function cpStepBack() {
 }
 
 function playSustainedChord(chordName) {
-  cpSoundStart=playStudioChord(chordName,selectedStudioInstrument(),soundLenSec(getSong(currentSongId)),'cp');
+  cpSoundStart=playStudioChord(capoSound(chordName,playerCapo(getSong(currentSongId))),selectedStudioInstrument(),soundLenSec(getSong(currentSongId)),'cp');
   return cpSoundStart;
 }
 function stopCpSustain() {
@@ -8615,6 +9405,7 @@ function updateScrollRemain() {
 function toggleAutoScroll() {
   if (autoScroll.on) { stopAutoScroll(); return; }
   const el = byId('playSheet');
+  if (stage && sheetMax() > 0 && el.scrollTop >= sheetMax() - 2) { stageNext(); return; }
   if (el.scrollTop >= sheetMax() - 2) el.scrollTop = 0;
   autoScroll.on = true;
   autoScroll.pos = el.scrollTop;
@@ -8655,6 +9446,7 @@ function autoScrollTick(now) {
 
 function tpScroll(dir) {
   const el = byId('playSheet');
+  if (stage && dir > 0 && el.scrollTop >= sheetMax() - 2) { stageNext(); return; }
   autoScroll.holdUntil = performance.now() + 700;
   el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: playerMotion() });
 }
@@ -8733,6 +9525,7 @@ function midiSignal(data) {
 }
 function pedalSummary() { return Object.values(readPedal()).some(Boolean) ? 'Angelernt' : 'Standard'; }
 function runPedal(action) {
+  if (document.body.dataset.view === 'stageView' && !document.querySelector('.modal-overlay.visible')) { stagePedal(action); return; }
   if (document.body.dataset.view !== 'viewPlay' || document.querySelector('.modal-overlay.visible')) return;
   if (action === 'play') onPlayerPlay();
   else if (playScreenMode === 'chords') { if (action === 'prev') cpStepBack(); else playNextPlayChord(); }
@@ -8769,9 +9562,9 @@ function onPedalKey(e) {
     pedalReceived(signal);
     return;
   }
-  if (document.body.dataset.view !== 'viewPlay' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (!['viewPlay', 'stageView'].includes(document.body.dataset.view) || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (document.querySelector('.modal-overlay.visible') || (e.key === 'Escape' && performance.now() - playerSheetClosedAt < 50)) return;
-  if (e.key === 'Escape') { closeTeleprompter(); return; }
+  if (e.key === 'Escape') { if (document.body.dataset.view === 'stageView') { if (stage.card) showStage(false); else endStage(); } else closeTeleprompter(); return; }
   const own = Object.values(readPedal()).includes(signal), action = pedalAction(signal);
   if (!action || (!own && e.key === ' ' && onButton)) return; // Leertaste bedient sonst den fokussierten Knopf
   e.preventDefault();
@@ -8863,15 +9656,19 @@ function tpChangeFontSize(delta) {
   });
 }
 
+// Player, Buehne, Jam Board und Recorder halten den Bildschirm an, soweit das Geraet es erlaubt
+const AWAKE_VIEWS = ['viewPlay', 'stageView', 'viewJam', 'jamRecorderView'];
 async function requestWakeLock() {
   try {
     if ('wakeLock' in navigator && !wakeLockSentinel) {
       const lock = await navigator.wakeLock.request('screen');
-      if (document.body.dataset.view !== 'viewPlay') { lock.release().catch(() => {}); return; }
+      if (!AWAKE_VIEWS.includes(document.body.dataset.view)) { lock.release().catch(() => {}); return false; }
+      if (wakeLockSentinel) { lock.release().catch(() => {}); return true; }
       wakeLockSentinel = lock;
       lock.addEventListener('release', () => { if (wakeLockSentinel === lock) wakeLockSentinel = null; });
     }
   } catch {}
+  return !!wakeLockSentinel;
 }
 function releaseWakeLock() {
   if (wakeLockSentinel) {
@@ -8881,7 +9678,7 @@ function releaseWakeLock() {
 }
 // iOS gibt die Sperre beim App-Wechsel frei
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && document.body.dataset.view === 'viewPlay') requestWakeLock();
+  if (!document.hidden && AWAKE_VIEWS.includes(document.body.dataset.view)) requestWakeLock();
 });
 
 // ===============================================
@@ -9359,6 +10156,7 @@ document.addEventListener('keydown', event => {
 loadSongs();
 loadFolders();
 initStarterLibrary();
+loadSetlists();
 loadChordHistory();
 initDarkMode();
 initChordGrayscale();

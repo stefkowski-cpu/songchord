@@ -67,7 +67,9 @@
   let state = 'not-configured', detail = '', statusSeq = 0;
   let searchEpoch = 0, searchResults = [], searchContext = {};
   const el = id => document.getElementById(id);
-  const localBook = () => ({songs: JSON.parse(localStorage.getItem('chordsheet_songs') || '[]'), folders: JSON.parse(localStorage.getItem('chordsheet_folders') || '[]')});
+  // Setlists reisen als Ordner-Eintraege mit kind 'setlist' mit; der Server speichert sie unveraendert.
+  const SETS = 'chordsheet_setlists', isSet = f => f.kind === 'setlist';
+  const localBook = () => ({songs: JSON.parse(localStorage.getItem('chordsheet_songs') || '[]'), folders: [...JSON.parse(localStorage.getItem('chordsheet_folders') || '[]').filter(f => !isSet(f)), ...JSON.parse(localStorage.getItem(SETS) || '[]')]});
   const ready = () => !!(cfg.url && cfg.token);
   const safeView = () => ['listView', 'prefsSheet'].includes(document.body.dataset.view || 'listView') && !document.querySelector('.modal-overlay.visible');
   function read(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; } }
@@ -162,10 +164,11 @@
     } finally { clearTimeout(handle); }
   }
   function persist(book, nextBase) {
-    const keys = ['chordsheet_songs','chordsheet_folders',BASE];
+    const keys = ['chordsheet_songs','chordsheet_folders',BASE,SETS];
+    const plain = book.folders.filter(f => !isSet(f)), sets = book.folders.filter(isSet);
     const old = keys.map(k => localStorage.getItem(k));
     try {
-      localStorage.setItem(keys[0], JSON.stringify(book.songs)); localStorage.setItem(keys[1], JSON.stringify(book.folders));
+      localStorage.setItem(keys[0], JSON.stringify(book.songs)); localStorage.setItem(keys[1], JSON.stringify(plain)); localStorage.setItem(SETS, JSON.stringify(sets));
       localStorage.setItem(BASE, JSON.stringify(nextBase));
     } catch (e) {
       keys.forEach((key, i) => { try { if (old[i] === null) localStorage.removeItem(key); else localStorage.setItem(key, old[i]); } catch (_) {} });
@@ -173,8 +176,8 @@
     }
     baseline = nextBase;
     // Only called in a safe view; no in-progress lyric/chord editor is overwritten.
-    const changed = canonical({songs, folders}) !== canonical(book);
-    songs = book.songs; folders = book.folders;
+    const changed = canonical({songs, folders, setlists}) !== canonical({songs:book.songs, folders:plain, setlists:sets});
+    songs = book.songs; folders = plain; setlists = sets;
     if (currentSongId && !getSong(currentSongId)) currentSongId = null;
     if (changed) renderSongList();
   }
@@ -593,8 +596,8 @@
     window.addEventListener('focus', () => schedule(100));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(100); });
     window.addEventListener('storage', e => {
-      if ([CONFIG,BASE,'chordsheet_songs','chordsheet_folders'].includes(e.key) && safeView() && !busy) {
-        cfg = read(CONFIG); baseline = read(BASE); const book = localBook(); songs = book.songs; folders = book.folders; renderSongList(); refreshStatus();
+      if ([CONFIG,BASE,'chordsheet_songs','chordsheet_folders',SETS].includes(e.key) && safeView() && !busy) {
+        cfg = read(CONFIG); baseline = read(BASE); const book = localBook(); songs = book.songs; folders = book.folders.filter(f => !isSet(f)); setlists = book.folders.filter(isSet); renderSongList(); refreshStatus();
       }
     });
     setInterval(() => { if (!document.hidden) synchronize(false); }, 45000);

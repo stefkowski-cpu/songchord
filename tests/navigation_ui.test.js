@@ -44,7 +44,7 @@ const ctx={
   toast(text){calls.push(['toast',text]);},
   onNewSongQuery(){calls.push(['live',el('newSongQuery').value]);},
   showImportModal(){calls.push(['importModal']);},
-  catalogView:'artists', songQuery:'queen bycicle race', songs:[],folders:[],
+  homeTab:'songs', renderHomeTabs(){}, catalogView:'artists', songQuery:'queen bycicle race', songs:[],folders:[],
   searchSongs(){return [];},ic(){return '';},renderSongCard(s){return s.title;}
 };
 vm.createContext(ctx);
