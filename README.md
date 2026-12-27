@@ -303,6 +303,10 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 
 - In „Kann ich“ lassen sich die Griffe vor der Auswahl ansehen: „Griffe zeigen“ macht aus den Akkorden Kacheln mit Griffbild (wird gemerkt), sonst erscheint der Griff beim Darüberfahren mit der Maus oder beim Halten mit dem Finger. Ein Tipp oder Klick wählt weiterhin sofort aus. Gezeigt wird Gitarre oder Klavier wie im Editor, umschaltbar direkt über den Kacheln.
 
+### v82 – Wischen für Setlists und am Computer, Kapodaster im Editor
+- **Kapodaster im Editor:** eigene Kachel neben der Tonart, solange Gitarrengriffe gezeigt werden. Die Tonart ist auch hier die klingende.
+- **Wischen überall:** auch bei den Setlists (Löschen mit Rückgängig, Bearbeiten, Kopieren) und den Einträgen einer Setlist (Entfernen mit Rückgängig, Song bearbeiten; Zurück führt wieder in die Setlist). Am Computer mit gedrückter Maustaste ziehen oder mit zwei Fingern auf dem Trackpad.
+
 ### v81 – Neue Farbwelten und Feinarbeit am Player
 - **Aktueller Akkord bleibt sichtbar:** Bei „Nur Text“ liegt die Leselinie fast in der Bildmitte statt am oberen Rand, mit Ton bleibt die Zeile davor länger stehen. Am Songende läuft der Schlussakkord nicht mehr aus dem Bild.
 - **Instrument wechseln** geht in den Wiedergabe-Einstellungen auch bei „Nur Text“.

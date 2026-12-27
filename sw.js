@@ -1,4 +1,4 @@
-const CACHE_NAME = 'songchord-v81-player';
+const CACHE_NAME = 'songchord-v82-swipe';
 const CACHE_PREFIX = 'songchord-';
 const ASSETS = ['./', './index.html', './songchord-nas.js?v=80', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
 

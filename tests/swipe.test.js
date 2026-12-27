@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-const a=html.indexOf('// --- Wischen in der Songliste'),b=html.indexOf('// SONG CRUD',a);assert(a>0&&b>a);
+const a=html.indexOf('// --- Wischen in Songliste'),b=html.indexOf('// SONG CRUD',a);assert(a>0&&b>a);
 const saved=new Map([['last','b']]),store={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};let hint=null,saves=0,draws=0;
 const ctx={document:{},localStorage:store,rcStore:store,LAST_SONG_KEY:'last',currentSongId:'b',songs:['a','b','c'].map(id=>({id,title:id.toUpperCase()})),saveSongs(){saves++;},renderSongList(){draws++;},toast(text,label,run){hint={text,label,run};}};
 vm.createContext(ctx);vm.runInContext(html.slice(a,b),ctx);const run=s=>vm.runInContext(s,ctx),ids=()=>run('songs.map(s=>s.id).join("")');

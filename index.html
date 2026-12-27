@@ -433,15 +433,16 @@ img.key-tile { object-fit: cover; background: var(--surface-2); }
 #themeSeg i { display: flex; align-items: center; justify-content: center; width: calc(100% - 10px); max-width: 76px; height: 52px; margin: 0 auto 7px; border-radius: 11px; font-style: normal; font-size: 18px; font-weight: 750; border: 1px solid var(--line); border-bottom: 13px solid var(--s); }
 #themeSeg button.active { color: var(--ink); } #themeSeg button.active i { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Wischen in der Songliste */
-#songListContainer :is(.band, .song-row, .song-card) { position: relative; overflow: hidden; touch-action: pan-y; }
+#songListContainer :is(.band, .song-row, .song-card, .set-card), #setList .set-row { position: relative; overflow: hidden; touch-action: pan-y; }
 [data-swipe] > :not(.swipe-acts) { transform: translateX(var(--dx, 0)); transition: transform .2s ease-out; }
 .swiping > * { transition: none !important; }
 .swipe-acts { position: absolute; top: 0; bottom: 0; right: 0; width: var(--dw, 0); display: flex; justify-content: flex-end; overflow: hidden; transition: width .2s ease-out; }
 [data-swipe="1"] > .swipe-acts { right: auto; left: 0; justify-content: flex-start; }
 .swipe-acts button { flex: 1 0 84px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 650; color: #fff; background: #2c5f9e; } .swipe-acts button:focus-visible { outline-offset: -4px; }
-[data-swipe="1"] > .swipe-acts button { flex-basis: 88px; } .swipe-acts .set { background: #17706f; } .swipe-acts .del { background: var(--accent-fill); } .swipe-acts .i { width: 22px; height: 22px; }
+[data-swipe="1"] > .swipe-acts button { flex-basis: 88px; } #setList .swipe-acts { top: 3px; bottom: 3px; border-radius: 12px; } .swipe-acts .set { background: #17706f; } .swipe-acts .del { background: var(--accent-fill); } .swipe-acts .i { width: 22px; height: 22px; }
 #toast { width: max-content; }
 body[data-view=viewPlay]:not(:has(#playerSheet.visible)) #toast { bottom: auto; top: calc(var(--sat, 0px) + 66px); } /* unten liegen die Player-Knoepfe */
+body[data-view=setlistView] #toast { bottom: calc(var(--nav-h) + 92px); } /* ueber "Auf die Buehne" */
 #toast.act { display: flex; align-items: center; gap: 6px; width: max-content; padding: 4px 6px 4px 18px; } #toast.act.visible { pointer-events: auto; } #toast.act span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #toast button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 9px; font-weight: 750; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -978,7 +979,9 @@ body.song-editing #headerActions .grow { flex: 1; }
 #songSheet .section-badge { background: none; color: var(--accent); padding: 0; font-size: 17px; }
 #songSheet .play-section-block { background: none; padding: 0; margin-inline: 0; }
 #songSheet .play-chord-line { margin-bottom: 4px; }
-.song-form .song-meta-fields { grid-template-columns: 1fr 1fr 1fr; }
+.song-form .song-meta-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.song-form .song-meta-fields:has(#songCapoField:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) { .song-form .song-meta-fields:has(#songCapoField:not([hidden])) { gap: 6px; } #songCapoField select { font-size: 16px; letter-spacing: -.03em; padding: 0 12px 0 4px; text-align: left; text-align-last: left; background-position: right 0 center; } }
 #songHint { font-size: 14px; color: var(--ink-2); margin: 14px 2px 0; line-height: 1.4; }
 
 /* Editor: ein natives Textfeld, darunter dasselbe Dokument als Spiegel, darueber die Akkorde */
@@ -1559,11 +1562,12 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
   <input type="file" id="songImageFile" accept="image/*" hidden onchange="onImageFile(event)">
   <div class="song-form">
     <div class="song-meta-fields">
-      <div class="field"><label for="songKeySelect">Tonart</label><select id="songKeySelect" onchange="changeKey(this.value)"></select></div>
+      <div class="field"><label for="songKeySelect">Tonart</label><select id="songKeySelect" onchange="changeSoundKey(this.value)"></select></div>
+      <div class="field" id="songCapoField"><label for="songCapoSelect">Kapodaster</label><select id="songCapoSelect" onchange="setCapo(+this.value);renderSongMeta()"></select></div>
       <div class="field"><label for="songBpmInput">BPM</label><input id="songBpmInput" type="number" inputmode="numeric" min="20" max="300" placeholder="&ndash;" onchange="updateField('bpm',this.value?parseInt(this.value):null)"></div>
       <div class="field"><label for="songMeterSelect">Taktart</label><select id="songMeterSelect" onchange="setTempo({ meter: this.value }, true)"><option>4/4</option><option>3/4</option><option>6/8</option></select></div>
     </div>
-    <textarea id="songNotesField" class="song-notes-field" rows="1" placeholder="Notizen, Kapo &hellip;" aria-label="Notizen" oninput="autoGrowTextarea(this)" onblur="onNotesBlur(this.value)"></textarea>
+    <textarea id="songNotesField" class="song-notes-field" rows="1" placeholder="Notizen" aria-label="Notizen" oninput="autoGrowTextarea(this)" onblur="onNotesBlur(this.value)"></textarea>
     <button type="button" class="credits-row" onclick="openCredits(currentSongId, true)"><span>Credits</span><em id="creditsRowText">Hinzufügen</em><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
     <p id="songHint"></p>
     <div id="songDoc"><div id="edMirror" aria-hidden="true"></div><textarea id="edText" aria-label="Liedtext mit Akkorden" placeholder="Liedtext eingeben oder einf&uuml;gen &hellip;" autocapitalize="sentences" autocomplete="off" spellcheck="false"></textarea><div id="edLayer"></div></div>
@@ -1843,7 +1847,7 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v81 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v82 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2666,6 +2670,7 @@ function rememberSong(id) {
 function recentSongs() { try { return JSON.parse(localStorage.getItem('chordsheet_recent')) || {}; } catch { return {}; } }
 
 function showSongList() {
+  songReturnSet = null;
   if (byId('importModal')?.classList.contains('directory-source') &&
       byId('importModal').classList.contains('visible')) dismissImportDialog();
   setView('listView');
@@ -2729,7 +2734,9 @@ function showSong(id) {
 }
 
 function navigateBack() {
-  if (document.body.dataset.view === 'setlistView') { if (setPicking && !setWide()) { setPickMode(false); return; } homeTab = 'sets'; showSongList(); return; }  if (document.body.dataset.view === 'reviewView') { if (rv && (rv.fromDirectory || rv.searchSelection)) discardReview(); else reviewToText(); return; }
+  if (document.body.dataset.view === 'setlistView') { if (setPicking && !setWide()) { setPickMode(false); return; } homeTab = 'sets'; showSongList(); return; }
+  if (document.body.dataset.view === 'songView' && songReturnSet && getSetlist(songReturnSet)) { const id = songReturnSet; openSetlist(id); return; }
+  if (document.body.dataset.view === 'reviewView') { if (rv && (rv.fromDirectory || rv.searchSelection)) discardReview(); else reviewToText(); return; }
   if (document.body.dataset.view === 'viewChords' && gripReturn) { returnToEditor(); return; }
   if (document.body.dataset.view === 'viewJam' && jamReturnSong && getSong(jamReturnSong)) showSong(jamReturnSong);
   else showSongList();
@@ -3457,38 +3464,45 @@ function renderSongList() {
   c.innerHTML = html + total;
 }
 
-// --- Wischen in der Songliste: links Papierkorb, rechts Bearbeiten und Setlist ---
-const SWIPE_ROWS = '#songListContainer .band, #songListContainer .song-row, #songListContainer .song-card';
+// --- Wischen in Songliste, Setlists und Setlist: links Papierkorb, rechts Bearbeiten und mehr ---
+// Mit dem Finger, mit gedrueckter Maustaste oder mit zwei Fingern auf dem Trackpad
+const SWIPE_ROWS = '#songListContainer .band, #songListContainer .song-row, #songListContainer .song-card, #songListContainer .set-card, #setList .set-row';
+function swipeActs(row, side) {
+  const del = (label, run) => [['del', 'trash', label, run]], edit = run => ['', 'pencil', 'Bearbeiten', run];
+  if (row.dataset.song) return side < 0 ? del('L\u00f6schen', 'deleteSongNow') : [edit('editFromList'), ['set', 'songs', 'Setlist', 'addToSetlist']];
+  if (row.dataset.set) return side < 0 ? del('L\u00f6schen', 'deleteSetlistNow') : [edit('openSetlist'), ['set', 'copy', 'Kopieren', 'copySetlist']];
+  return side < 0 ? del('Entfernen', 'removeSetItemNow') : getSetlist(setNow)?.items.find(x => x.id === row.parentNode.dataset.id)?.songId ? [edit('editFromSet')] : [];
+}
 let swipeOpen = null, swipeDrag = null, swipeEaten = 0;
 // Wohin die Zeile nach dem Loslassen geht: -1 Papierkorb, 1 Bearbeiten/Setlist, 0 zu
-function swipeEnd(dx, speed, from) {
+function swipeEnd(dx, speed, from, width = swipeWidth(Math.sign(dx))) {
   const side = Math.sign(dx);
   if (!side || (from && side !== from)) return 0;
   if (Math.abs(speed) > .35) return Math.sign(speed) === side ? side : 0;
-  return Math.abs(dx) > (from ? .6 : .4) * swipeWidth(side) ? side : 0;
+  return Math.abs(dx) > (from ? .6 : .4) * width ? side : 0;
 }
-const swipeWidth = side => side < 0 ? 84 : 176;
+const swipeWidth = (side, row) => side < 0 ? 84 : 88 * (row ? swipeActs(row, side).length : 2);
 function swipePlace(row, dx) {
-  const side = Math.sign(dx), limit = swipeWidth(side), x = Math.abs(dx) > limit ? side * (limit + (Math.abs(dx) - limit) * .2) : dx;
+  const side = Math.sign(dx), limit = swipeWidth(side, row), x = Math.abs(dx) > limit ? side * (limit + (Math.abs(dx) - limit) * (limit ? .2 : .08)) : dx;
   if (side && row.dataset.swipe !== String(side)) {
     row.querySelector('.swipe-acts')?.remove();
     row.dataset.swipe = side;
-    row.insertAdjacentHTML('beforeend', '<div class="swipe-acts">' + (side < 0
-      ? '<button type="button" class="del" onclick="swipeRun(this, deleteSongNow)" aria-label="L\u00f6schen">' + ic('trash') + 'L\u00f6schen</button>'
-      : '<button type="button" onclick="swipeRun(this, editFromList)">' + ic('pencil') + 'Bearbeiten</button><button type="button" class="set" onclick="swipeRun(this, addToSetlist)">' + ic('songs') + 'Setlist</button>') + '</div>');
+    row.insertAdjacentHTML('beforeend', '<div class="swipe-acts">' + swipeActs(row, side).map(([cls, icon, label, run]) =>
+      '<button type="button" class="' + cls + '" onclick="swipeRun(this, ' + run + ')">' + ic(icon) + label + '</button>').join('') + '</div>');
   }
   row.style.setProperty('--dx', x + 'px');
   row.style.setProperty('--dw', Math.abs(x) + 'px');
 }
 function swipeSettle(row, side) {
   row.classList.remove('swiping');
-  swipePlace(row, side * swipeWidth(side));
+  side = swipeWidth(side, row) ? side : 0;
+  swipePlace(row, side * swipeWidth(side, row));
   swipeOpen = side ? row : swipeOpen === row ? null : swipeOpen;
   if (!side) setTimeout(() => { if (swipeOpen !== row && swipeDrag?.row !== row) swipeClean(row); }, 220);
 }
 function swipeClean(row) { row.querySelector('.swipe-acts')?.remove(); row.classList.remove('swiping'); delete row.dataset.swipe; row.style.removeProperty('--dx'); row.style.removeProperty('--dw'); }
 function closeSwipe() { if (swipeOpen) swipeSettle(swipeOpen, 0); }
-function swipeRun(btn, run) { const row = btn.closest('[data-song]'); if (row !== swipeOpen) return; closeSwipe(); run(row.dataset.song); }
+function swipeRun(btn, run) { const row = btn.closest('[data-swipe]'); if (!row || row !== swipeOpen) return; closeSwipe(); run(row.dataset.song || row.dataset.set || row.parentNode.dataset.id); }
 function editFromList(id) { showSong(id); startSongEditing(); }
 // Sofort loeschen; bis der Hinweis verschwindet, holt "Rueckgaengig" den Song an dieselbe Stelle zurueck
 function deleteSongNow(id) {
@@ -3504,16 +3518,41 @@ function deleteSongNow(id) {
     saveSongs(); renderSongList();
   });
 }
+function deleteSetlistNow(id) {
+  const at = setlists.findIndex(s => s.id === id), set = setlists[at];
+  if (!set) return;
+  setlists.splice(at, 1); saveSetlists(); renderSongList();
+  toast('\u201e' + set.name + '\u201c gel\u00f6scht', 'R\u00fcckg\u00e4ngig', () => {
+    if (getSetlist(id)) return;
+    setlists.splice(Math.min(at, setlists.length), 0, set); saveSetlists(); renderSongList();
+  });
+}
+// Nur aus der Setlist nehmen, der Song bleibt erhalten
+function removeSetItemNow(id) {
+  const set = getSetlist(setNow), at = set.items.findIndex(x => x.id === id), item = set.items[at], show = () => document.body.dataset.view === 'setlistView' && setNow === set.id ? setChanged() : saveSetlists();
+  if (!item) return;
+  set.items.splice(at, 1); if (setOpen === id) setOpen = null; show();
+  toast((item.songId ? '\u201e' + (getSong(item.songId)?.title || 'Song') + '\u201c' : 'Pause') + ' entfernt', 'R\u00fcckg\u00e4ngig', () => {
+    if (getSetlist(set.id) !== set || set.items.includes(item)) return;
+    set.items.splice(Math.min(at, set.items.length), 0, item); show();
+  });
+}
+let songReturnSet = null; // aus der Setlist geoeffnet: Zurueck fuehrt wieder dorthin
+function editFromSet(id) {
+  const from = setNow, item = getSetlist(from)?.items.find(x => x.id === id);
+  if (!item?.songId || !getSong(item.songId)) return;
+  editFromList(item.songId); songReturnSet = from;
+}
 (function wireSwipe() {
   if (!document.addEventListener) return;
   document.addEventListener('pointerdown', e => {
     swipeEaten = 0;
-    if (e.target.closest?.('.swipe-acts')) return;
+    if (e.target.closest?.('.swipe-acts, .set-grab')) return;
     if (swipeOpen && !swipeOpen.isConnected) swipeOpen = null;
     const row = e.target.closest?.(SWIPE_ROWS), was = swipeOpen;
     if (was && row !== was) { closeSwipe(); if (row) swipeEaten = Date.now() + 700; return; } // erster Tipp daneben schliesst nur
     // Der aeusserste linke Rand gehoert der Zurueck-Geste von iOS
-    if (!row || e.pointerType === 'mouse' || !e.isPrimary || (e.clientX < 22 && !was)) return;
+    if (!row || !e.isPrimary || e.button || (e.pointerType !== 'mouse' && e.clientX < 22 && !was)) return;
     swipeDrag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, from: was ? Number(row.dataset.swipe) : 0, on: false, dx: 0, last: e.clientX, at: e.timeStamp, speed: 0 };
   });
   document.addEventListener('pointermove', e => {
@@ -3523,11 +3562,12 @@ function deleteSongNow(id) {
     if (!d.on) {
       if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { swipeDrag = null; return; }
       if (Math.abs(mx) < 10 || Math.abs(mx) < Math.abs(my) * 1.3) return;
-      d.on = true; d.x += Math.sign(mx) * 10; d.row.classList.add('swiping');
+      d.on = true; d.x += Math.sign(mx) * 10; d.row.classList.add('swiping'); getSelection()?.removeAllRanges();
+      if (e.pointerType === 'mouse') try { d.row.setPointerCapture(d.id); } catch (_) {} // Loslassen auch ausserhalb des Fensters bemerken
     }
     const dt = e.timeStamp - d.at;
     if (dt > 0) { d.speed = d.speed * .4 + (e.clientX - d.last) / dt * .6; d.last = e.clientX; d.at = e.timeStamp; }
-    d.dx = d.from * swipeWidth(d.from) + e.clientX - d.x;
+    d.dx = d.from * swipeWidth(d.from, d.row) + e.clientX - d.x;
     if (d.from && Math.sign(d.dx) !== d.from) d.dx = 0; // offene Zeile erst schliessen, nicht durchziehen
     swipePlace(d.row, d.dx);
   });
@@ -3540,7 +3580,7 @@ function deleteSongNow(id) {
     swipeDrag = null;
     if (!d.on) { if (d.from && e.type === 'pointerup') { closeSwipe(); swipeEaten = Date.now() + 700; } return; }
     swipeEaten = Date.now() + 400;
-    swipeSettle(d.row, e.type === 'pointercancel' ? d.from : swipeEnd(d.dx, e.timeStamp - d.at > 90 ? 0 : d.speed, d.from));
+    swipeSettle(d.row, e.type === 'pointercancel' ? d.from : swipeEnd(d.dx, e.timeStamp - d.at > 90 ? 0 : d.speed, d.from, swipeWidth(Math.sign(d.dx), d.row)));
   };
   document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
   document.addEventListener('click', e => {
@@ -3549,6 +3589,29 @@ function deleteSongNow(id) {
   }, true);
   document.addEventListener('scroll', () => { if (!swipeDrag?.on) closeSwipe(); }, { passive: true, capture: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSwipe(); });
+  document.addEventListener('dragstart', e => { if (e.target.closest?.(SWIPE_ROWS)) e.preventDefault(); });
+  // Trackpad: waagerecht wischen; bis zur naechsten kurzen Ruhe gehoert alles zu einer Bewegung
+  let pad = null;
+  const padEnd = () => { const w = pad; pad = null; if (w.row.isConnected && !w.off) swipeSettle(w.row, swipeEnd(w.dx, 0, w.from, swipeWidth(Math.sign(w.dx), w.row))); };
+  ['songListContainer', 'setlistView'].forEach(id => document.getElementById(id)?.addEventListener('wheel', e => {
+    if (!pad) {
+      const row = e.target.closest?.(SWIPE_ROWS);
+      if (!row || e.ctrlKey || swipeDrag || Math.abs(e.deltaX) < 2 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5) return;
+      if (swipeOpen && !swipeOpen.isConnected) swipeOpen = null;
+      if (swipeOpen && swipeOpen !== row) closeSwipe();
+      const from = swipeOpen === row ? Number(row.dataset.swipe) : 0;
+      pad = { row, from, dx: from * swipeWidth(from, row) }; row.classList.add('swiping');
+    }
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) return;
+    e.preventDefault(); // sonst blaettert der Browser zurueck
+    clearTimeout(pad.timer); pad.timer = setTimeout(padEnd, 130);
+    if (!pad.row.isConnected) { pad.off = true; return; }
+    pad.dx -= e.deltaMode ? e.deltaX * 16 : e.deltaX;
+    const side = Math.sign(pad.dx);
+    if (pad.from && side !== pad.from) pad.dx = 0;
+    else pad.dx = side * Math.min(Math.abs(pad.dx), swipeWidth(side, pad.row));
+    swipePlace(pad.row, pad.dx);
+  }, { passive: false }));
 })();
 
 // ===============================================
@@ -3645,11 +3708,17 @@ function renderSongMeta() {
   document.getElementById('songTitleInput').value = song.title;
   byId('songArtistInput').value = song.artist || '';
   renderSongTileBtn();
-  const keys = song.key && !ALL_KEYS.includes(song.key) ? [song.key, ...ALL_KEYS] : ALL_KEYS;
+  // Gitarre: klingende Tonart und Kapo nebeneinander. Klavier: ohne Kapo, dann zaehlen die Griffe im Text
+  const guitar = !playsKeys(), key = guitar ? soundKey(song) : song.key;
+  const keys = key && !ALL_KEYS.includes(key) ? [key, ...ALL_KEYS] : ALL_KEYS;
   const keySel = document.getElementById('songKeySelect');
   keySel.innerHTML = keys.map(k => '<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');
-  keySel.value = song.key;
-  document.querySelector('label[for=songKeySelect]').textContent = capoOf(song) ? 'Griffe in (' + capoText(song) + ')' : 'Tonart';
+  keySel.value = key;
+  document.querySelector('label[for=songKeySelect]').textContent = !guitar && capoOf(song) ? 'Griffe in (' + capoText(song) + ')' : 'Tonart';
+  const noted = !Number.isInteger(song.capo) && notedCapo(song);
+  byId('songCapoField').hidden = !guitar;
+  byId('songCapoSelect').innerHTML = Array.from({ length: CAPO_MAX + 1 }, (_, n) => '<option value="' + n + '">' + (n ? 'Bund ' + n + (n === noted ? ' (Notiz)' : '') : 'Ohne') + '</option>').join('');
+  byId('songCapoSelect').value = capoOf(song);
   document.getElementById('songBpmInput').value = song.bpm || '';
   byId('songMeterSelect').value = tempoOf(song).meter;
   const notesEl = document.getElementById('songNotesField');
@@ -3982,7 +4051,7 @@ function renderSetlists() {
   return '<button type="button" class="btn set-new" onclick="newSetlist()">' + ic('plus') + 'Neue Setlist</button>' +
     (list.length ? '<div class="set-cards">' + list.map(s => {
       const f = setFacts(s), strip = setItems(s).filter(x => x.songId).slice(0, 40).map(x => sectionChords(getSong(x.songId)).flat()[0]);
-      return '<div class="set-card"><button type="button" onclick="openSetlist(\'' + s.id + '\')"><b>' + esc(s.name) + '</b><small>' + [setWhen(s), f.text].filter(Boolean).join(' \u00b7 ') + '</small>' +
+      return '<div class="set-card" data-set="' + esc(s.id) + '"><button type="button" onclick="openSetlist(\'' + s.id + '\')"><b>' + esc(s.name) + '</b><small>' + [setWhen(s), f.text].filter(Boolean).join(' \u00b7 ') + '</small>' +
         (strip.length ? '<span class="set-strip" aria-hidden="true">' + strip.map(c => '<i style="background:' + (c ? coverColor(c) : 'var(--line)') + '"></i>').join('') + '</span>' : '') + '</button>' +
         '<button type="button" class="icon-btn accent" onclick="openStage(\'' + s.id + '\')" aria-label="' + esc(s.name) + ' auf der B\u00fchne spielen"' + (f.count ? '' : ' disabled') + '>' + ic('play') + '</button></div>';
     }).join('') + '</div>' : '<div class="empty-state">Stell dir die Songs f\u00fcr einen Auftritt zusammen, in der Reihenfolge, in der du sie spielst.</div>');
@@ -3998,6 +4067,7 @@ function newSetlist(songId) {
 }
 function openSetlist(id, picking) {
   if (!getSetlist(id)) return;
+  songReturnSet = null;
   setNow = id; setPicking = !!picking; setOpen = null; setQuery = '';
   setView('setlistView'); setActiveNav('navList');
   renderSetlistPage();
@@ -4099,10 +4169,15 @@ function moveSetItem(d) {
 function removeSetItem() { const set = getSetlist(setNow); set.items = set.items.filter(x => x.id !== setOpen); setOpen = null; setChanged(); }
 function addSetPause() { const x = { id: uid(), pause: 15 }; getSetlist(setNow).items.push(x); setOpen = x.id; setChanged(); }
 function setChanged() { saveSetlists(); renderSetOrder(); renderSetPicks(); renderSetBar(); }
+function copySetlist(id) {
+  const set = getSetlist(id), copy = cleanSetlist({ ...set, id: uid(), name: set.name + ' (Kopie)', date: '', time: '', createdAt: '' });
+  copy.items.forEach(x => { x.id = uid(); });
+  setlists.push(copy); saveSetlists(); openSetlist(copy.id); toast('Kopie erstellt');
+}
 function openSetlistMenu() {
   const set = getSetlist(setNow);
   openActionSheet(set.name, [
-    { icon: 'copy', label: 'Duplizieren', run: () => { const copy = cleanSetlist({ ...set, id: uid(), name: set.name + ' (Kopie)', date: '', time: '', createdAt: '' }); copy.items.forEach(x => { x.id = uid(); }); setlists.push(copy); saveSetlists(); openSetlist(copy.id); toast('Kopie erstellt'); } },
+    { icon: 'copy', label: 'Duplizieren', run: () => copySetlist(set.id) },
     { icon: 'export', label: 'Als Text teilen', run: () => shareSetlist(set) },
     { icon: 'trash', label: 'Setlist l\u00f6schen', danger: true, run: () => { if (!confirm('\u201e' + set.name + '\u201c l\u00f6schen? Die Songs bleiben erhalten.')) return; setlists = setlists.filter(s => s !== set); saveSetlists(); homeTab = 'sets'; showSongList(); toast('Setlist gel\u00f6scht'); } },
   ]);
@@ -8913,8 +8988,12 @@ function playerSong() {
 }
 const capoSound = (chord, capo) => capo ? transposeChord(chord, capo) : chord;
 function stepCapo(d) {
-  const song = getSong(currentSongId), base = songs.find(s => s.id === currentSongId), noted = !Number.isInteger(song.capo) && notedCapo(song);
-  const first = noted && d > 0, to = first ? noted : clamp(capoOf(song) + d, 0, CAPO_MAX), steps = first ? 0 : capoOf(song) - to; // Notierter Kapo: die Griffe stimmen schon
+  const song = getSong(currentSongId), noted = !Number.isInteger(song.capo) && notedCapo(song);
+  setCapo(noted && d > 0 ? noted : clamp(capoOf(song) + d, 0, CAPO_MAX));
+}
+// Steht der Kapo bisher nur in der Notiz, sind die Griffe schon dafuer geschrieben
+function setCapo(to) {
+  const song = getSong(currentSongId), base = songs.find(s => s.id === currentSongId), steps = capoBase(song) - to;
   if (to === capoOf(song)) return;
   if (steps && songHasCustomGrips(song)) { toast('Dieser Song enth\u00e4lt eigene Griffe und l\u00e4sst sich nicht umrechnen.'); return; }
   if (typeof stage !== 'undefined' && stage) { stageTune(base, x => { x.capo = to; }); }
@@ -8927,6 +9006,8 @@ function stepCapo(d) {
   }
   tuningChanged();
 }
+// Die Auswahl zeigt die klingende Tonart, gespeichert wird die der Griffe
+function changeSoundKey(key) { const song = getSong(currentSongId); changeKey(playsKeys() ? key : shiftKey(key, -capoOf(song))); }
 function stepKey(d) {
   const song = getSong(currentSongId);
   if (typeof stage !== 'undefined' && stage) {
