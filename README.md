@@ -270,3 +270,9 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - Weiter, Zurück und Start/Pause im Player lassen sich per Bluetooth-Pedal (Tastatur-Modus) oder MIDI auslösen. Standard sind Bild- und Pfeiltasten sowie die Leertaste; andere Signale werden in den Einstellungen oder unter „Wiedergabe → Pedal & Fernbedienung“ angelernt und dort getestet (`songchord_pedal`, je Gerät).
 - MIDI nutzt die Web-MIDI-API (Note, Controller ab 64, Programmwechsel, Start/Stopp) und steht nur in Browsern bereit, die sie kennen, nicht in Safari.
 - Ein gehaltenes Pedal zählt einmal. Der Tempo-Regler gibt nach dem Ziehen den Fokus ab, damit das Pedal nicht das Tempo verstellt.
+
+### v74 – Neue Startseite
+
+- Oben steht der zuletzt geöffnete Song groß mit Akkorden und Abspielknopf, darunter alle Songs als „Plattenstapel“: Titel, die ersten vier Akkorde als Farbfelder, Abspielen.
+- Sortierung und Ordner liegen in einer Auswahl, „Kann ich“ ist ein Filter daneben und zeigt die Zahl der passenden Songs. Der Wechsel zwischen Akkordfarben und eigenen Bildern ist ein Icon; eigene Bilder stehen quadratisch links in der Zeile, die Akkordfarben bleiben als schmale Streifen.
+- Am Smartphone schweben Suche und „Neuer Song“ unten, Menü und NAS-Status liegen auf dem Bild. Hell/Dunkel steht dort nur noch in den Einstellungen. Ab 940 px Breite übernimmt die Vorschau rechts den großen Song.

@@ -30,14 +30,14 @@
   --gx: max(16px, var(--sal)); --r: 14px; --r-s: 10px;
   --ui: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
   --mono: 'Courier Prime', 'Courier New', monospace;
-  color-scheme: dark;
+  --stage: #2a2c46; color-scheme: dark;
 }
 body.light-mode {
   --bg: #f3f2ee; --surface: #fff; --surface-2: #e9e7e0; --line: #d5d2c8;
   --ink: #1b1c2e; --ink-2: #54566e; --ink-3: #6b6d85;
   --accent: #c3223f; --accent-soft: rgba(195,34,63,.1); --sheet: #fffefb;
   --shade: rgba(20,21,36,.45); --shadow: 0 -8px 32px rgba(30,30,60,.14);
-  --beta: #8a5a00; color-scheme: light;
+  --beta: #8a5a00; --stage: #1b1c2e; color-scheme: light;
 }
 
 /* ===== BASE ===== */
@@ -144,7 +144,7 @@ body[data-view=reviewView] .header-nav { display:none; }
   padding: 0 var(--sar) max(var(--sab) - 6px, 0px) var(--sal);
   background: var(--surface); border-top: 1px solid var(--line); display: flex;
 }
-#bottomNav button { flex: 1; min-width: 0; color: var(--ink-2); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+#bottomNav button { flex: 1 1 auto; min-width: 0; padding: 0 3px; color: var(--ink-2); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 #bottomNav button .i { width: 24px; height: 24px; }
 #bottomNav button.active { color: var(--accent); }
 
@@ -180,26 +180,43 @@ body[data-view=reviewView] .header-nav { display:none; }
 .empty-state .big { display: flex; justify-content: center; margin-bottom: 12px; color: var(--accent); }
 .empty-state .big .i { width: 48px; height: 48px; stroke-width: 1.5; }
 
-/* Katalog: Plattenwand, Akkordfilter, Vorschau */
-.catalog-views { display: flex; gap: 8px; margin: 0 calc(-1 * var(--gx)) 6px; padding: 2px var(--gx); overflow-x: auto; scrollbar-width: none; }
-.catalog-views::-webkit-scrollbar { display: none; }
-.catalog-views button { flex: none; min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--surface-2); color: var(--ink-2); font-size: 15px; font-weight: 600; }
-.catalog-views button.active { background: var(--ink); color: var(--bg); }
-.cover-switch { display: flex; padding: 3px; border-radius: 12px; background: var(--surface-2); }
-.cover-switch button { position: relative; min-height: 34px; padding: 0 11px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.cover-switch button::after { content: ''; position: absolute; inset: -5px 0; }
-.cover-switch button.active { background: var(--surface); color: var(--ink); }
-.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; padding: 8px 0 14px; }
-.wall-item { position: relative; min-width: 0; }
-.wall-open { display: block; width: 100%; text-align: left; border-radius: 12px; }
-.wall-open .key-tile { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; font-size: 26px; }
-.wall-open b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 8px; font-size: 14px; font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
-.wall-open small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wall-cover { position: relative; display: block; }
-.wall-play { position: absolute; right: 0; top: 0; width: 44px; aspect-ratio: 1; margin-top: calc(100% - 44px); display: flex; align-items: center; justify-content: center; }
-.wall-play span { width: 32px; height: 32px; border-radius: 50%; background: rgba(18,19,31,.82); color: #fff; display: flex; align-items: center; justify-content: center; }
-.wall-play .i { width: 16px; height: 16px; }
-.song-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+/* Startseite: letzter Song, Plattenstapel, Akkordfilter, Vorschau */
+.catalog-views { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+.catalog-views > button, .sort-pick { flex: none; min-height: 44px; border-radius: 22px; background: var(--surface-2); color: var(--ink); font-size: 15px; font-weight: 650; }
+.catalog-views > button { padding: 0 16px; }
+.catalog-views > button small { margin-left: 4px; font-size: 15px; opacity: .75; font-variant-numeric: tabular-nums; }
+.catalog-views > button.active { background: var(--accent-fill); color: #fff; }
+.catalog-views > button.cover-toggle { width: 44px; padding: 0; margin-left: auto; display: flex; align-items: center; justify-content: center; }
+.cover-toggle .mosaic { width: 24px; height: 24px; }
+.sort-pick { position: relative; display: flex; align-items: center; }
+.sort-pick select { min-height: 44px; padding: 0 34px 0 40px; border: 0; border-radius: 22px; background: none; font-size: 16px; font-weight: 650; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.sort-pick option { color: #1b1c2e; background: #fff; }
+.sort-pick .i { position: absolute; right: 12px; width: 17px; height: 17px; } .sort-pick .i.lead { right: auto; left: 14px; width: 19px; height: 19px; }
+.hero { position: relative; margin-bottom: 18px; border-radius: 24px; overflow: hidden; background: var(--stage); color: #fff; }
+.hero-open { display: block; width: 100%; text-align: left; }
+.hero .key-tile { width: 100%; height: 190px; border-radius: 0; font-size: 54px; }
+.hero-text { display: block; padding: 19px 18px 20px; }
+.hero-text b { display: block; padding-right: 84px; font-size: 30px; font-weight: 780; letter-spacing: -.03em; line-height: 1.1; overflow-wrap: anywhere; }
+.hero-text small { display: block; margin-top: 5px; font-size: 15px; color: #c2c3d6; }
+.hero .chips { gap: 5px; margin-top: 12px; } .hero .chips i { font-size: 14px; line-height: 23px; padding: 0 8px; }
+.hero-play { position: absolute; right: 18px; top: 154px; width: 72px; height: 72px; border-radius: 50%; background: var(--accent-fill); color: #fff; box-shadow: 0 0 0 5px var(--stage); display: flex; align-items: center; justify-content: center; }
+.hero-play .i { width: 31px; height: 31px; }
+.hero-play:active { background: var(--accent-press); }
+.stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 6px 12px; margin-bottom: 14px; }
+.band { display: flex; min-height: 62px; border-radius: 13px; overflow: hidden; background: var(--stage); }
+.band-open { flex: 1; min-width: 0; display: flex; align-items: stretch; text-align: left; background: var(--surface); }
+.band-open:focus-visible, .band-play:focus-visible { outline-offset: -3px; }
+.band .key-tile { width: 62px; height: auto; border-radius: 0; font-size: 19px; }
+.band-text { flex: 1; min-width: 0; align-self: center; padding: 8px 10px 8px 14px; }
+.band-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; font-weight: 720; letter-spacing: -.012em; line-height: 1.18; overflow-wrap: anywhere; }
+.band-text small { display: block; margin-top: 1px; font-size: 12.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.band-chords { flex: none; display: flex; }
+.band-chords i { width: 34px; padding-bottom: 7px; display: flex; align-items: flex-end; justify-content: center; font-style: normal; font-size: 13px; font-weight: 750; white-space: nowrap; }
+.band-chords i.long { font-size: 11px; letter-spacing: -.03em; }
+.band-chords.slim i { width: 13px; }
+.band-play { flex: none; width: 46px; color: #fff; display: flex; align-items: center; justify-content: center; }
+.song-count { padding: 4px 0 12px; text-align: center; font-size: 14px; color: var(--ink-2); }
+.song-row { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; padding: 9px 4px 9px 10px; border-radius: 13px; background: var(--surface); }
 .song-row > button:first-child { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; text-align: left; }
 .song-row .key-tile { width: 52px; height: 52px; border-radius: 9px; }
 .song-row .txt { flex: 1; min-width: 0; }
@@ -228,40 +245,62 @@ body[data-view=reviewView] .header-nav { display:none; }
 .known-note { margin: 12px 0; font-size: 14px; color: var(--ink-2); }
 #nasChip { display: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 body[data-view=listView] #nasChip { display: flex; }
+#nasChip .i { display: none; }
 #nasChip i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); }
 #nasChip[data-state=ok] i { background: #27ae60; } #nasChip:is([data-state=pending], [data-state=error], [data-state=busy]) i { background: #e67e22; }
 #listView .nas-panel:not(.open) { display: none; }
 #catalogPreview { display: none; }
 #newSongPanel { max-width: 768px; margin-inline: auto; }
-@media (max-width: 699px) {
-  .catalog-search { position: fixed; z-index: 90; left: 0; right: 0; bottom: max(var(--nav-h), var(--kb, 0px)); margin: 0; padding: 8px var(--gx); background: var(--bg); border-top: 1px solid var(--line); }
-  .catalog-search .i { left: calc(14px + var(--gx)); top: 21px; }
-  .catalog-search .icon-btn { right: var(--gx); top: 9px; }
-  #catalogPanel { padding-bottom: 64px; }
-  .catalog-views { gap: 6px; } .catalog-views button { padding: 0 11px; font-size: 14px; }
-  body[data-view=listView] #toast { bottom: calc(var(--nav-h) + 76px); }
-}
 @media (min-width: 640px) and (max-width: 939px) and (max-height: 500px) {
-  .catalog-main { display: flex; flex-wrap: wrap; gap: 0 14px; } .catalog-main > * { flex: 1 0 100%; min-width: 0; }
-  .catalog-main > .catalog-search { flex: 1 1 200px; } .catalog-main > .catalog-views { flex: 0 1 auto; margin: 0; padding: 0; } .catalog-main .list-head { margin-top: 0; }
+  .hero-open { display: flex; } .hero .key-tile { width: 42%; height: auto; min-height: 128px; } .hero-text { flex: 1; min-width: 0; }
+  .hero-play { top: calc(50% - 30px); width: 60px; height: 60px; } .hero-text b { font-size: 25px; }
 }
-@media (min-width: 640px) { .wall { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 22px 16px; } }
+.search .search-add { display: none; }
+@media (max-width: 699px) {
+  .catalog-search { position: fixed; z-index: 90; left: 0; right: 0; bottom: max(calc(var(--nav-h) + 10px), calc(var(--kb, 0px) + 8px)); margin: 0; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); display: flex; gap: 10px; pointer-events: none; }
+  .catalog-search > * { pointer-events: auto; }
+  .catalog-search input { flex: 1; min-width: 0; width: auto; height: 52px; padding: 0 48px; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); box-shadow: 0 5px 18px rgba(10,11,22,.28); }
+  .catalog-search > .i { left: calc(max(14px, var(--sal)) + 17px); top: 16px; pointer-events: none; }
+  .catalog-search .icon-btn { right: calc(max(14px, var(--sar)) + 66px); top: 4px; }
+  .search .search-add { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-fill); color: #fff; box-shadow: 0 5px 18px rgba(10,11,22,.28); }
+  .search .search-add .i { position: static; width: 24px; height: 24px; color: inherit; }
+  body[data-view=listView] #addSongBtn { display: none; }
+  #catalogPanel { padding-bottom: 72px; }
+  body[data-view=listView] #toast { bottom: calc(var(--nav-h) + 76px); }
+  /* Mit grossem letzten Song: Kopfzeile liegt als zwei Knoepfe auf dem Bild */
+  body[data-view=listView][data-home] { padding-top: var(--sat); }
+  body[data-view=listView][data-home]::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: #1b1c2e; z-index: 400; }
+  body[data-view=listView][data-home] #listView { padding-top: 0; }
+  body[data-view=listView][data-home] #header { position: absolute; height: calc(var(--sat) + 62px); padding-inline: max(14px, var(--sal)) max(14px, var(--sar)); background: none; border: 0; justify-content: space-between; pointer-events: none; }
+  body[data-view=listView][data-home] #header > * { pointer-events: auto; }
+  body[data-view=listView][data-home] #header > :is(.title, .actions, #darkModeToggle) { display: none; }
+  body[data-view=listView][data-home] .header-nav > summary { border-radius: 50%; background: var(--surface); }
+  .hero { margin: 0 calc(-1 * var(--gx)) 18px; border-radius: 0 0 28px 28px; }
+  .hero-text { padding-inline: max(18px, var(--gx)); }
+  .stack { margin-inline: -2px; }
+  body[data-view=listView][data-home] #nasChip { position: relative; width: 44px; padding: 0; justify-content: center; border-radius: 50%; background: var(--surface); color: var(--ink); }
+  body[data-view=listView][data-home] #nasChip .i { display: block; } body[data-view=listView][data-home] #nasChip span { display: none; }
+  body[data-view=listView][data-home] #nasChip i { position: absolute; right: 7px; top: 7px; width: 11px; height: 11px; border: 2px solid var(--surface); }
+  body[data-home] .nas-panel.open { margin-top: 66px; }
+}
+@media (max-width: 939px) { .stack.no-hero .is-hero { display: none; } }
 @media (min-width: 940px) {
   #listView { max-width: 1480px; padding-inline: max(24px, var(--gx)); }
   #catalogPanel { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 420px); gap: 32px; align-items: start; }
   #catalogPreview { position: sticky; top: calc(var(--head-h) + 14px); display: flex; flex-direction: column; max-height: calc(100dvh - var(--head-h) - var(--nav-h) - 30px); overflow-y: auto; padding: 20px; border-radius: 22px; background: var(--surface); }
   #catalogPreview:empty { display: none; }
-  .preview-head { flex: none; display: flex; align-items: center; gap: 14px; } .preview-head > div { min-width: 0; }
-  #catalogPreview .key-tile { width: 72px; height: 72px; border-radius: 12px; font-size: 24px; }
-  #catalogPreview h2 { font-size: 20px; font-weight: 750; letter-spacing: -.015em; line-height: 1.2; overflow-wrap: anywhere; }
+  #songHero { display: none; }
+  #catalogPreview .hero { flex: none; margin: -20px -20px 0; border-radius: 0; }
+  #catalogPreview .hero .key-tile { height: 128px; border-radius: 0; font-size: 40px; } #catalogPreview .hero-text { padding: 15px 20px 16px; }
+  #catalogPreview .hero-text b { font-size: 23px; } #catalogPreview .hero-play { top: 98px; width: 60px; height: 60px; } #catalogPreview .hero-play .i { width: 26px; height: 26px; }
   #catalogPreview p { margin-top: 2px; font-size: 14px; color: var(--ink-2); }
-  .preview-sheet { flex: 0 1 auto; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; margin: 16px -20px 0; padding: 14px 20px 26px; border-top: 1px solid var(--line); font-size: 15px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+  .preview-sheet { flex: 0 1 auto; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; margin: 0 -20px; padding: 16px 20px 26px; font-size: 15px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
   .preview-sheet:focus-visible { outline-offset: -3px; }
   #catalogPreview .play-section-block { margin: 0 0 14px; padding: 0; background: none; } #catalogPreview .section-badge { padding: 0; background: none; color: var(--accent); font-size: 14px; }
   #catalogPreview .preview-empty { margin: 26px 0; font-size: 15px; } .preview-sheet + .btn { margin-top: 6px; }
   #catalogPreview .btn { flex: none; width: 100%; } .preview-row { display: flex; gap: 8px; margin-top: 8px; } #catalogPreview .preview-row .btn { flex: 1; width: auto; } .preview-row .icon-btn { width: 48px; height: 48px; background: var(--surface-2); }
-  .wall-item.on .wall-open { outline: none; } /* der Auswahlrahmen genuegt */
-  .wall-item.on .key-tile { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+  .band.on { outline: 3px solid var(--accent); outline-offset: 2px; } .song-row.on { box-shadow: 0 0 0 3px var(--accent); }
+  .band-chords i { width: 38px; } .band-chords.slim i { width: 15px; }
 }
 .hits-back { display: flex; align-items: center; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r); }
 .hits-back button:first-child { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 14px; font-weight: 600; font-size: 15px; text-align: left; }
@@ -1275,7 +1314,7 @@ button.ed-grip { position: relative; }
   <button class="icon-btn" id="backBtn" onclick="navigateBack()" aria-label="Zur&uuml;ck" hidden><svg class="i"><use href="#i-back"/></svg></button>
   <h1 class="title" id="headerTitle">Songkatalog</h1>
   <div class="actions" id="headerActions"></div>
-  <button type="button" id="nasChip" onclick="toggleNasPanel()" aria-expanded="false" aria-controls="nasPanel" aria-label="NAS-Status"><i aria-hidden="true"></i><span id="nasChipText">NAS</span></button>
+  <button type="button" id="nasChip" onclick="toggleNasPanel()" aria-expanded="false" aria-controls="nasPanel" aria-label="NAS-Status"><i aria-hidden="true"></i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="6" rx="1.5"/><rect x="4" y="13" width="16" height="6" rx="1.5"/><path d="M7.5 8h.01M7.5 16h.01"/></svg><span id="nasChipText">NAS</span></button>
   <button class="icon-btn" id="darkModeToggle" onclick="toggleDarkMode()" aria-label="Hell/Dunkel umschalten"></button>
   <button class="icon-btn" id="addSongBtn" onclick="addSong()" aria-label="Neuen Song hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
 </header>
@@ -1315,8 +1354,10 @@ button.ed-grip { position: relative; }
       <svg class="i"><use href="#i-search"/></svg>
       <input type="search" id="songSearch" placeholder="Titel, Interpret, Textzeile" aria-label="Gespeicherte Songs durchsuchen" autocomplete="off" enterkeyhint="search" oninput="onSongSearch(this.value)">
       <button class="icon-btn" id="songSearchClear" onclick="clearSongSearch()" aria-label="Suche löschen" hidden><svg class="i"><use href="#i-close"/></svg></button>
+      <button type="button" class="search-add" onclick="addSong()" aria-label="Neuen Song hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
     </div>
-    <div class="catalog-views" id="catalogViews" role="group" aria-label="Songs anzeigen nach" hidden></div>
+    <div id="songHero"></div>
+    <div class="catalog-views" id="catalogViews" role="group" aria-label="Songs sortieren und filtern" hidden></div>
     <div class="list-toolbar catalog-toolbar" id="listToolbar">
       <button class="btn quiet" onclick="createFolder()"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Ordner erstellen</button>
     </div>
@@ -1649,7 +1690,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v73 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v74 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1681,9 +1722,9 @@ button.ed-grip { position: relative; }
 </main>
 
 <nav id="bottomNav" aria-label="Hauptnavigation">
-  <button id="navList" class="active" onclick="showSongList()" aria-current="page"><svg class="i"><use href="#i-songs"/></svg>Songkatalog</button>
+  <button id="navList" class="active" onclick="showSongList()" aria-current="page"><svg class="i"><use href="#i-songs"/></svg>Songs</button>
   <button id="navChords" onclick="showChordLibrary()"><svg class="i"><use href="#i-grip"/></svg>Akkorde</button>
-  <button id="navJam" onclick="showJamBoard()"><svg class="i"><use href="#i-jam"/></svg>Jam Board</button>
+  <button id="navJam" onclick="showJamBoard()"><svg class="i"><use href="#i-jam"/></svg>Jam</button>
   <button id="navRec" onclick="openRecorderTab()"><svg class="i"><use href="#i-mic"/></svg>Recorder</button>
   <button id="navPrefs" onclick="openPrefsSheet()"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
 </nav>
@@ -2350,6 +2391,7 @@ function showNewSongMenu(query = '') {
   if (document.body.dataset.view === 'listView' && !byId('catalogPanel').hidden) listScrollY = pageScrollY();
   setView('listView');
   byId('catalogPanel').hidden = true;
+  document.body.removeAttribute?.('data-home');
   byId('newSongPanel').hidden = false;
   byId('nasPanel').hidden = true;
   byId('addSongBtn').hidden = true;
@@ -2567,9 +2609,9 @@ function initDarkMode() {
 // ===============================================
 let songQuery = '';
 const VIEW_KEY = 'chordsheet_catalog_wall', RECENT_KEY = 'chordsheet_recent', COVER_KEY = 'chordsheet_cover', KNOWN_KEY = 'chordsheet_known_chords';
-let catalogView = ['az', 'artist', 'folders', 'known'].includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'recent';
+let catalogView = ['az', 'artist', 'folders'].includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'recent';
 let coverMode = localStorage.getItem(COVER_KEY) === 'images' ? 'images' : 'chords';
-let knownOpen = false, knownAll = false; // Akkordauswahl: beim Start eingeklappt
+let knownOn = false, knownOpen = false, knownAll = false; // Akkordauswahl: beim Start eingeklappt
 
 // --- Interpreten: gleiche Namen trotz abweichender Schreibweise erkennen ---
 function artistKey(name) {
@@ -2825,10 +2867,37 @@ function renderSongCard(s, hint) {
     '<button class="icon-btn" onclick="event.stopPropagation();openSongMenu(\'' + s.id + '\')" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button>' +
     '</div></div>';
 }
-function renderWall(list) {
-  return '<div class="wall">' + list.map(s => '<article class="wall-item' + (s.id === previewId() ? ' on' : '') + '" data-song="' + esc(s.id) + '" oncontextmenu="event.preventDefault();openSongMenu(this.dataset.song)">' +
-    '<button type="button" class="wall-open" onclick="catalogOpen(this.parentNode.dataset.song)">' + songTile(s) + '<b>' + esc(s.title) + '</b><small>' + esc(s.artist || 'Ohne Interpret') + '</small></button>' +
-    '<button type="button" class="wall-play" onclick="playFromList(this.parentNode.dataset.song)" aria-label="' + esc(s.title) + ' abspielen"><span>' + ic('play') + '</span></button></article>').join('') + '</div>';
+// Kurzname fuer das schmale Farbfeld: lange Akkorde auf Grundton und Moll gekuerzt
+function bandChordName(name) {
+  const plain = plainChord(name);
+  return plain.length <= 5 ? plain : (/^[A-H][#b]?(m(?!aj))?/.exec(plain) || [plain.slice(0, 3)])[0];
+}
+function renderBand(s) {
+  const row = coverRows(s)[0] || [], images = coverMode === 'images', hero = catalogView === 'recent' && s.id === (heroSong() || {}).id;
+  return '<article class="band' + (s.id === previewId() ? ' on' : '') + (hero ? ' is-hero' : '') + '" data-song="' + esc(s.id) + '" oncontextmenu="event.preventDefault();openSongMenu(this.dataset.song)">' +
+    '<button type="button" class="band-open" onclick="catalogOpen(this.parentNode.dataset.song)">' + (images ? songTile(s) : '') +
+    '<span class="band-text"><b>' + esc(s.title) + '</b><small>' + esc(s.artist || 'Ohne Interpret') + '</small></span>' +
+    (row.length ? '<span class="band-chords' + (images ? ' slim' : '') + '" aria-hidden="true">' + row.map(c => { const name = bandChordName(c), bg = coverColor(c);
+      return '<i style="background:' + bg + ';color:' + chordInk(bg) + '"' + (name.length > 3 ? ' class="long"' : '') + '>' + (images ? '' : esc(name)) + '</i>'; }).join('') + '</span>' : '') + '</button>' +
+    '<button type="button" class="band-play" onclick="playFromList(this.parentNode.dataset.song)" aria-label="' + esc(s.title) + ' abspielen">' + ic('play') + '</button></article>';
+}
+function renderStack(list, noHero) { return '<div class="stack' + (noHero ? ' no-hero' : '') + '">' + list.map(renderBand).join('') + '</div>'; }
+
+// --- Letzter Song gross: oben auf der Startseite, breit als Kopf der Vorschau ---
+function heroSong() { return getSong(localStorage.getItem(LAST_SONG_KEY)) || sortSongs(songs)[0]; }
+function songFilled(s) { return s.sections.some(sec => sec.lines.some(l => (l.text || '').trim())) || sectionChords(s).length > 0; }
+function renderHero(s, note) {
+  const names = [...new Set(sectionChords(s).flat())], filled = songFilled(s);
+  return '<section class="hero" data-song="' + esc(s.id) + '" oncontextmenu="event.preventDefault();openSongMenu(this.dataset.song)" aria-label="' + esc(s.title) + '">' +
+    '<button type="button" class="hero-open" onclick="showSong(this.parentNode.dataset.song)">' + songTile(s) + '<span class="hero-text"><b>' + esc(s.title) + '</b><small>' + esc([s.artist, note].filter(Boolean).join(' \u00b7 ')) + '</small>' +
+    (names.length ? chordChips(names.slice(0, 8)) : '') + '</span></button>' +
+    '<button type="button" class="hero-play" onclick="' + (filled ? 'playFromList(this.parentNode.dataset.song)' : 'showSong(this.parentNode.dataset.song);startSongEditing(true)') + '" aria-label="' + (filled ? esc(s.title) + ' abspielen' : 'Text eingeben') + '">' + ic(filled ? 'play' : 'pencil') + '</button></section>';
+}
+// Setzt den grossen Song und schaltet die schwebende Kopfzeile am Smartphone
+function renderHome() {
+  const s = !songQuery && heroSong(), box = byId('songHero');
+  box.innerHTML = s ? renderHero(s, recentSongs()[s.id] ? 'zuletzt ge\u00f6ffnet' : 'zuletzt hinzugef\u00fcgt') : '';
+  document.body.toggleAttribute('data-home', !!s && !byId('catalogPanel').hidden);
 }
 
 // --- Vorschau neben der Uebersicht (ab 940 px Breite) ---
@@ -2850,12 +2919,9 @@ function renderCatalogPreview() {
   if (!box) return;
   const s = getSong(previewId());
   if (!s) { box.innerHTML = ''; return; }
-  const filled = s.sections.some(sec => sec.lines.some(l => (l.text || '').trim())) || sectionChords(s).length;
-  box.innerHTML = '<div class="preview-head">' + songTile(s) + '<div><h2>' + esc(s.title) + '</h2>' + (s.artist ? '<p>' + esc(s.artist) + '</p>' : '') + '<p>' + esc(songFacts(s)) + '</p></div></div>' +
-    (filled ? '<div class="preview-sheet" tabindex="0" role="region" aria-label="Text und Akkorde von ' + esc(s.title) + '">' + renderReadonlyChordView(s) + '</div>'
+  box.innerHTML = renderHero(s, songFacts(s)) +
+    (songFilled(s) ? '<div class="preview-sheet" tabindex="0" role="region" aria-label="Text und Akkorde von ' + esc(s.title) + '">' + renderReadonlyChordView(s) + '</div>'
       : '<p class="preview-empty">Noch kein Text und keine Akkorde.</p>') +
-    (filled ? '<button class="btn" onclick="playFromList(previewId())">' + ic('play') + 'Abspielen</button>'
-      : '<button class="btn" onclick="showSong(previewId());startSongEditing(true)">' + ic('pencil') + 'Text eingeben</button>') +
     '<div class="preview-row"><button class="btn quiet" onclick="showSong(previewId())">Song \u00f6ffnen</button><button class="icon-btn" onclick="openSongMenu(previewId())" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button></div>';
 }
 
@@ -2897,6 +2963,12 @@ function capoWayOut(song, map, cant) {
   }
   return null;
 }
+// So viele Songs gehen mit der aktuellen Auswahl; leer, solange nichts gewaehlt ist
+function knownCount() {
+  const k = readKnown(), picked = k[k.mode];
+  return picked.length ? songs.filter(s => { const ids = [...songChordMap(s).keys()]; return ids.length && ids.every(id => picked.includes(id) === (k.mode === 'can')); }).length : null;
+}
+function toggleKnownFilter() { knownOn = !knownOn; renderSongList(); }
 function renderKnown() {
   const k = readKnown(), can = k.mode === 'can', picked = k[k.mode], tally = new Map();
   const list = sortSongs(songs).map(s => ({ s, map: songChordMap(s) })), withChords = list.filter(x => x.map.size);
@@ -2921,7 +2993,7 @@ function renderKnown() {
     '<button type="button" class="icon-btn accent" onclick="playFromList(this.parentNode.dataset.song)" aria-label="' + esc(s.title) + ' abspielen">' + ic('play') + '</button></div>';
   const group = (title, rows) => rows.length ? '<h2 class="known-title">' + title + '</h2>' + rows.join('') : '';
   const none = list.length - withChords.length, plural = n => n + (n === 1 ? ' Song' : ' Songs');
-  if (!picked.length) html += '<p class="known-note">' + (can ? 'Klappe die Auswahl auf und tippe an, was du sicher greifst. Dann siehst du hier, welche Songs damit gehen.' : 'Klappe die Auswahl auf und tippe an, was dir schwerf\u00e4llt. Alle anderen Akkorde gelten als machbar.') + '</p>' + renderWall(list.map(x => x.s));
+  if (!picked.length) html += '<p class="known-note">' + (can ? 'Klappe die Auswahl auf und tippe an, was du sicher greifst. Dann siehst du hier, welche Songs damit gehen.' : 'Klappe die Auswahl auf und tippe an, was dir schwerf\u00e4llt. Alle anderen Akkorde gelten als machbar.') + '</p>' + renderStack(list.map(x => x.s));
   else if (can) {
     const miss = x => [...x.map.keys()].filter(id => !picked.includes(id)), bad = id => !picked.includes(id);
     const by = n => withChords.filter(x => n < 2 ? miss(x).length === n : miss(x).length > 1);
@@ -2957,6 +3029,7 @@ function toggleNasPanel() {
 }
 function setCatalogView(v) {
   catalogView = v;
+  knownOn = false;
   localStorage.setItem(VIEW_KEY, v);
   renderSongList();
 }
@@ -2964,11 +3037,18 @@ function renderSongList() {
   const c = document.getElementById('songListContainer');
   const views = byId('catalogViews');
   views.hidden = !!songQuery || (!songs.length && !folders.length);
-  views.innerHTML = [['recent', 'Zuletzt'], ['az', 'A\u2013Z'], ['artist', 'Interpret'], ['known', 'Kann ich'], ['folders', 'Ordner']].map(([v, label]) =>
-    '<button type="button" class="' + (v === catalogView ? 'active' : '') + '" aria-pressed="' + (v === catalogView) + '" onclick="setCatalogView(\'' + v + '\')">' + label + '</button>').join('');
-  document.getElementById('listToolbar').hidden = views.hidden || catalogView !== 'folders';
+  if (!views.hidden) {
+    const count = knownCount();
+    views.innerHTML = '<label class="sort-pick"><svg class="i lead" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></svg><select aria-label="Songs sortieren" onchange="setCatalogView(this.value)">' + [['recent', 'Zuletzt'], ['az', 'A\u2013Z'], ['artist', 'Interpret'], ['folders', 'Ordner']].map(([v, label]) =>
+        '<option value="' + v + '"' + (v === catalogView ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>' + ic('down') + '</label>' +
+      '<button type="button" class="' + (knownOn ? 'active' : '') + '" aria-pressed="' + knownOn + '" onclick="toggleKnownFilter()">Kann ich' + (count === null ? '' : ' <small>' + count + '</small>') + '</button>' +
+      (songs.some(hasImage) ? '<button type="button" class="cover-toggle" onclick="setCoverMode(coverMode === \'images\' ? \'chords\' : \'images\')" aria-label="' + (coverMode === 'images' ? 'Eigene Bilder sichtbar. Zu Akkordfarben wechseln' : 'Akkordfarben sichtbar. Zu eigenen Bildern wechseln') + '">' +
+        (coverMode === 'images' ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg>'
+          : '<svg class="mosaic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#c0392b" d="M3 6a3 3 0 013-3h6v9H3z"/><path fill="#e67e22" d="M12 3h6a3 3 0 013 3v6h-9z"/><path fill="#1a8a8a" d="M3 12h9v9H6a3 3 0 01-3-3z"/><path fill="#2980b9" d="M12 12h9v6a3 3 0 01-3 3h-6z"/></svg>') + '</button>' : '');
+  }
+  document.getElementById('listToolbar').hidden = views.hidden || knownOn || catalogView !== 'folders';
   if (typeof coverColors !== 'undefined') coverColors.clear();
-  if (typeof renderCatalogPreview === 'function') renderCatalogPreview();
+  if (typeof renderCatalogPreview === 'function') { renderHome(); renderCatalogPreview(); }
   if (songQuery) {
     const hits = searchSongs(songQuery);
     c.innerHTML = hits.length ? hits.map(h => renderSongCard(h.s, h.hint)).join('')
@@ -2987,11 +3067,9 @@ function renderSongList() {
   if (pending.length > 1) html += '<div class="hits-back"><button type="button" onclick="showNewSongMenu()">' + ic('search') + '<span>Zur\u00fcck zu den Treffern: \u201e' + esc(pending) + '\u201c</span></button>' +
     '<button type="button" class="icon-btn" onclick="dropNewSongHits()" aria-label="Treffer verwerfen">' + ic('close') + '</button></div>';
 
-  html += '<div class="list-head"><h2>' + songs.length + (songs.length === 1 ? ' Song' : ' Songs') + '</h2>' +
-    (songs.some(hasImage) ? '<div class="cover-switch" role="group" aria-label="Cover">' + [['chords', 'Akkordfarben'], ['images', 'Bilder']].map(([m, label]) =>
-      '<button type="button" class="' + (m === coverMode ? 'active' : '') + '" aria-pressed="' + (m === coverMode) + '" onclick="setCoverMode(\'' + m + '\')">' + label + '</button>').join('') + '</div>' : '') + '</div>';
-  if (catalogView === 'known') { c.innerHTML = html + renderKnown(); return; }
-  if (catalogView !== 'folders') { c.innerHTML = html + renderWall(sortSongs(songs)); return; }
+  const total = '<p class="song-count">' + songs.length + (songs.length === 1 ? ' Song' : ' Songs') + '</p>';
+  if (knownOn) { c.innerHTML = html + renderKnown(); return; }
+  if (catalogView !== 'folders') { c.innerHTML = html + renderStack(sortSongs(songs), true) + total; return; }
 
   const folderState = getFolderState();
   // Render folders
@@ -3005,14 +3083,14 @@ function renderSongList() {
       '<span class="folder-toggle">' + ic('down') + '</span>' +
       '<button class="icon-btn" onclick="event.stopPropagation();openFolderMenu(\''+f.id+'\')" aria-label="Aktionen f\u00fcr Ordner ' + esc(f.name) + '">' + ic('more') + '</button>' +
       '</div>' +
-      '<div class="folder-body">' + (folderSongs.length ? renderWall(folderSongs) : '<div class="folder-empty">Noch leer. Songs \u00fcber ihr Men\u00fc hierher verschieben.</div>') + '</div>' +
+      '<div class="folder-body">' + (folderSongs.length ? renderStack(folderSongs) : '<div class="folder-empty">Noch leer. Songs \u00fcber ihr Men\u00fc hierher verschieben.</div>') + '</div>' +
       '</div>';
   });
 
   // Songs without folder
   const loose = sortSongs(songs.filter(s => !s.folderId || !folders.find(f => f.id === s.folderId)));
-  if (loose.length) html += (folders.length ? '<h2 class="known-title">Ohne Ordner</h2>' : '') + renderWall(loose);
-  c.innerHTML = html;
+  if (loose.length) html += (folders.length ? '<h2 class="known-title">Ohne Ordner</h2>' : '') + renderStack(loose);
+  c.innerHTML = html + total;
 }
 
 // ===============================================

@@ -8,7 +8,7 @@ const panel = (id, endId) => html.slice(html.indexOf('id="'+id+'"'), html.indexO
 assert.doesNotMatch(html, /id="navNew"/);
 assert.match(html, /id="addSongBtn"[^>]*onclick="addSong\(\)"/);
 assert.match(html, /setHeader\('Neuer Song', true\)/);
-assert.match(html, /id="navList"[^>]*onclick="showSongList\(\)"[^>]*>[\s\S]*?Songkatalog<\/button>/);
+assert.match(html, /id="navList"[^>]*onclick="showSongList\(\)"[^>]*>[\s\S]*?Songs<\/button>/);
 const createPanel = panel('newSongPanel','catalogPanel');
 assert.match(createPanel, /id="newSongQuery"/);
 assert.match(createPanel, /oninput="onNewSongQuery\(\)"/);
