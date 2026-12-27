@@ -30,14 +30,33 @@
   --gx: max(16px, var(--sal)); --r: 14px; --r-s: 10px;
   --ui: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
   --mono: 'Courier Prime', 'Courier New', monospace;
-  --stage: #2a2c46; color-scheme: dark;
+  --stage: #2a2c46; --line-2: #44486b; --switch: #565a78; color-scheme: dark;
 }
 body.light-mode {
   --bg: #f3f2ee; --surface: #fff; --surface-2: #e9e7e0; --line: #d5d2c8;
   --ink: #1b1c2e; --ink-2: #54566e; --ink-3: #6b6d85;
   --accent: #c3223f; --accent-soft: rgba(195,34,63,.1); --sheet: #fffefb;
   --shade: rgba(20,21,36,.45); --shadow: 0 -8px 32px rgba(30,30,60,.14);
-  --beta: #8a5a00; --stage: #1b1c2e; color-scheme: light;
+  --beta: #8a5a00; --stage: #1b1c2e; --line-2: #d5d2c8; --switch: #8d90ad; color-scheme: light;
+}
+/* Zwischen Hell und Dunkel: zwei gedaempfte Nachtmodi, ein ruhiger Tagmodus */
+body.theme-dusk {
+  --bg: #2b2f47; --surface: #383d5a; --surface-2: #434968; --line: #565c80;
+  --ink: #f3f1ec; --ink-2: #ced0e2; --ink-3: #bdc0d6;
+  --accent: #ffa3b2; --accent-soft: rgba(255,163,178,.16); --sheet: #30344e;
+  --beta: #f5c25e; --stage: #444a6b; --line-2: #666c92; --switch: #7a80a4; --shade: rgba(16,18,34,.6);
+}
+body.theme-stone {
+  --bg: #3a3936; --surface: #474641; --surface-2: #53514b; --line: #66635c;
+  --ink: #f6f2e9; --ink-2: #d8d3c7; --ink-3: #cdc7bb;
+  --accent: #ffaeb5; --accent-soft: rgba(255,174,181,.16); --sheet: #403f3b;
+  --beta: #f5c25e; --stage: #504e48; --line-2: #77736a; --switch: #8a857a; --shade: rgba(20,19,17,.6);
+}
+body.theme-paper {
+  --bg: #d9cfbd; --surface: #e6decf; --surface-2: #cbbfa9; --line: #b7aa92;
+  --ink: #2a2420; --ink-2: #4e453c; --ink-3: #554b41;
+  --accent: #97152d; --accent-soft: rgba(151,21,45,.12); --sheet: #e0d7c6;
+  --beta: #6b4300; --stage: #3a322b; --line-2: #b7aa92; --switch: #8c7f6b; --shade: rgba(42,36,32,.5);
 }
 
 /* ===== BASE ===== */
@@ -123,7 +142,7 @@ body:not([data-view=listView]) #addSongBtn, #addSongBtn[hidden] { display: none;
 #addSongBtn:active { background: var(--accent-press); }
 body[data-view=viewPlay] #header, body[data-view=viewPlay] #bottomNav { display: none; }
 /* Statusleiste der installierten App hat immer weisse Schrift – im hellen Modus dunkel hinterlegen */
-body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: #1b1c2e; z-index: 400; }
+body.light-mode::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: var(--stage); z-index: 400; }
 
 /* Shared recovery navigation in the visible header. The original bottom tabs
    stay in their normal position, with identical handlers in both display modes. */
@@ -283,7 +302,7 @@ body[data-view=listView] #nasChip { display: flex; }
   body[data-view=listView] #toast { bottom: calc(var(--nav-h) + 76px); }
   /* Mit grossem letzten Song: Kopfzeile liegt als zwei Knoepfe auf dem Bild */
   body[data-view=listView][data-home] { padding-top: var(--sat); }
-  body[data-view=listView][data-home]::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: #1b1c2e; z-index: 400; }
+  body[data-view=listView][data-home]::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: var(--stage); z-index: 400; }
   body[data-view=listView][data-home] #listView { padding-top: 0; }
   body[data-view=listView][data-home] #header { position: absolute; height: calc(var(--sat) + 62px); padding-inline: max(14px, var(--sal)) max(14px, var(--sar)); background: none; border: 0; justify-content: space-between; pointer-events: none; }
   body[data-view=listView][data-home] #header > * { pointer-events: auto; }
@@ -408,6 +427,11 @@ img.key-tile { object-fit: cover; background: var(--surface-2); }
 
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 600; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); }
 #toast.visible { opacity: 1; transform: translate(-50%, 0); }
+/* Farben der App */
+#themeSeg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 520px; }
+#themeSeg button { min-width: 0; padding: 6px 0 8px; border-radius: 12px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+#themeSeg i { display: flex; align-items: center; justify-content: center; width: calc(100% - 10px); max-width: 76px; height: 52px; margin: 0 auto 7px; border-radius: 11px; font-style: normal; font-size: 18px; font-weight: 750; border: 1px solid var(--line); border-bottom: 13px solid var(--s); }
+#themeSeg button.active { color: var(--ink); } #themeSeg button.active i { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Wischen in der Songliste */
 #songListContainer :is(.band, .song-row, .song-card) { position: relative; overflow: hidden; touch-action: pan-y; }
 [data-swipe] > :not(.swipe-acts) { transform: translateX(var(--dx, 0)); transition: transform .2s ease-out; }
@@ -518,8 +542,7 @@ body.chord-open { padding-bottom: 72dvh; }
 .play-gap { height: .8em; }
 
 /* Player: ein Aufbau, drei Ansichten (data-pview), drei Formate (data-layout) */
-:where(#viewPlay) { --accent: var(--ink); --line: #44486b; --z: 1; --fsb: 18px; --chip: .83; --grip: 100px; --side: max(16px, calc((100% - 720px) / 2)); }
-.light-mode #viewPlay { --line: #d5d2c8; }
+:where(#viewPlay) { --accent: var(--ink); --line: var(--line-2); --z: 1; --fsb: 18px; --chip: .83; --grip: 100px; --side: max(16px, calc((100% - 720px) / 2)); }
 #viewPlay.active { position: fixed; inset: 0; z-index: 60; max-width: none; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--ink); display: grid; grid-template: "head" auto "text" minmax(0,1fr) "panel" auto / minmax(0,1fr); }
 .pl-head { grid-area: head; display: flex; align-items: center; min-width: 0; padding: max(var(--sat), 8px) 8px 8px; }
 .pl-titles { flex: 1; min-width: 0; text-align: center; }
@@ -529,7 +552,7 @@ body.chord-open { padding-bottom: 72dvh; }
 #playSheet { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; font-size: calc(var(--fsb) * var(--z)); }
 #playSheet::-webkit-scrollbar, #plMirror::-webkit-scrollbar, .pl-track::-webkit-scrollbar { display: none; }
 #playSheetInner { padding: 8px var(--side) 0; }
-.play-tail { height: 100%; display: flex; justify-content: center; padding-top: 20px; font-size: 14px; color: var(--ink-3); }
+.play-tail { height: 65%; display: flex; justify-content: center; padding-top: 20px; font-size: 14px; color: var(--ink-3); }
 /* Spiegel-Ansichten: das Blatt bleibt unsichtbarer Taktgeber */
 #viewPlay[data-mirror="1"] #playSheet { visibility: hidden; pointer-events: none; }
 #plMirror { position: absolute; inset: 0; overflow: hidden; scrollbar-width: none; font-size: calc(var(--fsb) * var(--z)); }
@@ -769,8 +792,7 @@ body.chord-open { padding-bottom: 72dvh; }
 }
 
 /* Blatt „Wiedergabe“ */
-#playerSheet { --line: #44486b; }
-.light-mode #playerSheet { --line: #d5d2c8; }
+#playerSheet { --line: var(--line-2); }
 .pl-sheet:focus { outline: none; }
 .pl-sheet { border-radius: 26px 26px 0 0; padding: 18px 16px max(calc(var(--sab) - 4px), 16px); scrollbar-width: none; }
 .pl-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -798,8 +820,7 @@ body.chord-open { padding-bottom: 72dvh; }
 .pl-size button { width: 44px; height: 44px; font-weight: 700; font-size: 15px; }
 .pl-size button + em + button { font-size: 23px; }
 .pl-size em { min-width: 58px; text-align: center; }
-.pl-switch { flex: none; width: 50px; height: 30px; box-sizing: border-box; padding: 2px; border-radius: 15px; background: #565a78; }
-.light-mode .pl-switch { background: #8d90ad; }
+.pl-switch { flex: none; width: 50px; height: 30px; box-sizing: border-box; padding: 2px; border-radius: 15px; background: var(--switch); }
 .pl-switch::after { content: ''; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s; }
 [aria-checked=true] > .pl-switch { background: #27ae60; }
 [aria-checked=true] > .pl-switch::after { transform: translateX(20px); }
@@ -990,8 +1011,7 @@ body.song-editing #headerActions .grow { flex: 1; }
 .dock-cta { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .dock-cta .btn { min-height: 56px; font-size: 17px; font-weight: 700; border-radius: 18px; }
 .dock-opts { max-height: min(58dvh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 10px; }
-#songDock { --line: #44486b; }
-.light-mode #songDock { --line: #d5d2c8; }
+#songDock { --line: var(--line-2); }
 .pl-rows .opt-tempo { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 0 8px; padding: 8px 0 4px; }
 .opt-tempo > span { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
 .opt-tempo em { text-align: right; }
@@ -1756,9 +1776,12 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
 <!-- VIEW: EINSTELLUNGEN -->
 <main class="view" id="prefsSheet">
   <h2 class="prefs-section-title">Darstellung</h2>
-  <div class="prefs-card"><div class="seg" id="themeSeg">
-    <button data-theme="dark" onclick="setTheme('dark')"><svg class="i"><use href="#i-moon"/></svg>Dunkel</button>
-    <button data-theme="light" onclick="setTheme('light')"><svg class="i"><use href="#i-sun"/></svg>Hell</button>
+  <div class="prefs-card"><div id="themeSeg" role="group" aria-label="Farben der App">
+    <button type="button" data-theme="dark" onclick="setTheme('dark')"><i style="background:#151624;color:#f5f2eb;--s:#2a2d47">Aa</i>Dunkel</button>
+    <button type="button" data-theme="dusk" onclick="setTheme('dusk')"><i style="background:#2b2f47;color:#f3f1ec;--s:#434968">Aa</i>Abend</button>
+    <button type="button" data-theme="stone" onclick="setTheme('stone')"><i style="background:#3a3936;color:#f6f2e9;--s:#53514b">Aa</i>Warmgrau</button>
+    <button type="button" data-theme="paper" onclick="setTheme('paper')"><i style="background:#d9cfbd;color:#2a2420;--s:#cbbfa9">Aa</i>Papier</button>
+    <button type="button" data-theme="light" onclick="setTheme('light')"><i style="background:#f3f2ee;color:#1b1c2e;--s:#d5d2c8">Aa</i>Hell</button>
   </div></div>
   <h2 class="prefs-section-title">Spielen ohne Hände</h2>
   <div class="prefs-card">
@@ -1820,7 +1843,7 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v80 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v81 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2866,25 +2889,30 @@ function setInstrument(v) { if (!INSTRUMENTS[v]) return;
   localStorage.setItem('chordsheet_instrument', v); syncInstrumentSelects(); preloadStudioInstrument(v); if(document.body.dataset.view==='viewJam')updateJamPiano();else if(document.body.dataset.view==='viewPlay')relayoutPlayer(); }
 
 // ===== Dark Mode =====
+const THEMES = { dark: '#151624', dusk: '#2b2f47', stone: '#3a3936', paper: '#d9cfbd', light: '#f3f2ee' }; // Hintergrund je Farbwelt
+const THEME_KEY = 'chordsheet_darkmode', THEME_OTHER_KEY = 'chordsheet_theme_other';
+const isLightTheme = mode => mode === 'light' || mode === 'paper';
+function themeNow() { const mode = localStorage.getItem(THEME_KEY); return Object.hasOwn(THEMES, mode) ? mode : 'dark'; }
 function setTheme(mode) {
-  const isLight = mode === 'light';
-  document.body.classList.toggle('light-mode', isLight);
-  localStorage.setItem('chordsheet_darkmode', mode);
-  updateDarkModeIcon();
+  if (!Object.hasOwn(THEMES, mode)) return;
+  const old = themeNow();
+  if (isLightTheme(old) !== isLightTheme(mode)) localStorage.setItem(THEME_OTHER_KEY, old);
+  localStorage.setItem(THEME_KEY, mode);
+  applyTheme(mode);
 }
-function toggleDarkMode() { setTheme(document.body.classList.contains('light-mode') ? 'dark' : 'light'); }
-
-function updateDarkModeIcon() {
-  const isLight = document.body.classList.contains('light-mode');
-  document.getElementById('darkModeToggle').innerHTML = ic(isLight ? 'sun' : 'moon');
-  document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('active', (b.dataset.theme === 'light') === isLight));
-  document.querySelector('meta[name="theme-color"]').content = isLight ? '#f3f2ee' : '#151624';
+// Sonne/Mond oben: zwischen der zuletzt gewaehlten hellen und dunklen Farbwelt wechseln
+function toggleDarkMode() {
+  const light = isLightTheme(themeNow()), other = localStorage.getItem(THEME_OTHER_KEY);
+  setTheme(Object.hasOwn(THEMES, other) && isLightTheme(other) !== light ? other : light ? 'dark' : 'light');
 }
-
-function initDarkMode() {
-  if (localStorage.getItem('chordsheet_darkmode') === 'light') document.body.classList.add('light-mode');
-  updateDarkModeIcon();
+function applyTheme(mode) {
+  document.body.classList.toggle('light-mode', isLightTheme(mode));
+  ['dusk', 'stone', 'paper'].forEach(k => document.body.classList.toggle('theme-' + k, k === mode));
+  document.getElementById('darkModeToggle').innerHTML = ic(isLightTheme(mode) ? 'sun' : 'moon');
+  document.querySelectorAll('#themeSeg button').forEach(b => { const on = b.dataset.theme === mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+  document.querySelector('meta[name="theme-color"]').content = THEMES[mode];
 }
+function initDarkMode() { applyTheme(themeNow()); }
 
 // ===============================================
 // SONG LIST
@@ -4156,7 +4184,7 @@ function endStage() { homeTab = 'sets'; leaveStage(); showSongList(); }
 const stageNo = i => stageItems().slice(0, i + 1).filter(x => x.songId).length;
 const stageTitle = x => !x ? 'Ende' : x.pause ? 'Pause' : getSong(x.songId).title;
 function stageDots() { return '<div class="stage-dots" aria-hidden="true">' + stageItems().map((x, i) => '<i class="' + (x.pause ? 'brk ' : '') + (i === stage.pos ? 'now' : stage.done.includes(x.id) ? 'done' : '') + '"></i>').join('') + '</div>'; }
-function stageSub(song) { const items = stageItems(), n = items.filter(x => x.songId).length; return stageNo(stage.pos) + ' von ' + n + (capoOf(song) ? ' \u00b7 ' + capoText(song) : '') + ' \u00b7 Danach: ' + stageTitle(items[stage.pos + 1]); }
+function stageSub(song) { const items = stageItems(), n = items.filter(x => x.songId).length; return stageNo(stage.pos) + ' von ' + n + (playerCapo(song) ? ' \u00b7 ' + capoText(song) : '') + ' \u00b7 Danach: ' + stageTitle(items[stage.pos + 1]); }
 function renderStage() {
   const items = stageItems(), x = items[stage.pos], set = getSetlist(stage.id), box = byId('stageView'), n = items.filter(i => i.songId).length;
   if (stage.card && x) {
@@ -8874,7 +8902,8 @@ function shiftChords(song, steps, key) {
   song.key = key;
 }
 // Klavier spielt die klingenden Akkorde, Gitarre die Griffe hinter dem Kapo
-const playerCapo = song => playerDiagramKind === 'piano' || (playerDiagramKind === 'auto' && !studioIsGuitar(selectedStudioInstrument())) ? 0 : capoOf(song);
+const playsKeys = () => playerDiagramKind === 'piano' || (playerDiagramKind === 'auto' && !studioIsGuitar(selectedStudioInstrument()));
+const playerCapo = song => playsKeys() ? 0 : capoOf(song);
 function playerSong() {
   const song = getSong(currentSongId), capo = song ? capoOf(song) : 0;
   if (!capo || playerCapo(song)) return song;
@@ -8926,12 +8955,13 @@ function refreshPlayerChords() {
   const song = playerSong();
   cpTuning = tuningNow(getSong(currentSongId));
   relayoutPlayer(() => { byId('playSheetInner').innerHTML = stageNote() + renderReadonlyChordView(song); indexPlayerSheet(); cpChords = collectPlaybackChords(song); });
+  updateTempoUi(); // Kapo in der Unterzeile
 }
 function tuningRowsHtml(song, round) {
-  const capo = capoOf(song), noted = !Number.isInteger(song.capo) && notedCapo(song), piano = capo && !playerCapo(song);
+  const capo = capoOf(song), noted = !Number.isInteger(song.capo) && notedCapo(song);
   const row = (label, small, value, k, less, more) => '<div class="opt-tune"><span>' + label + (small ? '<small>' + small + '</small>' : '') + '</span><span class="opt-key">' + round(k + ':-1', 'minus', less) + '<em aria-live="polite">' + value + '</em>' + round(k + ':1', 'plus', more) + '</span></div>';
   return row('Tonart', typeof stage !== 'undefined' && stage ? 'nur f\u00fcr diesen Auftritt' : '', esc(soundKey(song)), 'key', 'Halbton runter', 'Halbton hoch') +
-    row('Kapodaster', capo ? (piano ? 'Klavier zeigt die klingenden Akkorde' : 'Griffe in ' + esc(song.key)) : noted ? 'In der Notiz: Bund ' + noted : '', capo ? 'Bund ' + capo : 'Ohne', 'capo', 'Kapo einen Bund tiefer', 'Kapo einen Bund h\u00f6her');
+    (playsKeys() ? '' : row('Kapodaster', capo ? 'Griffe in ' + esc(song.key) : noted ? 'In der Notiz: Bund ' + noted : '', capo ? 'Bund ' + capo : 'Ohne', 'capo', 'Kapo einen Bund tiefer', 'Kapo einen Bund h\u00f6her'));
 }
 
 // --- Blatt "Wiedergabe" ---
@@ -8959,8 +8989,8 @@ function playbackOptionsHtml(inPlayer) {
   const choice = lineBarsChoice(song), bars = choice === 'auto' ? 'Automatisch' : fmtNum(lineBarsOf(song)) + (lineBarsOf(song) === 1 ? ' Takt' : ' Takte');
   return '<h4>Wiedergabe</h4><div class="pl-tiles two">' + btn('sound:1', sound, 'Mit Ton', PL_SOUND_ON) + btn('sound:0', !sound, 'Nur Text', PLAYER_VIEWS[0][2]) + '</div>' +
     '<h4>Ansicht</h4><div class="pl-tiles">' + PLAYER_VIEWS.map(([k, l, icon]) => btn('view:' + k, k === playerView, l, icon)).join('') + '</div>' +
-    (sound ? '<h4>Instrument</h4><div class="pl-tiles">' + PLAYER_INSTRUMENTS.map(g => btn('group:' + g[0], g === group, g[0], g[2])).join('') + '</div>' +
-    '<div class="pl-chips">' + group[1].map(([k, l]) => btn('inst:' + k, k === instrument, l)).join('') + '</div>' : '') +
+    '<h4>Instrument</h4><div class="pl-tiles">' + PLAYER_INSTRUMENTS.map(g => btn('group:' + g[0], g === group, g[0], g[2])).join('') + '</div>' + // auch bei "Nur Text": das Griffbild richtet sich danach
+    (sound ? '<div class="pl-chips">' + group[1].map(([k, l]) => btn('inst:' + k, k === instrument, l)).join('') + '</div>' : '') +
     '<div class="pl-rows">' + tuningRowsHtml(song, round) + (sound ? soundLenHtml(song) : '') +
     (inPlayer ? '' : '<div class="opt-tempo"><span>Tempo<em id="dockTempoText"></em></span>' + round('bpm:-1', 'minus', 'Langsamer') + '<input type="range" id="dockTempo" data-k="tempo" min="' + BPM_MIN + '" max="' + BPM_MAX + '" value="' + t.bpm + '" aria-label="Tempo in BPM" oninput="setTempo({ bpm: +this.value })" onchange="saveSongs()">' + round('bpm:1', 'plus', 'Schneller') + '</div>') +
     '<div><span>Textgr\u00f6\u00dfe</span><span class="pl-size"><button type="button" data-k="size:-2" onclick="playerSet(this.dataset.k)" aria-label="Text kleiner">A</button><em>' + Math.round(tpFontSizeVal / 19 * 100) + ' %</em><button type="button" data-k="size:2" onclick="playerSet(this.dataset.k)" aria-label="Text gr\u00f6\u00dfer">A</button></span></div>' +
@@ -9172,7 +9202,7 @@ function updateTempoUi() {
   if (playScreenMode === 'teleprompter' && document.body.dataset.view === 'viewPlay') updateScrollUi();
   else updatePlayerTempo();
   renderBeats();
-  if (song) byId('playScreenSub').textContent = stage ? stageSub(song) : [song.artist, soundKey(song), capoLine(song), song.notes].filter(Boolean).join(' \u00b7 ');
+  if (song) byId('playScreenSub').textContent = stage ? stageSub(song) : [song.artist, soundKey(song), playerCapo(song) && capoLine(song), song.notes].filter(Boolean).join(' \u00b7 ');
 }
 
 // --- Chord Player ---
@@ -9286,7 +9316,7 @@ function highlightCurrentLine(chordIdx, behavior) {
   // Am Akkord ausrichten, nicht an der Zeile: lange Zeilen laufen ueber mehrere Reihen
   const area = byId('playSheet');
   const top = badge.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop;
-  area.scrollTo({ top: Math.max(0, top - area.clientHeight * 0.3), behavior: behavior || playerMotion() });
+  area.scrollTo({ top: Math.max(0, top - area.clientHeight * 0.38), behavior: behavior || playerMotion() });
 }
 
 // --- Teleprompter: scroll-position-driven chord diagrams ---
@@ -9330,10 +9360,10 @@ function tpGripAnchor(rows,i){
   const row=rows[idx],count=row.badges.length,step=row.badges.findIndex(b=>b.i===i);
   return row.top+tpGripSpan(rows,idx)*(step+(step?0.5:0.2))/count;
 }
-// Leselinie: am Songanfang nahe der Oberkante, danach so tief, dass die aktuelle Zeile ganz sichtbar bleibt
+// Leselinie: am Songanfang nahe der Oberkante, danach fast in der Mitte. So bleiben der aktuelle Akkord und die Zeile davor sichtbar, auch wenn danach Zeilen ohne Akkorde kommen
 function tpReadingLimits(){
   const h=byId('playSheet').clientHeight,start=Math.min(40,Math.max(12,h*.075));
-  return {start,end:Math.max(start,Math.min(76,h*.4))};
+  return {start,end:Math.max(start,h*.45)};
 }
 function tpReadingOffset(top=byId('playSheet').scrollTop){
   const {start,end}=tpReadingLimits();

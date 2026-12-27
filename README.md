@@ -303,6 +303,12 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 
 - In „Kann ich“ lassen sich die Griffe vor der Auswahl ansehen: „Griffe zeigen“ macht aus den Akkorden Kacheln mit Griffbild (wird gemerkt), sonst erscheint der Griff beim Darüberfahren mit der Maus oder beim Halten mit dem Finger. Ein Tipp oder Klick wählt weiterhin sofort aus. Gezeigt wird Gitarre oder Klavier wie im Editor, umschaltbar direkt über den Kacheln.
 
+### v81 – Neue Farbwelten und Feinarbeit am Player
+- **Aktueller Akkord bleibt sichtbar:** Bei „Nur Text“ liegt die Leselinie fast in der Bildmitte statt am oberen Rand, mit Ton bleibt die Zeile davor länger stehen. Am Songende läuft der Schlussakkord nicht mehr aus dem Bild.
+- **Instrument wechseln** geht in den Wiedergabe-Einstellungen auch bei „Nur Text“.
+- **Fünf Farbwelten** in den Einstellungen: Dunkel, Abend, Warmgrau, Papier und Hell. Sonne/Mond oben wechselt zwischen der zuletzt gewählten hellen und dunklen.
+- **Kapodaster** erscheint nur, wenn Gitarrengriffe gezeigt werden, nicht bei Klavier.
+
 ### v80 – Setlists, Bühne und Akkorde einspielen
 
 - **Setlists** neben den Songs: Songs der Reihe nach antippen, Reihenfolge durch Ziehen oder mit Pfeilen ändern, Pausen, Notiz und Tonart nur für diesen Auftritt, freiwillig Datum und Uhrzeit. Am Auftrittstag steht die Setlist oben auf der Startseite. Eine Setlist verweist auf Songs und kopiert sie nicht.
