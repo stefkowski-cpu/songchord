@@ -750,16 +750,17 @@ body.chord-open { padding-bottom: 72dvh; }
 .pl-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .pl-sheet-head h3 { margin: 0; }
 .pl-sheet-head .btn-cancel { min-height: 44px; padding: 0 12px; background: none; font-size: 17px; font-weight: 600; color: var(--ink); }
-:is(.pl-sheet, .dock-opts) h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
-.pl-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; margin-bottom: 14px; }
-.pl-tiles button { height: 68px; border-radius: 16px; background: var(--surface-2); color: var(--ink); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-.pl-tiles.two button { height: 52px; flex-direction: row; font-size: 15px; gap: 8px; }
-.pl-tiles .i { width: 26px; height: 26px; stroke-width: 1.8; }
-.pl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.pl-chips button { height: 44px; padding: 0 14px; border-radius: 22px; background: var(--surface-2); color: var(--ink); font-size: 15px; font-weight: 600; }
+:is(.pl-sheet, .dock-opts) h4 { margin: 0 0 5px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.pl-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; margin-bottom: 10px; }
+.pl-tiles button { height: 54px; border-radius: 16px; background: var(--surface-2); color: var(--ink); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.pl-tiles.two button { height: 44px; flex-direction: row; font-size: 15px; gap: 8px; }
+.pl-tiles .i { width: 23px; height: 23px; stroke-width: 1.8; }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pl-chips button { position: relative; height: 36px; padding: 0 14px; border-radius: 22px; background: var(--surface-2); color: var(--ink); font-size: 15px; font-weight: 600; }
+.pl-chips button::after { content: ''; position: absolute; inset: -4px 0; }
 :is(.pl-tiles, .pl-chips) button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .pl-rows { background: var(--surface-2); border-radius: 16px; padding: 0 14px; }
-.pl-rows > * { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; text-align: left; color: var(--ink); }
+.pl-rows > * { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; text-align: left; color: var(--ink); }
 .pl-rows > * + * { border-top: 1px solid var(--line); }
 .pl-rows em { font-style: normal; color: var(--ink-2); }
 .pedal-row > span { flex: 1; min-width: 0; padding: 9px 0; } .pedal-row small { display: block; margin-top: 1px; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
@@ -965,10 +966,17 @@ body.song-editing #headerActions .grow { flex: 1; }
 .dock-opts { max-height: min(58dvh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 10px; }
 #songDock { --line: #44486b; }
 .light-mode #songDock { --line: #d5d2c8; }
-.pl-rows .opt-tempo { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 6px 8px; padding: 12px 0; }
+.pl-rows .opt-tempo { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 0 8px; padding: 8px 0 4px; }
 .opt-tempo > span { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
 .opt-tempo em { text-align: right; }
 .pl-rows .opt-round { min-width: 44px; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; border: 0; }
+.pl-rows .opt-len { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 2px 14px; padding: 8px 0 6px; }
+.opt-len > span:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; }
+.opt-len em { text-align: right; font-variant-numeric: tabular-nums; }
+.opt-unit { display: flex; padding: 2px; border-radius: 10px; background: var(--surface); }
+.opt-unit button { min-width: 50px; min-height: 28px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); position: relative; }
+.opt-unit button::after { content: ''; position: absolute; inset: -8px 0; }
+.opt-unit button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .opt-key { display: flex; align-items: center; gap: 8px; }
 .opt-key em { min-width: 44px; text-align: center; }
 .ed-row { display: flex; align-items: center; gap: 8px; }
@@ -1690,7 +1698,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v74 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v75 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -3499,6 +3507,7 @@ function updateSongDock() {
   byId('dockTempoText').textContent = t.bpm + ' BPM \u00b7 ' + barsPerMinText(song);
   byId('dockTempo').value = t.bpm;
   fillRange(byId('dockTempo'));
+  updateSoundLenUi();
 }
 // --- Editor: Beginn, Ende, Speichern ---
 const EDIT_FIELDS = ['title', 'artist', 'notes', 'bpm', 'meter', 'chordEvery', 'chordSec', 'scrollSpeed', 'lineBars'];
@@ -7412,7 +7421,7 @@ async function playNextChord() {
   const instrument=selectedStudioInstrument();
   const token=songPlaybackEpoch, seconds=chordSecOf(getSong(currentSongId));
   highlightChord(entry.chordId);
-  await playChordSound(entry.chord,instrument,seconds);
+  await playChordSound(entry.chord,instrument,soundLenSec(getSong(currentSongId)));
   if(!isPlaying||token!==songPlaybackEpoch)return;
   playbackIndex++;
   playbackTimer = setTimeout(playNextChord, seconds * 1000);
@@ -7809,6 +7818,69 @@ function fitPlayerNames() {
   });
 }
 
+// --- Klangdauer: vom kurzen Anschlag bis dauerhaft, in Takten oder Sekunden ---
+// Gespeichert als 'b:0.5' (Schlaege), 'b:m1' (Takte), 's:1.5' (Sekunden) oder 'b:hold' / 's:hold'
+const SOUND_LEN_KEY = 'songchord_sound_len';
+const SOUND_LEN_BEATS = [['0.25', '\u00bc Schlag'], ['0.5', '\u00bd Schlag'], ['1', '1 Schlag'], ['1.5', '1\u00bd Schl\u00e4ge'], ['2', '2 Schl\u00e4ge'], ['3', '3 Schl\u00e4ge'], ['m1', '1 Takt'], ['m2', '2 Takte']];
+const SOUND_LEN_SECS = ['0.15', '0.3', '0.5', '0.75', '1', '1.5', '2', '3', '4', '6', '8'];
+const SOUND_HOLD_SEC = 60; // der naechste Akkord beendet den Klang vorher
+const soundLenAll = ['b:hold', 's:hold', ...SOUND_LEN_BEATS.map(([k]) => 'b:' + k), ...SOUND_LEN_SECS.map(k => 's:' + k)];
+let soundLen = playerPref(SOUND_LEN_KEY, soundLenAll, 'b:hold');
+const soundLenBeats = (k, meter) => k[0] === 'm' ? +k.slice(1) * METERS[meter] : +k;
+// Stufen des Reglers: im 3/4 und 6/8 entfallen Schlagzahlen, die einem Takt entsprechen oder ihn ueberschreiten
+function soundLenSteps(unit, song) {
+  const t = tempoOf(song);
+  const steps = unit === 's' ? SOUND_LEN_SECS.map(k => ({ k: 's:' + k, sec: +k, label: String(+k).replace('.', ',') + ' s' }))
+    : SOUND_LEN_BEATS.filter(([k]) => k[0] === 'm' || +k < METERS[t.meter]).map(([k, label]) => ({ k: 'b:' + k, sec: 60 / t.bpm * soundLenBeats(k, t.meter), label }));
+  return [...steps, { k: unit + ':hold', sec: SOUND_HOLD_SEC, label: 'Bis zum n\u00e4chsten Akkord', hold: true }];
+}
+function soundLenAt(song) {
+  const unit = soundLen[0], steps = soundLenSteps(unit, song), k = soundLen.slice(2);
+  let i = steps.findIndex(s => s.k === soundLen);
+  if (i < 0) i = Math.max(0, steps.findLastIndex(s => !s.hold && s.sec <= 60 / tempoOf(song).bpm * soundLenBeats(k, tempoOf(song).meter) + 1e-6));
+  return { unit, steps, i, step: steps[i] };
+}
+function soundLenSec(song) { return soundLenAt(song).step.sec; }
+function soundLenText({ unit, step }) { return step.label + (unit === 'b' && !step.hold ? ' \u00b7 ' + step.sec.toLocaleString('de', { minimumFractionDigits: 1, maximumFractionDigits: step.sec < 1 ? 2 : 1 }) + ' s' : ''); }
+function soundLenHtml(song) {
+  const at = soundLenAt(song), text = soundLenText(at), max = at.steps.length - 1;
+  const unit = (k, label, name) => '<button type="button" data-k="lenunit:' + k + '" aria-pressed="' + (at.unit === k) + '" aria-label="' + name + '" onclick="playerSet(this.dataset.k)">' + label + '</button>';
+  return '<div class="opt-len"><span>Klangdauer<em>' + text + '</em></span>' +
+    '<input type="range" data-k="len" min="0" max="' + max + '" step="1" value="' + at.i + '" style="--p:' + at.i / max * 100 + '%" aria-label="Klangdauer" aria-valuetext="' + text + '" oninput="setSoundLen(+this.value)" onchange="previewSoundLen()">' +
+    '<span class="opt-unit" role="group" aria-label="Einheit der Klangdauer">' + unit('b', 'Takt', 'In Schl\u00e4gen und Takten') + unit('s', 'Sek.', 'In Sekunden') + '</span></div>';
+}
+function updateSoundLenUi() {
+  const at = soundLenAt(getSong(currentSongId)), text = soundLenText(at);
+  document.querySelectorAll('.opt-len').forEach(box => {
+    const el = box.querySelector('input');
+    el.max = at.steps.length - 1; el.value = at.i; fillRange(el);
+    el.setAttribute('aria-valuetext', text);
+    box.querySelector('em').textContent = text;
+  });
+}
+function setSoundLen(i) {
+  const step = soundLenAt(getSong(currentSongId)).steps[i];
+  if (!step) return;
+  soundLen = step.k; savePlayerPref(SOUND_LEN_KEY, soundLen);
+  updateSoundLenUi();
+}
+// Einheit wechseln und dabei moeglichst gleich lang bleiben
+function setSoundLenUnit(unit) {
+  if (unit === soundLen[0]) return;
+  const song = getSong(currentSongId), { step } = soundLenAt(song), steps = soundLenSteps(unit, song);
+  const off = s => Math.abs(Math.log(s.sec / step.sec));
+  soundLen = step.hold ? unit + ':hold' : steps.filter(s => !s.hold).reduce((a, b) => off(b) < off(a) ? b : a).k;
+  savePlayerPref(SOUND_LEN_KEY, soundLen);
+}
+// Nach dem Loslassen hoeren, wie es klingt. Laeuft der Song von selbst, gilt es ab dem naechsten Akkord.
+function previewSoundLen() {
+  const song = getSong(currentSongId), inPlayer = document.body.dataset.view === 'viewPlay';
+  if (inPlayer && cpTimer) return;
+  if (inPlayer && cpIsPlaying && !cpAuto) { playSustainedChord(cpChords[cpIndex - 1].chord); return; }
+  const chord = (inPlayer && cpChords[Math.max(0, cpIndex - 1)]?.chord) || song?.sections.flatMap(s => s.lines.flatMap(l => l.chords || []))[0]?.chord || 'C';
+  playStudioChord(chord, selectedStudioInstrument(), Math.min(soundLenSec(song), 4), 'preview');
+}
+
 // --- Blatt "Wiedergabe" ---
 let playerSheetClosedAt = 0;
 function openPlayerSheet() {
@@ -7836,7 +7908,7 @@ function playbackOptionsHtml(inPlayer) {
     '<h4>Ansicht</h4><div class="pl-tiles">' + PLAYER_VIEWS.map(([k, l, icon]) => btn('view:' + k, k === playerView, l, icon)).join('') + '</div>' +
     (sound ? '<h4>Instrument</h4><div class="pl-tiles">' + PLAYER_INSTRUMENTS.map(g => btn('group:' + g[0], g === group, g[0], g[2])).join('') + '</div>' +
     '<div class="pl-chips">' + group[1].map(([k, l]) => btn('inst:' + k, k === instrument, l)).join('') + '</div>' : '') +
-    '<div class="pl-rows">' +
+    '<div class="pl-rows">' + (sound ? soundLenHtml(song) : '') +
     (inPlayer ? '' : '<div class="opt-tempo"><span>Tempo<em id="dockTempoText"></em></span>' + round('bpm:-1', 'minus', 'Langsamer') + '<input type="range" id="dockTempo" data-k="tempo" min="' + BPM_MIN + '" max="' + BPM_MAX + '" value="' + t.bpm + '" aria-label="Tempo in BPM" oninput="setTempo({ bpm: +this.value })" onchange="saveSongs()">' + round('bpm:1', 'plus', 'Schneller') + '</div>' +
       '<div><span>Transponieren</span><span class="opt-key">' + round('key:-1', 'minus', 'Halbton runter') + '<em>' + esc(song?.key) + '</em>' + round('key:1', 'plus', 'Halbton hoch') + '</span></div>') +
     '<div><span>Textgr\u00f6\u00dfe</span><span class="pl-size"><button type="button" data-k="size:-2" onclick="playerSet(this.dataset.k)" aria-label="Text kleiner">A</button><em>' + Math.round(tpFontSizeVal / 19 * 100) + ' %</em><button type="button" data-k="size:2" onclick="playerSet(this.dataset.k)" aria-label="Text gr\u00f6\u00dfer">A</button></span></div>' +
@@ -7862,6 +7934,7 @@ function playerSet(action) {
   if (what === 'pedal') { openPedalSetup(); return; }
   if (what === 'key') { transposeSong(+value); return; }
   if (what === 'bpm') { nudgeBpm(+value); return; }
+  if (what === 'lenunit') { setSoundLenUnit(value); if (document.body.dataset.view === 'viewPlay') renderPlayerSheet(); else renderSongDock(); return; }
   if (document.body.dataset.view !== 'viewPlay') { // Songseite: nur merken, der Player uebernimmt es beim Start
     const flip = on => on ? '1' : '0';
     if (what === 'view') { playerView = value; savePlayerPref('songchord_player_view', value); }
@@ -8142,7 +8215,7 @@ function cpStepBack() {
 }
 
 function playSustainedChord(chordName) {
-  cpSoundStart=playStudioChord(chordName,selectedStudioInstrument(),60,'cp');
+  cpSoundStart=playStudioChord(chordName,selectedStudioInstrument(),soundLenSec(getSong(currentSongId)),'cp');
   return cpSoundStart;
 }
 function stopCpSustain() {

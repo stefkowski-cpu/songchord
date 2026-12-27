@@ -276,3 +276,9 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 - Oben steht der zuletzt geöffnete Song groß mit Akkorden und Abspielknopf, darunter alle Songs als „Plattenstapel“: Titel, die ersten vier Akkorde als Farbfelder, Abspielen.
 - Sortierung und Ordner liegen in einer Auswahl, „Kann ich“ ist ein Filter daneben und zeigt die Zahl der passenden Songs. Der Wechsel zwischen Akkordfarben und eigenen Bildern ist ein Icon; eigene Bilder stehen quadratisch links in der Zeile, die Akkordfarben bleiben als schmale Streifen.
 - Am Smartphone schweben Suche und „Neuer Song“ unten, Menü und NAS-Status liegen auf dem Bild. Hell/Dunkel steht dort nur noch in den Einstellungen. Ab 940 px Breite übernimmt die Vorschau rechts den großen Song.
+
+### v75 – Klangdauer
+
+- „Klangdauer“ in der Wiedergabe (Songseite und Player) legt fest, wie lange ein Akkord klingt: vom kurzen Anschlag bis „Bis zum nächsten Akkord“ (Standard, wie bisher). Die Einheit ist wählbar: Schläge und Takte folgen dem Songtempo, Sekunden bleiben fest (`songchord_sound_len`, je Gerät).
+- Nach dem Loslassen des Reglers erklingt ein Beispielakkord. Der Akkordwechsel selbst bleibt unverändert; das Jam Board behält seine eigene Klangdauer.
+- Das Blatt „Wiedergabe“ ist kompakter: flachere Kacheln, Klangauswahl und Zeilen.
