@@ -303,6 +303,12 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 
 - In „Kann ich“ lassen sich die Griffe vor der Auswahl ansehen: „Griffe zeigen“ macht aus den Akkorden Kacheln mit Griffbild (wird gemerkt), sonst erscheint der Griff beim Darüberfahren mit der Maus oder beim Halten mit dem Finger. Ein Tipp oder Klick wählt weiterhin sofort aus. Gezeigt wird Gitarre oder Klavier wie im Editor, umschaltbar direkt über den Kacheln.
 
+### v85 – Akkorde überall gleich editieren
+- **Ein Akkord-Editor von überall:** Songseite und Vorschau: Akkord antippen. Player: Akkord gedrückt halten, Rechtsklick oder das große Akkordfeld mit dem Stift antippen (Blatt, Bühne, Akkordspur). „Fertig“ und „Abbrechen“ führen an dieselbe Stelle zurück. Im Auftritt gesperrt.
+- **Länge direkt am Akkord:** steht im Editor immer beim gewählten Akkord, mit Plus und Minus. Wer sie ändert, schaltet die Akkordlängen für diesen Song ein.
+- **Editieren überall erreichbar:** auch im Songmenü, in der Vorschau und in den Player-Einstellungen, überall mit demselben Wort.
+- **Kleine Displays:** niedrigere Akkordleiste, damit der gewählte Akkord sichtbar bleibt. Hinweise erscheinen beim Editieren oben.
+
 ### v84 – Akkordlängen, Taktleiste und Metronom
 - **Akkordlängen (Schalter pro Song, anfangs aus):** Jeder Akkord kann eine eigene Länge bekommen: ½, 1, 2 oder 4 Takte oder einzelne Schläge. Gespeichert werden nur Abweichungen (`len`, `newBar`, `wait` am Akkord, `meter` am Abschnitt, `chordLengths` am Song). Ausgeschaltet läuft alles wie bisher, die Werte bleiben erhalten.
 - **Editor:** Knopf „Länge“ mit „Danach neuer Takt“, „Hier warten“ und Übertragen auf gleiche Abschnitte. Hinweise bei unvollständigen Takten und Zeilen ohne Akkord. Taktart pro Abschnitt.

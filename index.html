@@ -444,6 +444,7 @@ img.key-tile { object-fit: cover; background: var(--surface-2); }
 [data-swipe="1"] > .swipe-acts button { flex-basis: 88px; } #setList .swipe-acts { top: 3px; bottom: 3px; border-radius: 12px; } .swipe-acts .set { background: #17706f; } .swipe-acts .del { background: var(--accent-fill); } .swipe-acts .i { width: 22px; height: 22px; }
 #toast, #toastNote { width: max-content; }
 #toastNote { position: fixed; left: 50%; top: calc(var(--sat) + 66px); transform: translateX(-50%); z-index: 601; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; } #toastNote.visible { opacity: 1; }
+body.song-editing #toast { bottom: auto; top: calc(var(--sat, 0px) + 66px); }
 body[data-view=viewPlay]:not(:has(#playerSheet.visible)) #toast { bottom: auto; top: calc(var(--sat, 0px) + 66px); } /* unten liegen die Player-Knoepfe */
 body[data-view=setlistView] #toast { bottom: calc(var(--nav-h) + 92px); } /* ueber "Auf die Buehne" */
 #toast.act { display: flex; align-items: center; gap: 6px; width: max-content; padding: 4px 6px 4px 18px; } #toast.act.visible { pointer-events: auto; } #toast.act span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1044,7 +1045,8 @@ body.song-editing #headerActions .grow { flex: 1; }
 .ed-btn.icon { padding: 0; flex: none; }
 .ed-btn[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .ed-btn:disabled { opacity: .35; }
-.ed-target { display: flex; align-items: center; gap: 7px; min-height: 48px; }
+.ed-target { display: flex; align-items: center; gap: 12px; min-height: 48px; } .ed-side { flex: 1; min-width: 0; display: grid; gap: 6px; } .ed-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ed-lenval { flex: 1; min-width: 0; min-height: 44px; padding-left: 3px; text-align: left; font-size: 15px; line-height: 1.3; color: var(--ink); } .ed-lenval span { display: block; } .ed-lenval b { display: flex; align-items: center; gap: 4px; font-size: 17px; white-space: nowrap; } .ed-lenval .i { width: 18px; height: 18px; flex: none; transition: transform .2s; } .ed-lenval[aria-expanded=true] .i { transform: rotate(180deg); }
 .ed-what { flex: 1; padding-left: 3px; min-width: 0; font-size: 15px; line-height: 1.3; }
 .ed-what :is(span, b) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-what b { font-size: 17px; }
@@ -1106,6 +1108,9 @@ button.ed-grip { position: relative; }
 }
 
 /* Taktleiste, Metronom, Akkordlaengen */
+.pl-now { position: relative; } .pl-edit { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: inherit; opacity: .75; } .pl-edit .i { width: 18px; height: 18px; } .pl-edit[hidden] { display: none; }
+:is(#songSheet, .preview-sheet) .play-badge { cursor: pointer; position: relative; } :is(#songSheet, .preview-sheet) .play-badge::after { content: ''; position: absolute; inset: -9px -5px -5px; }
+#viewPlay :is(.pl-text, .pl-panel) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #plBars { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; padding: 0 max(16px, calc((100% - 720px) / 2)) 8px; box-sizing: border-box; display: none; gap: 6px; background: var(--bg); }
 #viewPlay[data-strip="1"] #plBars { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
 #viewPlay[data-strip="1"] :is(#playSheet, #plMirror) { bottom: 58px; }
@@ -1126,10 +1131,12 @@ button.ed-grip { position: relative; }
 .pl-rows small { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; line-height: 1.25; color: var(--ink-2); } .pl-rows > .opt-sub { padding-block: 8px; flex-wrap: wrap; justify-content: flex-start; } .pl-rows > .opt-sub .pl-chips { margin: 0; width: 100%; } .opt-sub .pl-chips button { background: var(--surface); } .opt-sub .pl-chips button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .pl-rows > * + .opt-sub, .pl-rows > .opt-vol { border-top: 0; } .pl-rows > .opt-vol { gap: 14px; } .opt-vol input { flex: 1; min-width: 0; }
 .opt-sel select { min-height: 44px; max-width: 68%; border: 0; background: transparent; color: var(--ink-2); font: inherit; text-align: right; text-align-last: right; } .opt-sel option { color: #111; background: #fff; }
-.ed-lenrow { display: flex; align-items: center; gap: 8px; } .ed-lenrow > span { flex: 1; min-width: 0; font-size: 17px; line-height: 1.25; } .ed-lenrow small { display: block; font-size: 13px; color: var(--ink-2); }
-.ed-lenopts > button { min-height: 52px; } .ed-lenrow + .seg { margin-top: 8px; } .ed-lenopts { margin-top: 10px; } .ed-twins { display: flex; width: 100%; margin-top: 10px; white-space: normal; } @media (max-width: 359px) { .ed-row.lens { gap: 5px; } .ed-row.lens .ed-btn { padding: 0 6px; min-width: 38px; font-size: 14px; } .ed-row.lens .ed-grip-btn { display: none; } }
+.ed-lenopts > button { min-height: 52px; } .ed-lenopts { margin-top: 10px; } .ed-twins { display: flex; width: 100%; margin-top: 10px; white-space: normal; }
 .ed-hint { margin-top: 8px; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
 .ed-ch small { margin-left: 4px; font-size: 11px; font-weight: 600; opacity: .85; } .ed-hold-on { position: absolute; font-size: 11px; line-height: 16px; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+@media (max-width: 359px) { .ed-row .ed-btn:not(.icon) .i { display: none; } }
+@media (max-width: 359px), (max-height: 500px) { #songDock .seg .i { display: none; } #songDock .seg button { padding-inline: 4px; font-size: 14px; white-space: nowrap; } }
+@media (max-height: 640px) and (max-width: 639px) { #songDock .ed-grip, .ed-label.extra, .ed-label.extra + .ed-strip { display: none; } .ed-lenopts small { display: none; } .ed-lenopts > button { min-height: 44px; } }
 
 /* Separate creation and catalog tabs; the underlying listView remains unchanged. */
 #newSongPanel[hidden], #catalogPanel[hidden] { display:none !important; }
@@ -1627,7 +1634,7 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
     <div id="plBars" role="group" aria-label="Taktleiste"></div>
   </div>
   <div class="pl-panel">
-    <div class="pl-now" id="plNow"><div class="pl-name" id="plName" aria-live="off">&ndash;</div><div class="pl-meta"><span class="pl-notes" id="plNotes"></span><span class="pl-beats" id="plBeats"></span></div></div>
+    <div class="pl-now" id="plNow"><button type="button" class="pl-edit" onclick="editChordAt(currentSongId,playerIndex())" aria-label="Diesen Akkord editieren"><svg class="i"><use href="#i-pencil"/></svg></button><div class="pl-name" id="plName" aria-live="off">&ndash;</div><div class="pl-meta"><span class="pl-notes" id="plNotes"></span><span class="pl-beats" id="plBeats"></span></div></div>
     <div class="pl-grip" id="plGrip"></div>
     <button class="pl-next" id="plNextCard" type="button" onclick="playerStep(1)" aria-label="Zum n&auml;chsten Akkord"><span>Danach</span><b id="plNext">&ndash;</b></button>
     <div class="pl-track" id="plTrack"></div>
@@ -1890,7 +1897,7 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v84 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v85 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2869,7 +2876,7 @@ function showOtherImports() {
 
 function showSong(id) {
   if (!getSong(id)) return;
-  if (document.body.dataset.view === 'songView') { if (flushText() === false) return; closeEditor(); }
+  if (document.body.dataset.view === 'songView') { if (flushText() === false) return; closeEditor(); editBack = null; }
   const other = id !== currentSongId;
   rememberSong(id);
   setView('songView');
@@ -2900,6 +2907,7 @@ function setView(id) {
   if (prev === 'viewJam' && id !== prev) { stopJamAudio(); closeJamSongOverlay(); }
   if (prev === 'setlistView' && id !== prev) leaveSetlist();
   if (stage && id !== 'viewPlay' && id !== 'stageView') leaveStage();
+  if (id !== 'songView' && id !== 'viewChords') editBack = null;
   if (prev === 'jamRecorderView' && id !== prev && window.jr_stopIfRecording) jr_stopIfRecording();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -2976,6 +2984,7 @@ function openSongMenu(id) {
   const song = getSong(id);
   if (!song) return;
   openActionSheet(song.title, [
+    { icon: 'pencil', label: 'Editieren', run: () => editFromList(id) },
     { icon: 'jam', label: 'Jam mit diesem Song', run: () => openJamWithSong(id) },
     { icon: 'image', label: hasImage(song) ? 'Eigenes Bild \u00e4ndern' : 'Eigenes Bild hinzuf\u00fcgen', run: () => openImageMenu(id) },
     { icon: 'info', label: 'Credits', run: () => openCredits(id) },
@@ -3434,7 +3443,7 @@ function renderCatalogPreview() {
   box.innerHTML = renderHero(s, songFacts(s)) +
     (songFilled(s) ? '<div class="preview-sheet" tabindex="0" role="region" aria-label="Text und Akkorde von ' + esc(s.title) + '">' + renderReadonlyChordView(s) + '</div>'
       : '<p class="preview-empty">Noch kein Text und keine Akkorde.</p>') +
-    '<div class="preview-row"><button class="btn quiet" onclick="showSong(previewId())">Song \u00f6ffnen</button><button class="icon-btn" onclick="openSongMenu(previewId())" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button></div>';
+    '<div class="preview-row"><button class="btn quiet" onclick="showSong(previewId())">\u00d6ffnen</button><button class="btn quiet" onclick="editFromList(previewId())">' + 'Editieren' + '</button><button class="icon-btn" onclick="openSongMenu(previewId())" aria-label="Aktionen f\u00fcr ' + esc(s.title) + '">' + ic('more') + '</button></div>';
 }
 
 // --- Kann ich / Kann ich nicht ---
@@ -3662,7 +3671,7 @@ function renderSongList() {
 // Mit dem Finger, mit gedrueckter Maustaste oder mit zwei Fingern auf dem Trackpad
 const SWIPE_ROWS = '#songListContainer .band, #songListContainer .song-row, #songListContainer .song-card, #songListContainer .set-card, #setList .set-row';
 function swipeActs(row, side) {
-  const del = (label, run) => [['del', 'trash', label, run]], edit = run => ['', 'pencil', 'Bearbeiten', run];
+  const del = (label, run) => [['del', 'trash', label, run]], edit = run => ['', 'pencil', 'Editieren', run];
   if (row.dataset.song) return side < 0 ? del('L\u00f6schen', 'deleteSongNow') : [edit('editFromList'), ['set', 'songs', 'Setlist', 'addToSetlist']];
   if (row.dataset.set) return side < 0 ? del('L\u00f6schen', 'deleteSetlistNow') : [edit('openSetlist'), ['set', 'copy', 'Kopieren', 'copySetlist']];
   return side < 0 ? del('Entfernen', 'removeSetItemNow') : getSetlist(setNow)?.items.find(x => x.id === row.parentNode.dataset.id)?.songId ? [edit('editFromSet')] : [];
@@ -4757,9 +4766,49 @@ function loadEditor() {
   ed.cur = Math.min(ed.cur, ed.doc.t.length);
   ed.dirty = false;
 }
+// Ein Akkord-Editor fuer alles: aus Player, Songseite und Vorschau direkt zu diesem Akkord, danach genau dorthin zurueck
+let editBack = null;
+function editChordAt(id, n) {
+  if (stage) { toast('W\u00e4hrend des Auftritts ist Editieren gesperrt.'); return; }
+  if (!getSong(id) || ed || tapRec) return;
+  const back = { view: document.body.dataset.view, list: playReturnToList, n, scroll: pageScrollY() };
+  if (back.view === 'viewPlay') closePlayer();
+  showSong(id);
+  startSongEditing();
+  if (!ed) return;
+  editBack = back;
+  const mark = edChordNo(n);
+  if (mark) { ed.kbd = false; ed.sel = mark; ed.cur = mark.p; hearChord(mark.ref.chord); }
+  refreshEditor();
+  requestAnimationFrame(() => { if (ed) revealEditor(ed.cur); });
+}
+// Akkordnummer in Spielreihenfolge: gilt auch, wenn beim Editieren gerade erst eine Kopie entstanden ist
+const edOrder = () => getSong(currentSongId).sections.flatMap(sec => secOrder(sec));
+function edChordNo(n) { const ch = edOrder()[n]; return ch ? ed.doc.m.find(m => m.k === 'c' && m.ref.id === ch.id) || null : null; }
+function edSelectedNo() { const x = ed && (edChord() || lastLaneChord()); return x ? edOrder().findIndex(c => c.id === x.ref.id) : -1; }
+function leaveChordEdit(n) {
+  const back = editBack;
+  editBack = null;
+  if (!back) return false;
+  const at = n >= 0 ? n : back.n;
+  if (back.view === 'viewPlay') {
+    playReturnToList = back.list;
+    openPlayScreen();
+    const i = clamp(at, 0, cpChords.length - 1);
+    if (cpChords.length && playScreenMode === 'chords') { cpIndex = i; highlightCurrentLine(i, 'auto'); renderPlayer(true); updateCpCta(); }
+    else if (cpChords.length && i) tpJumpTo(i);
+    return true;
+  }
+  if (back.view === 'listView') { previewSong = currentSongId; showSongList(); return true; }
+  renderSongPage();
+  pageScrollTo(0, back.scroll);
+  return true;
+}
 function finishSongEditing() {
   if (flushText() === false) return;
+  const at = editBack ? edSelectedNo() : -1;
   closeEditor();
+  if (leaveChordEdit(at)) return;
   renderSongPage();
   pageScrollTo(0, 0);
 }
@@ -4786,7 +4835,7 @@ function dropDraft(song, start, changed) {
 function cancelSongEditing() {
   if (flushText() === false) return;
   const song = getSong(currentSongId), start = ed.start, fields = JSON.stringify(EDIT_FIELDS.filter(k => song[k] !== undefined).map(k => [k, song[k]]));
-  if (draftSong?.id === song.id) { dropDraft(song, start, songEditState(song) !== start.state || fields !== start.fields); return; }
+  if (draftSong?.id === song.id) { const back = editBack; dropDraft(song, start, songEditState(song) !== start.state || fields !== start.fields); editBack = back; leaveChordEdit(-1); return; }
   if (songEditState(song) !== start.state || fields !== start.fields) {
     const before = captureSongEdit(song);
     applySongEditState(song, start.state);
@@ -4797,6 +4846,7 @@ function cancelSongEditing() {
     toast('\u00c4nderungen verworfen');
   }
   closeEditor();
+  if (leaveChordEdit(-1)) return;
   renderSongPage();
   pageScrollTo(0, 0);
 }
@@ -4818,6 +4868,43 @@ function commitEditor(label, kind, detail, chord) {
   if (!finishSongEdit(song, before, label)) { loadEditor(); renderSongPage(); return false; }
   return true;
 }
+
+// Songseite und Vorschau: Akkord antippen. Player: Akkord gedrueckt halten, Rechtsklick oder das grosse Akkordfeld antippen
+(() => {
+  let timer = 0, from = null, eat = false;
+  const badgeNo = el => { const box = el.closest('#songSheet, .preview-sheet'), b = box && el.closest('.play-badge'); return b ? [...box.querySelectorAll('.play-badge')].indexOf(b) : -1; };
+  const playerNo = el => {
+    if (document.body.dataset.view !== 'viewPlay' || stage || !cpChords.length) return -1;
+    const b = el.closest('.pl-text .play-badge, .pl-tile');
+    return b && b.dataset.i ? +b.dataset.i : el.closest('#plNow') ? playerIndex() : -1;
+  };
+  const open = n => { eat = true; editChordAt(currentSongId, n); };
+  const stop = () => { clearTimeout(timer); timer = 0; };
+  document.addEventListener('pointerdown', e => {
+    stop(); eat = false;
+    if (e.button || !e.target.closest) return;
+    const n = playerNo(e.target);
+    if (n < 0) return;
+    from = [e.clientX, e.clientY];
+    timer = setTimeout(() => { timer = 0; navigator.vibrate?.(12); open(n); }, 450);
+  }, true);
+  document.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) stop(); }, true);
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { stop(); if (eat) setTimeout(() => { eat = false; }, 400); }, true));
+  // Das Loslassen nach dem Halten darf in der neuen Ansicht nichts ausloesen
+  document.addEventListener('mousedown', e => { if (eat) e.preventDefault(); }, true);
+  document.addEventListener('click', e => {
+    if (eat) { eat = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (!e.target.closest) return;
+    const n = badgeNo(e.target);
+    if (n >= 0) editChordAt(e.target.closest('.preview-sheet') ? previewId() : currentSongId, n);
+  }, true);
+  document.addEventListener('contextmenu', e => {
+    if (eat) { e.preventDefault(); return; }
+    const n = e.target.closest ? playerNo(e.target) : -1;
+    if (n < 0) return;
+    e.preventDefault(); stop(); editChordAt(currentSongId, n);
+  });
+})();
 
 // --- Editor: Darstellung ---
 let edRows = [];
@@ -4949,23 +5036,37 @@ function edHeadOf(p) { return ed.doc.m.filter(m => m.k === 'h' && m.p <= p).sort
 function edMeterAt(p) { return meterOf(edHeadOf(p)?.ref || ed.doc.lead, getSong(currentSongId)); }
 function edLenOf(x) {
   const song = getSong(currentSongId), meter = edMeterAt(x.p), std = lenBeats(defaultLen(meter, tempoOf(song).every), meter);
-  return { meter, std, beats: validLen(x.ref.len) ? lenBeats(x.ref.len, meter) : std };
+  return { meter, std, beats: song.chordLengths && validLen(x.ref.len) ? lenBeats(x.ref.len, meter) : std };
 }
 function edLenTag(x) {
   const { meter, std, beats } = edLenOf(x);
   const short = lenLabel(beats, meter).replace(/ Takte?$/, 'T').replace(/ Schl.*$/, 'S');
   return (beats !== std ? short : '') + (x.ref.wait ? ' h\u00e4lt' : '') + (x.ref.newBar ? ' |' : '');
 }
+// Wer eine Laenge einstellt, will sie auch hoeren: dann gehen die Akkordlaengen fuer diesen Song an
+function useLengths(song) {
+  if (song.chordLengths) return false;
+  song.chordLengths = true;
+  return true;
+}
+const LENS_ON = 'Akkordl\u00e4ngen sind f\u00fcr diesen Song jetzt an';
+function edLenRow(x) {
+  const { meter, std, beats } = edLenOf(x), step = meterStep(meter);
+  return '<div class="ed-line ed-len"><button type="button" class="ed-lenval" aria-expanded="' + (ed.panel === 'len') + '" onclick="toggleEditorLen()"><span>L\u00e4nge</span><b>' + lenLabel(beats, meter) + ic('down') + '</b></button>' +
+    '<button type="button" class="ed-btn icon" onclick="setEditorLen({beats:' + (beats - step) + '})"' + (beats <= step ? ' disabled' : '') + ' aria-label="Einen Schlag k\u00fcrzer">' + ic('minus') + '</button><button type="button" class="ed-btn icon" onclick="setEditorLen({beats:' + (beats + step) + '})"' + (beats >= LEN_MAX ? ' disabled' : '') + ' aria-label="Einen Schlag l\u00e4nger">' + ic('plus') + '</button></div>';
+}
 function setEditorLen(change) {
   const x = edChord() || lastLaneChord();
   if (!x || flushText() === false) return;
-  const id = x.ref.id, sel = !!ed.sel, m = ed.doc.m.find(c => c.k === 'c' && c.ref.id === id), song = getSong(currentSongId), { meter } = edLenOf(m), ref = { ...m.ref };
+  const id = x.ref.id, sel = !!ed.sel, m = ed.doc.m.find(c => c.k === 'c' && c.ref.id === id), song = getSong(currentSongId), first = useLengths(song), { meter } = edLenOf(m), ref = { ...m.ref };
   if ('beats' in change) putLen(ref, lenKey(clamp(change.beats, meterStep(meter), LEN_MAX), meter), meter, song);
   ['newBar', 'wait'].forEach(k => { if (k in change) { if (change[k]) ref[k] = true; else delete ref[k]; } });
+  if (JSON.stringify(ref) === JSON.stringify(m.ref)) { if (first) delete song.chordLengths; return; }
   m.ref = ref;
   if (!commitEditor(ref.chord + ': L\u00e4nge ge\u00e4ndert', 'Akkord', 'L\u00e4nge ge\u00e4ndert')) return;
-  if (sel) ed.sel = ed.doc.m.find(c => c.k === 'c' && c.ref.id === id) || null;
+  if (sel) ed.sel = ed.doc.m.find(c => c.k === 'c' && c.ref.id === id) || null; else ed.last = id;
   refreshEditor();
+  if (first) toast(LENS_ON);
 }
 const LEN_TWINS = { Verse: 'Strophe', Chorus: 'Refrain' };
 const secChords = sec => [...(sec._spacerChords?.__pre0 || []), ...sec.lines.flatMap((l, i) => [l.chords, sec._spacerChords?.['__post' + i] || []])].flat();
@@ -5013,16 +5114,14 @@ function lenHints(song, sec, chordId) {
 }
 function edLenHtml(song) {
   const x = edChord() || lastLaneChord();
-  if (!x) return '<div class="ed-hold">Tippe im Text auf einen Akkord. Hier stellst du dann ein, wie lange er dauert.</div>';
-  const { meter, std, beats } = edLenOf(x), step = meterStep(meter), sec = edSectionOf(x), n = sec ? lenTwins(song, sec).length : 0;
+  const { meter, beats } = edLenOf(x), sec = edSectionOf(x), n = sec ? lenTwins(song, sec).length : 0;
   const half = everyOptions(meter).some(([k]) => k === 'half'), chips = LEN_BARS.filter(([k]) => k !== 'm0.5' || half);
   const flag = (k, label, small) => '<button type="button" role="switch" aria-checked="' + !!x.ref[k] + '" onclick="setEditorLen({' + k + ':' + !x.ref[k] + '})"><span>' + label + '<small>' + small + '</small></span><span class="pl-switch"></span></button>';
-  return '<div class="ed-lenrow"><span><b>' + esc(x.ref.chord) + ': ' + lenLabel(beats, meter) + '</b><small>' + (beats === std ? 'Standard im Song' : 'Standard: ' + lenLabel(std, meter)) + '</small></span>' +
-    '<button type="button" class="ed-btn icon" onclick="setEditorLen({beats:' + (beats - step) + '})"' + (beats <= step ? ' disabled' : '') + ' aria-label="Einen Schlag k\u00fcrzer">' + ic('minus') + '</button><button type="button" class="ed-btn icon" onclick="setEditorLen({beats:' + (beats + step) + '})"' + (beats >= LEN_MAX ? ' disabled' : '') + ' aria-label="Einen Schlag l\u00e4nger">' + ic('plus') + '</button></div>' +
-    '<div class="seg" role="group" aria-label="L\u00e4nge">' + chips.map(([k, l]) => { const b = lenBeats(k, meter); return '<button type="button" class="' + (b === beats ? 'active' : '') + '" aria-pressed="' + (b === beats) + '" onclick="setEditorLen({beats:' + b + '})">' + l + '</button>'; }).join('') + '</div>' +
+  return '<div class="seg" role="group" aria-label="L\u00e4nge">' + chips.map(([k, l]) => { const b = lenBeats(k, meter); return '<button type="button" class="' + (b === beats ? 'active' : '') + '" aria-pressed="' + (b === beats) + '" onclick="setEditorLen({beats:' + b + '})">' + l + '</button>'; }).join('') + '</div>' +
     '<div class="pl-rows ed-lenopts">' + flag('newBar', 'Danach neuer Takt', 'Der n\u00e4chste Akkord beginnt auf der Eins') + flag('wait', 'Hier warten', 'Beim Abspielen geht es erst weiter, wenn du tippst') + '</div>' +
-    (n ? '<button type="button" class="ed-btn ed-twins" onclick="copyEditorLens()">' + (LEN_TWINS[sec.type] ? 'Auch in den anderen ' + LEN_TWINS[sec.type] + (sec.type === 'Verse' ? 'n' : 's') : 'Auch in den anderen Abschnitten \u201e' + esc(sec.type) + '\u201c') + ' (' + n + ')</button>' : '') +
-    (sec ? lenHints(song, sec, x.ref.id).map(t => '<div class="ed-hint">' + t + '</div>').join('') : '');
+    (n && song.chordLengths ? '<button type="button" class="ed-btn ed-twins" onclick="copyEditorLens()">' + (LEN_TWINS[sec.type] ? 'Auch in den anderen ' + LEN_TWINS[sec.type] + (sec.type === 'Verse' ? 'n' : 's') : 'Auch in den anderen Abschnitten \u201e' + esc(sec.type) + '\u201c') + ' (' + n + ')</button>' : '') +
+    (song.chordLengths ? '' : '<div class="ed-hint">Bisher dauern alle Akkorde gleich lang. Sobald du hier etwas \u00e4nderst, spielt dieser Song mit eigenen L\u00e4ngen.</div>') +
+    (sec && song.chordLengths ? lenHints(song, sec, x.ref.id).map(t => '<div class="ed-hint">' + t + '</div>').join('') : '');
 }
 function toggleEditorLen() { ed.arm = null; if (edPalette === 'mic') { stopChordMic(); edPalette = 'fit'; } ed.panel = ed.panel === 'len' ? '' : 'len'; renderEditorDock(); }
 function edMeterHtml(song) {
@@ -5034,9 +5133,10 @@ function setSectionMeter(meter) {
   if (flushText() === false) return;
   const head = edHeadOf(ed.cur);
   if (!head) return;
+  const first = METERS[meter] && useLengths(getSong(currentSongId));
   head.ref = { ...head.ref };
   if (METERS[meter]) head.ref.meter = meter; else delete head.ref.meter;
-  if (commitEditor('Taktart im Abschnitt ge\u00e4ndert', 'Sektion', meter || 'Wie im Song')) refreshEditor();
+  if (commitEditor('Taktart im Abschnitt ge\u00e4ndert', 'Sektion', meter || 'Wie im Song')) { refreshEditor(); if (first) toast(LENS_ON); }
 }
 function setEditorChord(name) {
   if (!ed) return false;
@@ -5228,7 +5328,7 @@ function edFitHtml(song, strip) {
   const keyName = key.length > 1 && key.endsWith('m') ? key.slice(0, -1) + '-Moll' : key + '-Dur';
   const btn = c => '<button type="button" class="ed-key" style="' + chordBg(c) + '" aria-pressed="' + (ed.arm === c) + '" data-chord="' + esc(c) + '" onclick="pickNextChord(this.dataset.chord)">' + esc(c) + '</button>';
   return '<div class="ed-label">' + (prev ? 'Nach ' + esc(prev) + ' passt gut' : 'Guter Anfang') + ' \u00b7 ' + esc(keyName) + '</div>' + strip('best', best.map(btn).join('')) +
-    '<div class="ed-label">Mit mehr Farbe</div>' + strip('more', more.map(btn).join('')) +
+    '<div class="ed-label extra">Mit mehr Farbe</div>' + strip('more', more.map(btn).join('')) +
     (ed.arm ? '<div class="ed-hold" role="status">Tippe jetzt auf das Wort, bei dem ' + esc(ed.arm) + ' kommen soll.</div>' : '');
 }
 // Vorschlag: auf einem freien Wort sofort setzen, sonst merken und mit dem naechsten Tipp in den Text setzen
@@ -5253,23 +5353,23 @@ function renderEditorDock() {
     const place = head ? 'Abschnitt' : ed.sel ? 'Ausgew\u00e4hlt' : edRowBlank(ed.cur) ? 'Akkorde ohne Text' : 'Akkord f\u00fcr';
     const what = head ? ed.doc.t.slice(head.p, rowEnd(ed.doc.t, head.p)) : ed.sel ? ed.sel.ref.chord : edRowBlank(ed.cur) ? chord?.ref.chord || '' : word || '';
     const roots = getFilteredRoots(getAccidentalPreference(song.key));
-    dock.innerHTML = '<div class="ed-row' + (song.chordLengths ? ' lens' : '') + '"><button type="button" class="ed-btn" onclick="setEditorTyping(true)">' + (song.chordLengths ? '' : ic('pencil')) + 'Text</button>' +
+    dock.innerHTML = '<div class="ed-row"><button type="button" class="ed-btn" onclick="setEditorTyping(true)">' + ic('pencil') + 'Text</button>' +
       '<button type="button" class="ed-btn" aria-pressed="' + (ed.panel === 'section') + '" onclick="toggleEditorPanel()">Abschnitt</button>' +
-      (song.chordLengths ? '<button type="button" class="ed-btn" aria-pressed="' + (ed.panel === 'len') + '" onclick="toggleEditorLen()">L\u00e4nge</button>' : '') +
       '<button type="button" class="ed-btn icon" onclick="insertChordLane()" aria-label="Akkordzeile ohne Text einf\u00fcgen" title="Akkordzeile ohne Text einf\u00fcgen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 19h16M12 9v6M9 12h6"/></svg></button><span style="flex:1"></span>' +
-      '<button type="button" class="ed-btn icon ed-grip-btn" aria-pressed="' + edGripOn + '" onclick="toggleEditorGrip()" aria-label="Griffbild zeigen">' + ic('grip') + '</button>' +
+      '<button type="button" class="ed-btn icon" aria-pressed="' + edGripOn + '" onclick="toggleEditorGrip()" aria-label="Griffbild zeigen">' + ic('grip') + '</button>' +
       '<button type="button" class="ed-btn icon" onclick="playSong()" aria-label="' + (isPlaying ? 'Stopp' : 'Ab hier anh\u00f6ren') + '">' + ic(isPlaying ? 'stop' : 'play') + '</button></div>' +
-      (ed.panel === 'len' ? edLenHtml(song) : ed.panel === 'section' ? '<div class="ed-label">' + (head ? 'Abschnitt umbenennen' : 'Vor dieser Zeile einf\u00fcgen') + '</div><div class="ed-sections">' + SECTION_TYPES.map(s => '<button type="button" class="ed-key plain" onclick="insertEditorSection(\'' + s + '\')">' + s + '</button>').join('') + '</div>' + (song.chordLengths ? edMeterHtml(song) : '')
+      (ed.panel === 'section' ? '<div class="ed-label">' + (head ? 'Abschnitt umbenennen' : 'Vor dieser Zeile einf\u00fcgen') + '</div><div class="ed-sections">' + SECTION_TYPES.map(s => '<button type="button" class="ed-key plain" onclick="insertEditorSection(\'' + s + '\')">' + s + '</button>').join('') + '</div>' + edMeterHtml(song)
         : '<div class="ed-target">' + (edGripOn && chord ? '<button type="button" class="ed-grip" onclick="editChordGrip()" aria-label="Griff von ' + esc(chord.ref.chord) + ' bearbeiten" title="Griff bearbeiten">' + playerGrip(chord.ref.chord, edGripType(), song.key) + '<span class="ed-pen">' + ic('pencil') + '</span></button>' : '') +
-          '<div class="ed-what"><span>' + place + '</span><b>' + esc(what) + '</b></div>' +
+          '<div class="ed-side"><div class="ed-line"><div class="ed-what"><span>' + place + '</span><b>' + esc(what) + '</b></div>' +
           (chord ? '<button type="button" class="ed-btn icon" onclick="deleteEditorChord()" aria-label="Akkord l\u00f6schen">' + ic('trash') + '</button>' : '') +
           '<button type="button" class="ed-btn icon" onclick="stepEditor(-1)" aria-label="' + (ed.sel ? 'Akkord nach links' : 'Wort zur\u00fcck') + '">' + ic('back') + '</button>' +
-          '<button type="button" class="ed-btn icon" onclick="stepEditor(1)" aria-label="' + (ed.sel ? 'Akkord nach rechts' : 'Wort weiter') + '">' + ic('next') + '</button></div>' +
+          '<button type="button" class="ed-btn icon" onclick="stepEditor(1)" aria-label="' + (ed.sel ? 'Akkord nach rechts' : 'Wort weiter') + '">' + ic('next') + '</button></div>' + (chord ? edLenRow(chord) : '') + '</div></div>' +
+          (ed.panel === 'len' && chord ? edLenHtml(song) :
           '<div class="seg" role="group" aria-label="Akkordauswahl">' + [['fit', 'Passend'], ['song', 'Im Song'], ['all', 'Alle'], ['mic', 'Spielen']].map(([k, l]) => '<button type="button"' + (k === 'mic' ? ' aria-label="Akkord einspielen"' : '') + ' class="' + (edPalette === k ? 'active' : '') + '" aria-pressed="' + (edPalette === k) + '" onclick="setEditorPalette(\'' + k + '\')">' + (k === 'mic' ? ic('mic') : '') + l + '</button>').join('') + '</div>' +
           (edPalette === 'mic' ? edMicHtml() : edPalette === 'fit' ? edFitHtml(song, strip) : edPalette === 'song' ?
             edSongChords().length ? '<div class="ed-label">Akkorde dieses Songs</div><div class="ed-strip wrap">' + edSongChords().map(c => edKey(c, '', 'setEditorChord')).join('') + '</div>' : '<div class="ed-hold">Dieser Song hat noch keine Akkorde.</div>' :
           '<div class="ed-label">Grundton</div>' + strip('roots', roots.map(r => edKey(r, '', 'pickEditorRoot')).join('')) +
-          (root ? '<div class="ed-label">Varianten von ' + esc(root) + '</div>' + strip('var-' + root, edVariants(root).map(c => edKey(c, '', 'pickEditorVariant')).join('') + '<button type="button" class="ed-key plain" onclick="openEditorPicker()">Weitere \u2026</button>') : '')));
+          (root ? '<div class="ed-label">Varianten von ' + esc(root) + '</div>' + strip('var-' + root, edVariants(root).map(c => edKey(c, '', 'pickEditorVariant')).join('') + '<button type="button" class="ed-key plain" onclick="openEditorPicker()">Weitere \u2026</button>') : ''))));
   }
   dock.querySelectorAll('[data-keep]').forEach(el => {
     el.scrollLeft = scroll[el.dataset.keep] || 0;
@@ -9453,6 +9553,7 @@ function renderPlayer(force) {
   root.dataset.diagram = type;
   const chord = at(i), next = at(i + 1), prev = at(i - 1);
   byId('plNow').style.cssText = chord ? chordBg(chord) : '';
+  document.querySelector('.pl-edit').hidden = !chord || !!stage;
   byId('plName').textContent = chord || '\u2013';
   byId('plNotes').textContent = chord && type === 'piano' ? playerNoteNames(playerPianoNotes(chord), key4, chord) : '';
   byId('plGrip').innerHTML = playerGrip(chord, type, key4);
@@ -9718,14 +9819,14 @@ function playbackOptionsHtml(inPlayer) {
     '<div><span>Textgr\u00f6\u00dfe</span><span class="pl-size"><button type="button" data-k="size:-2" onclick="playerSet(this.dataset.k)" aria-label="Text kleiner">A</button><em>' + Math.round(tpFontSizeVal / 19 * 100) + ' %</em><button type="button" data-k="size:2" onclick="playerSet(this.dataset.k)" aria-label="Text gr\u00f6\u00dfer">A</button></span></div>' +
     (sound ? toggle('auto', 'Automatisch abspielen', cpAuto) : song.chordLengths ? '' : row('bars', 'Takte pro Textzeile', bars)) + toggle('diagram', 'Griffbild zeigen', playerDiagram) +
     (inPlayer && document.documentElement.requestFullscreen ? toggle('full', 'Vollbild', document.body.classList.contains('stage-focus')) : '') +
-    row('kind', 'Griffbild-Art', DIAGRAM_KINDS.find(([k]) => k === playerDiagramKind)[1]) + row('pedal', 'Pedal & Fernbedienung', pedalSummary()) + (inPlayer ? row('top', 'Zum Anfang springen') : '') + '</div>';
+    row('kind', 'Griffbild-Art', DIAGRAM_KINDS.find(([k]) => k === playerDiagramKind)[1]) + row('pedal', 'Pedal & Fernbedienung', pedalSummary()) + (inPlayer ? row('top', 'Zum Anfang springen') + (stage ? '' : row('edit', 'Song editieren<small>Oder im Text einen Akkord gedr\u00fcckt halten</small>')) : '') + '</div>';
 }
 // Takt, Akkordlaengen und Metronom
 function beatRowsHtml(song, inPlayer, row, toggle, btn) {
   const t = tempoOf(song), on = !!song.chordLengths, every = CHORD_EVERY.find(([k]) => k === t.every)[1];
   return '<label class="opt-sel"><span>Taktart</span><select data-k="meter" onchange="playerSet(\'meter:\' + this.value)">' + Object.keys(METERS).map(m => '<option value="' + m + '"' + (m === t.meter ? ' selected' : '') + '>' + m + ' \u00b7 ' + METER_HINTS[m] + '</option>').join('') + '</select></label>' +
     row('every', on ? 'Normale L\u00e4nge<small>Gilt f\u00fcr alle Akkorde ohne eigene L\u00e4nge</small>' : 'Akkordwechsel nach', every) +
-    toggle('lens', 'Akkordl\u00e4ngen<small>' + (on ? 'Einzelne im Editor \u00e4ndern: Akkord antippen, dann \u201eL\u00e4nge\u201c' : 'Jeder Akkord kann eigene Takte bekommen') + '</small>', on) +
+    toggle('lens', 'Akkordl\u00e4ngen<small>' + (on ? (inPlayer ? 'Einzelne \u00e4ndern: Akkord im Text gedr\u00fcckt halten' : 'Einzelne \u00e4ndern: Akkord im Text antippen') : 'Jeder Akkord kann eigene Takte bekommen') + '</small>', on) +
     (on && inPlayer && !stage ? row('tap', 'L\u00e4ngen mittippen<small>Tippe im Takt, sobald der Akkord wechselt</small>', 'Start') : '') +
     (on ? toggle('lines', 'Taktstriche im Text', barLines) : '') +
     toggle('metro', 'Metronom' + (metro.on && playScreenMode === 'chords' && !cpAuto ? '<small>L\u00e4uft nur mit \u201eAutomatisch abspielen\u201c</small>' : ''), metro.on) +
@@ -9761,6 +9862,7 @@ function playerSet(action) {
   const [what, value] = action.split(':');
   if (what === 'pedal') { openPedalSetup(); return; }
   if (what === 'tap') { startTapping(); return; }
+  if (what === 'edit') { closePlayerSheet(); editChordAt(currentSongId, playerIndex()); return; }
   if (what === 'key') { stepKey(+value); return; }
   if (what === 'capo') { stepCapo(+value); return; }
   if (what === 'bpm') { nudgeBpm(+value); return; }
