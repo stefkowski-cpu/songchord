@@ -1361,17 +1361,18 @@ button.ed-grip { position: relative; }
     <div id="newSongHits" class="hit-list" aria-live="polite" hidden></div>
     <button class="row-btn new-song-manual" type="button" onclick="createNewSong()">
       <svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>
-      <span>Song manuell eingeben<small>Songtext und Akkorde selbst erfassen</small></span>
+      <span>Selbst schreiben<small>Text eintippen und Akkorde setzen</small></span>
       <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
     </button>
     <button class="row-btn" type="button" onclick="showPasteModal()">
       <svg class="i" aria-hidden="true"><use href="#i-paste"/></svg>
-      <span>Text &amp; Akkorde einfügen<small>Song aus der Zwischenablage importieren</small></span>
+      <span>Text einfügen<small>Kopierten Text mit Akkorden übernehmen</small></span>
       <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
     </button>
+    <label class="row-btn"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span>Datei öffnen<small>Text, ChordPro, Songdatei oder Backup</small></span><svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg><input type="file" aria-label="Datei öffnen" onchange="openSongFile(event)"></label>
     <button class="row-btn new-song-other" type="button" onclick="showOtherImports()">
-      <svg class="i" aria-hidden="true"><use href="#i-import"/></svg>
-      <span>Weitere Importmöglichkeiten<small>URL, Textdatei, Songdatei oder Backup</small></span>
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <span>Von einer Webseite<small>Per KI, nur im H15-WLAN</small></span>
       <svg class="i new-song-chevron" aria-hidden="true"><use href="#i-next"/></svg>
     </button>
   </section>
@@ -1663,10 +1664,10 @@ button.ed-grip { position: relative; }
   <div class="prefs-card">
     <button class="row-btn" id="pedalPrefsBtn" onclick="openPedalSetup()"><svg class="i"><use href="#i-play"/></svg><span>Pedal &amp; Fernbedienung<small>Pedal, Looper oder Keyboard-Taste für „Weiter“ anlernen</small></span></button>
   </div>
-  <h2 class="prefs-section-title">Sicherung</h2>
+  <h2 class="prefs-section-title">Sichern und laden</h2>
   <div class="prefs-card">
     <button class="row-btn" onclick="exportAllSongs()"><svg class="i"><use href="#i-export"/></svg><span>Backup speichern<small>Alle Songs in einer Datei sichern</small></span></button>
-    <button class="row-btn" onclick="showImportModal()"><svg class="i"><use href="#i-import"/></svg><span>Importieren<small>Text, Song-Datei oder Backup laden</small></span></button>
+    <label class="row-btn"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span>Datei öffnen<small>Backup laden oder Songs hinzufügen</small></span><input type="file" aria-label="Datei öffnen" onchange="openSongFile(event)"></label>
   </div>
   <h2 class="prefs-section-title">NAS-Synchronisation</h2>
   <div class="prefs-card nas-settings">
@@ -1719,7 +1720,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v77 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v78 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1816,19 +1817,14 @@ button.ed-grip { position: relative; }
     <button class="btn quiet nas-cancel-import" type="button" id="nasCancelImportBtn" onclick="cancelSourceImport()" hidden>KI-Import abbrechen</button>
     <div id="nasSearchResults" class="nas-hit-list" hidden aria-label="Importierbare Songvorschläge"></div>
     <button class="btn quiet nas-browser-search" type="button" onclick="browserSearchFromModal()">Im Browser suchen</button>
-    <details id="nasOtherImportDetails" class="nas-manual-settings"><summary>Weitere Importmöglichkeiten</summary>
+    <details id="nasOtherImportDetails" class="nas-manual-settings"><summary>Direkt von einer Webseite</summary>
     <div class="nas-import-alternatives">
     <form class="nas-import" onsubmit="event.preventDefault(); SongChordNAS.importUrl()">
-      <label for="nasImportUrl">Direkt von URL importieren (KI)</label>
+      <label for="nasImportUrl">Adresse der Seite mit Text und Akkorden</label>
       <input type="url" id="nasImportUrl" placeholder="https://…" aria-label="URL mit Lyrics und Akkorden" autocomplete="off" required>
-      <button class="btn" id="nasUrlImportBtn" type="submit" disabled>URL importieren</button>
+      <button class="btn" id="nasUrlImportBtn" type="submit" disabled>Song importieren</button>
       <p class="web-hint" id="nasUrlHint" role="status">Nur im H15-WLAN verfügbar.</p>
     </form>
-    <div class="import-options">
-      <button class="row-btn" onclick="showPasteModal()"><svg class="i"><use href="#i-paste"/></svg><span>Text einf&uuml;gen<small>Kopierte Chords oder Liedtext, wird automatisch bereinigt</small></span></button>
-      <label class="row-btn"><svg class="i"><use href="#i-file"/></svg><span>Textdatei (.txt, ChordPro)<small>Liedtext mit oder ohne Akkorde laden</small></span><input type="file" accept=".txt,.cho,.crd,.pro,.chordpro,.chopro,text/plain" onchange="importTxtFile(event)"></label>
-      <label class="row-btn"><svg class="i"><use href="#i-songs"/></svg><span>Song-Datei oder Backup (.json)<small>Gespeicherte Songs mit Akkorden laden</small></span><input type="file" accept=".json" onchange="importChordJson(event)"></label>
-    </div>
     </div>
     </details>
     <div class="modal-actions"><button class="btn-cancel" onclick="dismissImportDialog()">Abbrechen</button></div>
@@ -1882,7 +1878,7 @@ button.ed-grip { position: relative; }
 
 <div class="modal-overlay top" id="pasteModal">
   <div class="modal-box">
-    <h3>Text &amp; Akkorde einfügen</h3>
+    <h3>Text einfügen</h3>
     <button class="btn quiet paste-clip" id="pasteClipBtn" onclick="pasteFromClipboard()"><svg class="i"><use href="#i-paste"/></svg>Aus Zwischenablage einf&uuml;gen</button>
     <textarea id="pasteTextarea" aria-label="Liedtext mit Akkorden" onpaste="pasteChordText(event)" placeholder="[Verse 1]&#10;Am        F&#10;Hier steht der Text&#10;&#10;[Chorus]&#10;Refrain Text hier"></textarea>
     <p id="pasteHint">Vor dem Speichern siehst du das Ergebnis und kannst es bearbeiten.</p>
@@ -1894,13 +1890,13 @@ button.ed-grip { position: relative; }
 </div>
 
 <div class="modal-overlay" id="conflictModal">
-  <div class="modal-box">
-    <h3>Song existiert bereits</h3>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="conflictModalTitle">
+    <h3 id="conflictModalTitle">Schon vorhanden</h3>
     <p id="conflictModalText"></p>
     <div class="modal-actions">
-      <button class="btn-primary" onclick="resolveConflict('replace')">Ersetzen</button>
-      <button class="btn-secondary" onclick="resolveConflict('copy')">Als Kopie behalten</button>
-      <button class="btn-cancel" onclick="resolveConflict('cancel')">Abbrechen</button>
+      <button class="btn-primary btn-cancel-role" id="conflictKeep" onclick="resolveConflict('keep')">Meine Fassung behalten</button>
+      <button class="btn-secondary" onclick="resolveConflict('replace')">Durch die Datei ersetzen</button>
+      <button class="btn-secondary" onclick="resolveConflict('copy')">Beide behalten</button>
     </div>
   </div>
 </div>
@@ -2594,7 +2590,7 @@ function openNewSongFromCatalog() {
 function showOtherImports() {
   showImportModal();
   byId('importModal').classList.add('files-only');
-  byId('importTitle').textContent = 'Importieren';
+  byId('importTitle').textContent = 'Von einer Webseite';
   byId('nasOtherImportDetails').open = true;
 }
 
@@ -2702,7 +2698,7 @@ function openSongMenu(id) {
     { icon: 'folder', label: 'Ordner zuordnen', run: () => showMoveFolderModal(id) },
     { icon: 'copy', label: 'Duplizieren', run: () => { duplicateSong(id); toast('Kopie erstellt'); } },
     { icon: 'print', label: 'Drucken oder als PDF sichern', run: () => printSong(id) },
-    { icon: 'export', label: 'Exportieren (.chord.json)', run: () => exportSong(id) },
+    { icon: 'export', label: 'Als Songdatei speichern', run: () => exportSong(id) },
     ...(getSongEditTimeline(song)?.entries.length && id === currentSongId && document.body.dataset.view === 'songView' ? [{ icon: 'undo', label: 'Bearbeitungsschritte', run: openSongEditTimeline }] : []),
     { icon: 'clock', label: '\u00c4nderungshistorie', run: () => showHistory(id) },
     { icon: 'trash', label: 'L\u00f6schen', danger: true, run: () => askDeleteSong(id) }
@@ -5135,18 +5131,6 @@ function reviewPasted() {
   openReview(text, pasteMeta, webSong);
 }
 
-function importTxtFile(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    closeImportModal();
-    openReview(e.target.result, {}, { title: file.name.replace(/\.[^.]+$/, '') });
-  };
-  reader.readAsText(file);
-  event.target.value = '';
-}
-
 // --- Import pruefen: Ergebnis zeigen, zweifelhafte Stellen markieren, direkt bearbeiten ---
 // Eintraege: { id, head } Abschnitt, { id, src } Zeile (Akkordzeile + Text), { id, ad } vermutete Werbung;
 // doubt = Grund, warum die Stelle geprueft werden sollte
@@ -5875,52 +5859,90 @@ function createImportedSong(meta, sections) {
   return true;
 }
 
-function importChordJson(event) {
+// ===== Datei oeffnen: ein Weg fuer Text, ChordPro, Songdatei und Backup =====
+async function openSongFile(event) {
   const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (data.type === 'songbook-export' && Array.isArray(data.songs)) {
-        const folderMap=mergeImportedFolders(data.folders);
-        for (const s of data.songs) await importSingleSong(s,folderMap);
-        saveFolders();
-      } else if (data.id && data.title && data.sections) {
-        await importSingleSong(data);
-      } else { alert('Ung\u00fcltiges Dateiformat.'); }
-    } catch (err) { alert('Fehler: ' + err.message); }
-    saveSongs(); closeImportModal(); showSongList();
-  };
-  reader.readAsText(file);
   event.target.value = '';
+  if (!file) return;
+  if (file.size > 180 * 1024 * 1024) { alert('Diese Datei ist zu gro\u00df.'); return; }
+  try {
+    const text = (await file.text()).replace(/^\uFEFF/, '');
+    let data = null;
+    try { data = JSON.parse(text); } catch (_) {}
+    if (!data || typeof data !== 'object') { openTextFile(text, file.name); return; }
+    const found = songsInFile(data);
+    if (!found || !found[0].length) throw new Error('Darin sind keine Songs enthalten.');
+    await importSongs(...found);
+  } catch (err) { alert('Die Datei wurde nicht geladen. ' + err.message); }
 }
-
-function importSingleSong(songData,folderMap) {
-  songData=JSON.parse(JSON.stringify(songData));prepareImportedFolders(songData,folderMap);
-  return new Promise(resolve => {
-    const existing = songs.find(s => s.id === songData.id);
-    if (existing) {
-      document.getElementById('conflictModalText').textContent = '\u201e'+songData.title+'\u201c existiert bereits.';
-      document.getElementById('conflictModal').classList.add('visible');
-      conflictResolve = (action) => {
-        if (action === 'replace') Object.assign(existing, songData);
-        else if (action === 'copy') {
-          const copy = JSON.parse(JSON.stringify(songData));
-          copy.id = uid(); copy.title += ' (Import)';
-          songs.unshift(copy);
-        }
-        resolve();
-      };
-    } else {
-      songs.unshift(JSON.parse(JSON.stringify(songData)));
-      resolve();
-    }
+function openTextFile(text, name) {
+  if (/\.(json|rubichord|rubisong)$/i.test(name)) throw new Error('Sie ist besch\u00e4digt oder unvollst\u00e4ndig.');
+  if (!text.trim()) throw new Error('Sie ist leer.');
+  if (/\u0000|\uFFFD{2}|^%PDF|^PK\u0003/.test(text.slice(0, 4000))) throw new Error('Lesbar sind Textdateien, ChordPro, Songdateien und Backups.');
+  openReview(text, {}, { title: name.replace(/\.[^.]+$/, '') });
+}
+function songsInFile(data) {
+  if (data.type === 'songbook-export' && Array.isArray(data.songs)) return [data.songs, data.folders];
+  if (data.type === 'rubichord-song' && data.song) return [[data.song]];
+  if (data.type === 'rubichord-backup' && data.settings) return [JSON.parse(data.settings.rubichord_songs || '[]').filter(s => !s.bundledId), JSON.parse(data.settings.rubichord_folders || '[]')];
+  if (data.title && Array.isArray(data.sections)) return [[data]];
+  return null;
+}
+async function checkImportedSongs(list) {
+  return list.map(song => {
+    const ok = song && typeof song.title === 'string' && Array.isArray(song.sections) && song.sections.every(sec => sec && Array.isArray(sec.lines) && sec.lines.every(l => l && (l.chords === undefined || Array.isArray(l.chords))));
+    if (!ok) throw new Error('\u201e' + (song?.title || 'Ohne Titel') + '\u201c ist unvollst\u00e4ndig.');
+    const copy = JSON.parse(JSON.stringify(song));
+    if (!/^[\w-]{1,100}$/.test(copy.id)) copy.id = uid();
+    delete copy.bundledId;
+    copy.sections.forEach(sec => sec.lines.forEach(l => { l.chords = l.chords || []; }));
+    return copy;
   });
 }
-
+const songContent = s => JSON.stringify([s.title, s.artist || '', s.key, s.bpm || null, s.notes || '', s.sections.map(x => [x.label || '', x.lines.map(l => [l.text || '', (l.chords || []).map(c => [c.chord, c.charIndex])])])]);
+// Erst alles pruefen, hoechstens einmal fragen, dann alles auf einmal uebernehmen
+async function importSongs(list, folderList) {
+  const incoming = await checkImportedSongs(list);
+  const twin = song => songs.find(s => s.id === song.id);
+  const same = song => { const existing = twin(song); return existing && (songContent(existing) === songContent(song)); };
+  const changed = incoming.filter(song => twin(song) && !same(song));
+  const choice = changed.length ? await askConflict(changed, incoming.length) : 'keep';
+  const before = JSON.stringify([songs, folders]);
+  const count = { added: 0, replaced: 0, kept: 0 };
+  let single = null;
+  try {
+    const folderMap = mergeImportedFolders(folderList);
+    for (const song of incoming.reverse()) {
+      const existing = twin(song), assigned = Array.isArray(song.folderIds) || Object.prototype.hasOwnProperty.call(song, 'folderId');
+      if (existing && (same(song) || choice === 'keep')) { count.kept++; single = existing.id; continue; }
+      if (!existing || assigned || choice === 'copy') prepareImportedFolders(song, folderMap);
+      if (existing && choice === 'replace') { Object.assign(existing, song); count.replaced++; single = existing.id; continue; }
+      if (existing) { song.id = uid(); song.title += ' (Import)'; }
+      songs.unshift(song); count.added++; single = song.id;
+    }
+    saveFolders(); saveSongs();
+  } catch (err) {
+    [songs, folders] = JSON.parse(before);
+    try { saveFolders(); saveSongs(); } catch (_) {}
+    throw err;
+  }
+  if (incoming.length === 1) showSong(single); else { showSongList(); pageScrollTo(0, 0); }
+  toast(importSummary(count));
+}
+function importSummary({ added, replaced, kept }) {
+  const n = (x, text) => x + (x === 1 ? ' Song ' : ' Songs ') + text;
+  if (!added && !replaced) return kept === 1 ? 'Diesen Song hast du schon.' : 'Alle ' + kept + ' Songs hast du schon.';
+  return [added && n(added, 'hinzugef\u00fcgt'), replaced && n(replaced, 'ersetzt'), kept && n(kept, 'unver\u00e4ndert')].filter(Boolean).join(', ');
+}
+function askConflict(changed, total) {
+  const one = changed.length === 1;
+  byId('conflictModalText').textContent = (one ? '\u201e' + changed[0].title + '\u201c gibt es bei dir schon in einer anderen Fassung.' : changed.length + ' Songs gibt es bei dir schon in einer anderen Fassung.') +
+    (total > changed.length ? ' Die \u00fcbrigen Songs werden normal geladen.' : '');
+  byId('conflictModal').classList.add('visible');
+  return new Promise(resolve => { conflictResolve = resolve; });
+}
 function resolveConflict(action) {
-  document.getElementById('conflictModal').classList.remove('visible');
+  byId('conflictModal').classList.remove('visible');
   if (conflictResolve) { conflictResolve(action); conflictResolve = null; }
 }
 

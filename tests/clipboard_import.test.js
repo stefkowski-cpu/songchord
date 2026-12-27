@@ -26,7 +26,7 @@ assert.deepEqual(parse('Am       G\nWords in the sky')[0].lines,[{text:'Words in
 assert.deepEqual(parse('[Am]Hello [G]world')[0].lines,[{text:'Hello world',chords:[['Am',0],['G',6]]}]);
 assert.deepEqual(parse('Ordinary **emphasis** is not a chord')[0].lines,[{text:'Ordinary **emphasis** is not a chord',chords:[]}]);
 const panel=html.slice(html.indexOf('id="newSongPanel"'),html.indexOf('id="catalogPanel"'));
-assert.match(panel,/onclick="showPasteModal\(\)"[\s\S]*?Text &amp; Akkorde einfügen/);
+assert.match(panel,/onclick="showPasteModal\(\)"[\s\S]*?Text einfügen/);
 assert.match(html,/onpaste="pasteChordText\(event\)"/);
 // Test rich clipboard extraction with a detached DOM double.
 const elem=(tag,children=[],attrs={})=>({tagName:tag,nodeType:1,childNodes:children,textContent:children.map(n=>n.textContent||'').join(''),getAttribute:k=>attrs[k]||null});

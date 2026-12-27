@@ -15,7 +15,7 @@ const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 vm.runInContext(
   slice('const ALL_KEYS =','function getFilteredRoots(')+
   slice('const CHROMATIC_SHARP =','function transposeSong(')+
-  slice('const CHORD_RE =','function importChordJson(')+
+  slice('const CHORD_RE =','// ===== Datei oeffnen')+
   slice('function reviewKeySemitone(','function renderReview()')+
   slice('function reviewMeta()','// Zurueck zum Textfeld')+
   slice('function saveReview(','// Chord-over-lyrics parser'),ctx);

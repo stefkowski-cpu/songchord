@@ -293,3 +293,8 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 - Credits öffnen als Blatt: erst lesen (nur ausgefüllte Angaben, Links antippbar), dann bei Bedarf bearbeiten. Rechte sind mit einem Tipp wählbar, seltene Angaben werden über „+“ ergänzt, „Interpret übernehmen“ und „Wie Musik“ sparen Tipparbeit.
 - Im Editor steht eine Zeile „Credits“ mit der aktuellen Kurzfassung; auf der Songseite öffnet die Credits-Zeile das Blatt. Leere Credits werden nicht mehr als „Unbekannt“ gespeichert.
 - Leere Überschrift „Beispielsongs“ aus den Einstellungen entfernt.
+
+### v78 – Ein Weg für alle Dateien
+
+- „Datei öffnen“ ist der einzige Weg für Dateien, unter „Neuer Song“ und unter „Sichern und laden“. Die App erkennt selbst Text, ChordPro, Songdatei, Songbook-Export und RubiChord-Backup (die mitgelieferten Beispielsongs darin werden ausgelassen). Alles wird vorher geprüft; bei einem Fehler bleibt die Bibliothek unverändert. Gibt es Songs schon in anderer Fassung, wird einmal für die ganze Datei gefragt, gleiche Songs werden übersprungen. Danach erscheint eine Zusammenfassung.
+- „Von einer Webseite“ ist ein eigener Punkt; in den Einstellungen führt das Laden nicht mehr zur Websuche.

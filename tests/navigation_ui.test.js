@@ -18,7 +18,7 @@ assert.match(createPanel, /onsubmit="event.preventDefault\(\); byId\('newSongQue
 assert.match(createPanel, /id="newSongHits"/);
 assert.doesNotMatch(createPanel, /Chords &amp; Lyrics suchen/);
 assert.match(createPanel, /onclick="createNewSong\(\)"/);
-assert.match(createPanel, /Song manuell eingeben/);
+assert.match(createPanel, /Selbst schreiben/);
 const catalogPanel = panel('catalogPanel','reviewView');
 assert.match(catalogPanel, /id="songSearch"/);
 assert.match(catalogPanel, /onclick="createFolder\(\)"/);

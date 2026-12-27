@@ -149,7 +149,7 @@ async function run(){
 
   // Run the existing song-creation routine to verify image and provenance persistence.
   const start=html.indexOf('function createImportedSong(meta, sections) {');
-  const end=html.indexOf('\nfunction importChordJson(',start);
+  const end=html.indexOf('\n// ===== Datei oeffnen',start);
   assert(start>=0&&end>start);
   const songCtx={songs:[],uid:()=> 'id',addHistory(){},saveSongs(){songCtx.saved=true;},
     rememberSong(){},byId:()=>({value:''}),onSongSearch(){},showSongList(){},toast(){}};
