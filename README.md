@@ -303,6 +303,15 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 
 - In „Kann ich“ lassen sich die Griffe vor der Auswahl ansehen: „Griffe zeigen“ macht aus den Akkorden Kacheln mit Griffbild (wird gemerkt), sonst erscheint der Griff beim Darüberfahren mit der Maus oder beim Halten mit dem Finger. Ein Tipp oder Klick wählt weiterhin sofort aus. Gezeigt wird Gitarre oder Klavier wie im Editor, umschaltbar direkt über den Kacheln.
 
+### v84 – Akkordlängen, Taktleiste und Metronom
+- **Akkordlängen (Schalter pro Song, anfangs aus):** Jeder Akkord kann eine eigene Länge bekommen: ½, 1, 2 oder 4 Takte oder einzelne Schläge. Gespeichert werden nur Abweichungen (`len`, `newBar`, `wait` am Akkord, `meter` am Abschnitt, `chordLengths` am Song). Ausgeschaltet läuft alles wie bisher, die Werte bleiben erhalten.
+- **Editor:** Knopf „Länge“ mit „Danach neuer Takt“, „Hier warten“ und Übertragen auf gleiche Abschnitte. Hinweise bei unvollständigen Takten und Zeilen ohne Akkord. Taktart pro Abschnitt.
+- **Mittippen:** Der Song läuft mit Klick, jeder Tipp (auch Pedal oder Leertaste) holt den nächsten Akkord und speichert die Länge. Rückgängig möglich.
+- **Eine Uhr für alles:** Ton, Text, Taktleiste und Metronom laufen auf demselben Schlag, ohne Verzug über den Song. Mit Akkordlängen folgt auch „Nur Text“ den Akkorden.
+- **Taktleiste:** vier Takte des Abschnitts mit Schlägen, antippbar. Taktstriche im Text zuschaltbar.
+- **Metronom:** Klick, Holzblock, Rimshot, Shaker, Triangel, Schlagzeug oder stumm, eigene Lautstärke, 0 bis 2 Takte Einzählen. Alle Klänge werden im Gerät erzeugt.
+- **Taktarten:** zusätzlich 12/8, 5/4 (3 + 2) und 7/8 (2 + 2 + 3).
+
 ### v83 – Korrekturen aus der Prüfung vom 27.12.2026
 - **Dateien:** Eine Datei mit kaputten Zeilen wird ganz abgelehnt, fehlende oder doppelte Kennungen werden ersetzt. Vergleich berücksichtigt jetzt Taktart, Zwischenzeilen, Credits, Griffe und Bild. „Ersetzen“ ersetzt ganz, „Beide behalten“ verbindet mitgebrachte Setlists mit der neuen Fassung.
 - **Bestand:** Beschädigte Songs werden beim Start repariert, das Original liegt unter `songchord_original_songs`. Zwei offene Fenster überschreiben sich nicht mehr: Änderungen werden pro Song, Ordner und Setlist abgeglichen, bei gleichzeitiger Änderung bleiben beide Fassungen. Voller Speicher führt zum letzten gesicherten Stand zurück.

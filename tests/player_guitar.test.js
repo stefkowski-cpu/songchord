@@ -31,6 +31,6 @@ ctx.playerDiagram=false;assert.equal(vm.runInContext('playerDiagramType()',ctx),
 assert.match(html,/function setInstrument\(v\)[^]{0,900}relayoutPlayer\(\)/);
 // Wechsel zwischen Gitarre und Tasten stellt ein fest gewaehltes Griffbild zurueck auf Automatisch
 assert.match(html,/studioIsGuitar\(v\) !== studioIsGuitar\(selectedStudioInstrument\(\)\)[^\n]+playerDiagramKind = 'auto'/);
-assert.match(html,/function playCpAt\(i\)[\s\S]*?renderPlayer\(\)/);
+assert.match(html,/function playCpAt\(i, at\)[\s\S]*?renderPlayer\(\)/);
 assert.match(html,/container.innerHTML = data \? guitarDiagramMarkup\(data,chordName\)/);
 console.log('Player guitar shapes: Dmaj7, Bm7, Em7, A7, barre, capo, missing/custom piano shape, instrument and diagram kind.');

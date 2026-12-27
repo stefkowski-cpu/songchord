@@ -27,16 +27,16 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0]==='songchord:'+scope+':v83');
+  assert(versions[0]==='songchord:'+scope+':v84');
   assert(stored.has(scope+'songchord-nas.js?v=83'));
   // Aufraeumen: nur eigene Staende. Ein alter Speicher ohne Pfad gehoert nur dazu, wenn er diese Seite enthaelt
   const own=[],kept={'songchord:https://stefkowski-cpu.github.io/andere/:v83':0,'songchord-other-fixture':0,'songchord-v70-fremd':0};
   const realOpen=ctx.caches.open;
-  ctx.caches.keys=async()=>['songchord:'+scope+':v83','songchord:'+scope+':v82','songchord-v82-swipe',...Object.keys(kept)];
+  ctx.caches.keys=async()=>['songchord:'+scope+':v84','songchord:'+scope+':v83','songchord-v82-swipe',...Object.keys(kept)];
   ctx.caches.open=async name=>({match:async url=>name==='songchord-v82-swipe'&&url===scope+'index.html'?{}:undefined});
   ctx.caches.delete=async name=>{own.push(name);};
   listeners.activate({waitUntil:p=>{pending=p;}});await pending;
-  assert.deepEqual(own.sort(),['songchord-v82-swipe','songchord:'+scope+':v82']);ctx.caches.open=realOpen;
+  assert.deepEqual(own.sort(),['songchord-v82-swipe','songchord:'+scope+':v83']);ctx.caches.open=realOpen;
   function intercept(url, method='GET', mode='navigate') {
     let answer;
     listeners.fetch({request:{url,method,mode,headers:{get:()=>''}},respondWith:p=>{answer=p;}});

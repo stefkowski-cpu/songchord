@@ -1,6 +1,6 @@
 // Der Name enthaelt den Pfad: Zwei Installationen auf demselben Server stoeren sich nicht
 const CACHE_PREFIX = 'songchord:' + self.registration.scope + ':';
-const CACHE_NAME = CACHE_PREFIX + 'v83';
+const CACHE_NAME = CACHE_PREFIX + 'v84';
 const INDEX = new URL('./index.html', self.registration.scope).href;
 const ASSETS = ['./', './index.html', './songchord-nas.js?v=83', './manifest.json?v=2', './icon.svg?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-180.png?v=2'].map(p => new URL(p, self.registration.scope).href);
 

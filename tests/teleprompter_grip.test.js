@@ -12,7 +12,7 @@ let badges=[a,b,c,d,e,invisible];
 const lines=[{top:60,height:50},{top:135,height:50},{top:230,height:30},{top:330,height:70}].map(l=>({getBoundingClientRect:()=>({top:50+l.top-sheet.scrollTop,height:l.height})}));
 const fields={playSheet:sheet,playSheetInner:{querySelectorAll:()=>badges}};
 let shown=[];
-const ctx={document:{body:{dataset:{view:'viewPlay'}}},window:{innerWidth:390},playerWidth:390,byId:k=>fields[k],playScreenMode:'teleprompter',plLines:lines,autoScroll:{},
+const ctx={document:{body:{dataset:{view:'viewPlay'}}},window:{innerWidth:390},playerWidth:390,byId:k=>fields[k],playScreenMode:'teleprompter',plLines:lines,autoScroll:{},tpHold:null,cpWaiting:false,cpLine:{on:false,slots:[],bars:[],total:0},
   clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),setSheetScroll:v=>{sheet.scrollTop=Math.max(0,Math.ceil(v));},updatePlayerProgress(){},updateScrollUi(){},
   renderPlayer(){shown.push(vm.runInContext('[tpIndex,tpLine]',ctx));}};
 vm.createContext(ctx);
