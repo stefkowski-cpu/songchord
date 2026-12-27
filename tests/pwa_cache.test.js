@@ -27,12 +27,12 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
 (async()=>{
   let pending;
   listeners.install({waitUntil:p=>{pending=p;}});await pending;
-  assert(versions[0]==='songchord:'+scope+':v85');
+  assert(versions[0]==='songchord:'+scope+':v86');
   assert(stored.has(scope+'songchord-nas.js?v=83'));
   // Aufraeumen: nur eigene Staende. Ein alter Speicher ohne Pfad gehoert nur dazu, wenn er diese Seite enthaelt
   const own=[],kept={'songchord:https://stefkowski-cpu.github.io/andere/:v83':0,'songchord-other-fixture':0,'songchord-v70-fremd':0};
   const realOpen=ctx.caches.open;
-  ctx.caches.keys=async()=>['songchord:'+scope+':v85','songchord:'+scope+':v84','songchord-v82-swipe',...Object.keys(kept)];
+  ctx.caches.keys=async()=>['songchord:'+scope+':v86','songchord:'+scope+':v84','songchord-v82-swipe',...Object.keys(kept)];
   ctx.caches.open=async name=>({match:async url=>name==='songchord-v82-swipe'&&url===scope+'index.html'?{}:undefined});
   ctx.caches.delete=async name=>{own.push(name);};
   listeners.activate({waitUntil:p=>{pending=p;}});await pending;

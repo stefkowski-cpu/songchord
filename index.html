@@ -456,6 +456,13 @@ body[data-view=setlistView] #toast { bottom: calc(var(--nav-h) + 92px); } /* ueb
 .web-form input:first-child { grid-column: 1 / -1; }
 .modal-box .web-hint { margin: 6px 0 14px; font-size: 14px; }
 .web-search { margin-top: 12px; }
+
+.research-fields {display:grid;grid-template-columns:1fr;gap:6px;margin:0 0 12px;}
+.research-fields[hidden],#researchContinue[hidden] {display:none;}
+.research-fields label {font-size:13px;color:var(--ink-2);}
+.research-fields input,#researchArtistQuery {width:100%;min-height:44px;padding:10px 12px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);}
+#pasteModal:has(#researchFields:not([hidden])) .paste-clip:not(#researchContinue) {background:var(--accent-fill);color:#fff;}
+
 .paste-clip { width: 100%; margin-bottom: 8px; }
 #pasteModal textarea { margin-top: 8px; font-family: var(--mono); white-space: pre-wrap; overflow: hidden auto; }
 #pasteHint { margin: 8px 0 0; font-size: 14px; }
@@ -1897,7 +1904,7 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v85 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v86 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -2035,7 +2042,7 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
       <h3 id="duckBrowserTitle">Selbst suchen</h3>
       <button class="btn quiet btn-cancel" type="button" onclick="closeDuckBrowser()">Schließen</button>
     </div>
-    <a id="duckExternalSearch" class="btn quiet" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">DuckDuckGo-Ergebnisse im Browser öffnen ↗</a>
+    <a id="duckExternalSearch" onclick="event.preventDefault();researchFromDuck(this.href,'search')" class="btn quiet" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">DuckDuckGo-Ergebnisse im Browser öffnen ↗</a>
     <p id="duckStatus" role="status" aria-live="polite"></p>
     <div id="duckResultsPanel" class="duck-panel">
       <form class="duck-query" onsubmit="event.preventDefault(); searchDuckBrowser()">
@@ -2054,13 +2061,18 @@ body.on-stage #viewPlay:not([data-layout=land]) .pl-head { position: relative; }
 </div>
 
 <div class="modal-overlay top" id="pasteModal">
-  <div class="modal-box">
-    <h3>Text einfügen</h3>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <h3><span id="pasteModalTitle">Text einfügen</span></h3>
+    <div id="researchFields" hidden class="research-fields">
+      <label for="researchPasteTitle">Songtitel</label><input id="researchPasteTitle" maxlength="200" oninput="researchEditMeta()" autocomplete="off">
+      <label for="researchPasteArtist">Interpret (optional)</label><input id="researchPasteArtist" maxlength="200" oninput="researchEditMeta()" autocomplete="off">
+    </div>
     <button class="btn quiet paste-clip" id="pasteClipBtn" onclick="pasteFromClipboard()"><svg class="i"><use href="#i-paste"/></svg>Aus Zwischenablage einf&uuml;gen</button>
     <textarea id="pasteTextarea" aria-label="Liedtext mit Akkorden" onpaste="pasteChordText(event)" placeholder="[Verse 1]&#10;Am        F&#10;Hier steht der Text&#10;&#10;[Chorus]&#10;Refrain Text hier"></textarea>
+    <button id="researchContinue" type="button" class="btn quiet paste-clip" onclick="researchContinueBrowser()" hidden>Weitersuchen im Browser</button>
     <p id="pasteHint">Vor dem Speichern siehst du das Ergebnis und kannst es bearbeiten.</p>
     <div class="modal-actions" style="flex-direction:row">
-      <button class="btn-cancel" style="flex:1" onclick="closePasteModal()">Abbrechen</button>
+      <button class="btn-cancel" style="flex:1" onclick="cancelPasteModal()">Abbrechen</button>
       <button class="btn-primary" style="flex:1" onclick="reviewPasted()">Import prüfen</button>
     </div>
   </div>
@@ -6067,13 +6079,9 @@ async function searchVerifiedSources() {
 
 // Oeffnet die Trefferliste im Browser; die App wartet solange mit dem Einfuegen-Dialog
 function searchWeb(title, artist) {
-  const t = title.trim(), a = unifyArtist(artist);
-  if (!t && !a) { toast('Bitte einen Songtitel eingeben'); return; }
-  // Nicht Google: iOS uebergibt google.com-Links an die Google-App, falls installiert
-  window.open('https://duckduckgo.com/?q=' + encodeURIComponent([t, a, 'chords lyrics'].filter(Boolean).join(' ')), '_blank', 'noopener');
-  showPasteModal();
-  webSong = { title: t && t[0].toUpperCase() + t.slice(1), artist: a };
-  byId('pasteHint').textContent = 'Kopiere die Chords auf der gefundenen Seite, komm hierher zur\u00fcck und f\u00fcge sie ein.';
+  const t=title.trim(),a=unifyArtist(artist);
+  if(!t){toast('Bitte einen Songtitel eingeben');return;}
+  researchStart({title:t,artist:a},'','search');
 }
 // ===== Songsuche beim Tippen =====
 // Titel und Interpreten kommen aus oeffentlichen Verzeichnissen: zuerst Deezer, ersatzweise iTunes,
@@ -6186,12 +6194,12 @@ function renderNewSongHits(q, emptyText, retry) {
   const row = (i, title, sub, cover) =>
     '<div class="hit">' + cover + '<span class="hit-text"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
     '<div class="hit-actions"><button type="button" class="btn quiet hit-cta" onclick="chooseDirectoryHit(' + i + ', false)">' +
-    'Selbst suchen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">KI-Import</button></div></div>';
+    'Selbst suchen</button><button type="button" class="btn quiet hit-cta" onclick="openDirectoryResearch(' + i + ')">Web öffnen</button><button type="button" class="btn hit-cta" onclick="chooseDirectoryHit(' + i + ', true)">KI-Import</button></div></div>';
   byId('newSongHits').innerHTML = (newSongHits.length ? newSongHits.map((h,i) => row(i,h.title,h.artist,
     h.cover ? '<img class="hit-cover" src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : icon('songs'))).join('')
     : '<p class="hit-note">' + esc(emptyText || '') + '</p>' + (retry ? '<button type="button" class="btn quiet hit-retry" onclick="onNewSongQuery()">Erneut versuchen</button>' : '')) +
     row(-1,'„' + q + '“','Genau diese Eingabe verwenden',icon('search')) +
-    '<p class="hit-note">„Selbst suchen“ fragt DuckDuckGo. Nur wenn das nicht erreichbar ist, sucht ersatzweise die KI, das kann Kosten auslösen. „KI-Import“ nutzt immer die KI.</p>';
+    '<p class="hit-note">„Web öffnen“ recherchiert ohne KI über den Browser. „Selbst suchen“ fragt DuckDuckGo über die bestehende NAS-Suche. Nur wenn das nicht erreichbar ist, sucht ersatzweise die KI, das kann Kosten auslösen. „KI-Import“ nutzt immer die KI.</p>';
   byId('newSongHits').hidden = false;
 }
 function directoryHitAt(i) {
@@ -6301,10 +6309,12 @@ function renderDuckResults(results) {
     const text = createPreviewElement('div');
     const title = createPreviewElement('a','duck-result-title',result.title || url.hostname);
     title.href = url.href; title.target = '_blank'; title.rel = 'noopener noreferrer'; title.referrerPolicy = 'no-referrer';
+    title.addEventListener('click',event=>{event.preventDefault();researchFromDuck(url.href,'source');});
     text.append(title, createPreviewElement('div','duck-result-host',url.hostname));
     const actions = createPreviewElement('div','duck-result-actions');
     const view = createPreviewElement('a','btn quiet','Im Browser öffnen');
     view.href = url.href; view.target = '_blank'; view.rel = 'noopener noreferrer'; view.referrerPolicy = 'no-referrer';
+    view.addEventListener('click',event=>{event.preventDefault();researchFromDuck(url.href,'source');});
     const imp = createPreviewElement('button','btn','KI-Import');
     imp.type='button';imp.setAttribute('data-ddg-action','');
     imp.addEventListener('click',() => importDuckSource(url.href));
@@ -6337,8 +6347,150 @@ async function importDuckSource(value) {
 }
 function browserSearchFromModal() { searchWeb(byId('webTitle').value, ''); }
 let webSong = {}; // Titel und Interpret aus der Websuche als Vorschlag
+
+// BEGIN shared research flow (A): navigation only; no external page is read.
+// Session storage is scoped to the current tab and app path, never library/backup data.
+const RESEARCH_SESSION_KEY = 'song-research:v1:' + location.pathname.replace(/index\.html$/, '');
+let researchContext = null, pasteSession = 0;
+function researchRead() {
+  try {
+    const v=JSON.parse(sessionStorage.getItem(RESEARCH_SESSION_KEY)||'null');
+    if(!v || Date.now()-v.time>86400000 || typeof v.hit?.title!=='string' || !v.hit.title.trim()) return null;
+    return v;
+  } catch (_) { return null; }
+}
+function researchRemember(context) {
+  researchContext=context;
+  try { if(context)sessionStorage.setItem(RESEARCH_SESSION_KEY,JSON.stringify(context));else sessionStorage.removeItem(RESEARCH_SESSION_KEY); } catch (_) {}
+}
+function researchSearchUrl(hit) {
+  return 'https://duckduckgo.com/?q='+encodeURIComponent([hit.artist,hit.title,'chords lyrics'].filter(Boolean).join(' '));
+}
+function researchSafeUrl(value) {
+  try {const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';} catch (_) {return '';}
+}
+function researchMakeContext(hit,url,kind) {
+  const clean=s=>String(s||'').trim().slice(0,200);
+  const h={title:clean(hit.title),artist:clean(hit.artist)};
+  if(!h.title)return null;
+  return {hit:h,query:byId('newSongQuery').value,artistQuery:byId('researchArtistQuery')?.value||'',scroll:pageScrollY()||0,
+    searchUrl:researchSearchUrl(h),url:researchSafeUrl(url)||researchSearchUrl(h),
+    kind:kind==='source'&&researchSafeUrl(url)?'source':'search',time:Date.now()};
+}
+function researchPreparePaste(context,meta={},text='') {
+  showPasteModal();
+  researchRemember(context);
+  pasteMeta={...meta,title:meta.title??context.hit.title,artist:meta.artist??context.hit.artist};
+  byId('researchFields').hidden=false;
+  byId('researchPasteTitle').value=pasteMeta.title;
+  byId('researchPasteArtist').value=pasteMeta.artist;
+  byId('researchContinue').hidden=false;
+  byId('pasteModalTitle').textContent='Song erstellen';
+  byId('pasteHint').textContent='Kopiere zulässigen Text mit Akkorden im Browser und füge ihn hier ein. Titel und Interpret kannst du ändern.';
+  byId('pasteTextarea').value=text;
+  byId('pasteClipBtn').focus({preventScroll:true});
+}
+function researchOpenBrowser(url) {
+  // Native packaging can register @capacitor/browser. The paste screen is already
+  // prepared behind the browser, so no unreliable focus polling is required.
+  const safe=researchSafeUrl(url);
+  if(!safe)return;
+  const native=window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.Browser;
+  if(native?.open){
+    Promise.resolve().then(()=>native.open({url:safe})).catch(()=>{
+      byId('pasteHint').textContent='Browser konnte nicht geöffnet werden. Bitte erneut suchen oder Text direkt einfügen.';
+    });
+    return;
+  }
+  // noopener deliberately prevents the other origin reading our app. A null
+  // return is normal with noopener, so don't misreport successful opens as blocked.
+  try { window.open(safe,'_blank','noopener,noreferrer'); }
+  catch (_) { byId('pasteHint').textContent='Browser konnte nicht geöffnet werden. Bitte erneut suchen.'; }
+}
+function researchStart(hit,url,kind) {
+  const context=researchMakeContext(hit,url,kind);
+  if(!context)return;
+  byId('newSongQuery').blur();
+  researchHideSources(context);
+  researchPreparePaste(context);
+  researchOpenBrowser(context.url);
+}
+function researchEditMeta() {
+  if(!researchContext)return;
+  const title=byId('researchPasteTitle').value.trim(),artist=byId('researchPasteArtist').value.trim();
+  pasteMeta={...pasteMeta,title,artist};
+  // Keep the search terms unchanged when a title is corrected for the draft.
+  researchRemember({...researchContext,draft:{title,artist},time:Date.now()});
+}
+function researchContinueBrowser() {
+  if(!researchContext)return;
+  researchEditMeta();
+  // Clipboard/text remains untouched, even during repeated research.
+  const searchUrl=researchContext.searchUrl;
+  researchRemember({...researchContext,kind:'search',url:searchUrl});
+  researchOpenBrowser(searchUrl);
+}
+function researchReturn(context) {
+  if(!context)return;
+  researchRemember(null);
+  showNewSongMenu();
+  const input=byId('newSongQuery');
+  const artistInput=byId('researchArtistQuery');
+  const changed=input.value!==context.query || (artistInput && artistInput.value!==(context.artistQuery||''));
+  input.value=context.query||'';if(artistInput)artistInput.value=context.artistQuery||'';
+  if(changed)onNewSongQuery();
+  pageScrollTo(0,context.scroll||0);
+  researchRestoreSources(context);
+}
+function cancelPasteModal() {
+  const context=researchContext;
+  closePasteModal();
+  if(context)researchReturn(context);
+}
+function researchResume() {
+  const context=researchRead();
+  if(!context)return;
+  // Only resume a matching tab session; never take a different tab's draft.
+  showNewSongMenu();
+  byId('newSongQuery').value=context.query||'';
+  onNewSongQuery();
+  researchPreparePaste(context,context.draft||{});
+}
+function researchReviewMeta() {
+  if(!researchContext)return;
+  researchEditMeta();
+  // Source metadata only when the user explicitly opened an original URL.
+  if(researchContext.kind==='source' && researchContext.url)
+    pasteMeta.credits={...pasteMeta.credits,source:researchContext.url};
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&researchContext&&byId('pasteModal').classList.contains('visible')){
+    event.preventDefault();cancelPasteModal();
+  }
+});
+// END shared research flow
+
+function researchHideSources(context){
+  if(byId('duckBrowserModal').classList.contains('visible')){context.fromDuck=true;const search=researchSafeUrl(byId('duckExternalSearch').href);if(search)context.searchUrl=search;closeDuckBrowser();}
+  if(byId('importModal').classList.contains('visible'))closeImportModal();
+}
+function researchRestoreSources(context){
+  if(context.fromDuck && duckSong && duckSong.title===context.hit.title && duckSong.artist===context.hit.artist){
+    byId('duckBrowserModal').classList.add('visible');
+    if(!byId('duckResults').children.length)byId('duckStatus').textContent='Wähle eine andere Quelle oder öffne die Websuche.';
+  }
+}
+function openDirectoryResearch(i){const hit=directoryHitAt(i);if(hit)researchStart(hit,'','search');}
+function researchFromDuck(url,kind){
+  if(!duckSong)return;
+  researchStart(duckSong,url,kind);
+}
+
 let pasteMeta = {}; // beim Zurueckgehen gemerkte Angaben (Titel, Interpret, Tonart, Kapo)
 function showPasteModal() {
+  pasteSession++;
+  researchRemember(null);
+  byId("researchFields").hidden=true;byId("researchContinue").hidden=true;byId("pasteModalTitle").textContent="Text einfügen";
   closeImportModal();
   pasteMeta = {};
   webSong = {};
@@ -6347,7 +6499,7 @@ function showPasteModal() {
   document.getElementById('pasteTextarea').value = '';
   document.getElementById('pasteClipBtn').hidden = !(navigator.clipboard && (navigator.clipboard.readText || navigator.clipboard.read));
 }
-function closePasteModal() { document.getElementById('pasteModal').classList.remove('visible'); }
+function closePasteModal() { pasteSession++; document.getElementById('pasteModal').classList.remove('visible'); }
 
 // Inspect only detached clipboard markup. Never attach it to the page or run its scripts.
 function richChordClipboard(html,plain){
@@ -6379,6 +6531,7 @@ function pasteChordText(event){
   field.setRangeText(text,field.selectionStart,field.selectionEnd,'end');
 }
 async function pasteFromClipboard() {
+  const session=pasteSession;
   let text = '',html='';
   try {
     if(navigator.clipboard.read){
@@ -6393,17 +6546,21 @@ async function pasteFromClipboard() {
     }
     if(!text&&!html&&navigator.clipboard.readText)text=await navigator.clipboard.readText();
     text=richChordClipboard(html,text);
-  } catch { toast('Bitte ins Textfeld tippen und dort einfügen'); return; }
-  if (!byId('pasteModal').classList.contains('visible'))return;
-  if (!text.trim()) { toast('Die Zwischenablage ist leer oder nicht lesbar. Bitte direkt ins Textfeld einfügen.'); return; }
+  } catch { if(session===pasteSession){toast('Bitte ins Textfeld tippen und dort einfügen');byId('pasteTextarea').focus();}return; }
+  if (session!==pasteSession || !byId('pasteModal').classList.contains('visible'))return;
+  if (!text.trim()) { toast('Die Zwischenablage ist leer oder nicht lesbar. Bitte direkt ins Textfeld einfügen.');byId('pasteTextarea').focus();return; }
   byId('pasteTextarea').value = text;
   reviewPasted();
 }
 function reviewPasted() {
+  const context=researchContext;
   const text = document.getElementById('pasteTextarea').value;
   if (!text.trim()) { toast('Noch kein Text eingef\u00fcgt'); return; }
+  if(context && /^https?:\/\/[^\s]+$/i.test(text.trim())){toast('Bitte den Text mit Akkorden einfügen, keine Webseiten-Adresse.');return;}
+  researchReviewMeta();
   closePasteModal();
   openReview(text, pasteMeta, webSong);
+  if(context && rv){rv.researchContext=context;byId('rvReject').textContent='Zurück zur Suche';}
 }
 
 // --- Import pruefen: Ergebnis zeigen, zweifelhafte Stellen markieren, direkt bearbeiten ---
@@ -6743,16 +6900,20 @@ function reviewMeta() {
 }
 // Zurueck zum Textfeld, mit allen bisherigen Aenderungen
 function reviewToText() {
+  if(!rv)return;
+  const context=rv.researchContext;
   commitReviewEdit();
   const text = rv.items.filter(it => it.ad === undefined).map(it => it.head !== undefined ? it.head : it.src).join('\n');
   const meta = reviewMeta();
   rv = null;
+  if(context){researchPreparePaste(context,meta,text);return;}
   showSongList();
   showPasteModal();
   pasteMeta = meta;
   document.getElementById('pasteTextarea').value = text;
 }
 function discardReview() {
+  if(rv?.researchContext){const context=rv.researchContext;if(!confirm('Import verwerfen?'))return;rv=null;researchReturn(context);return;}
   const selection = rv && rv.searchSelection;
   const fromDirectory = rv && rv.fromDirectory;
   const fromDuck = rv && rv.fromDuckBrowser;
@@ -6779,10 +6940,12 @@ function discardReview() {
 }
 // Nach dem Speichern zum neuen Song, auf Wunsch gleich in den Editor
 function saveReview(edit) {
+  if(!rv)return;
   commitReviewEdit();
   const meta = reviewMeta();
   const sections = sectionsFromItems(rv.items);
   if (!createImportedSong(meta, sections)) return;
+  if(rv.researchContext)researchRemember(null);
   rv = null;
   showSong(currentSongId);
   if (edit === true) startSongEditing();
@@ -12193,6 +12356,7 @@ startSongChordPwa();
   window.jr_closeInfoModal = jr_closeInfoModal;
   window.jr_onInfoBackdrop = jr_onInfoBackdrop;
 })();
+researchResume();
 </script>
 </body>
 </html>

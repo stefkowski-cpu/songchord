@@ -344,3 +344,10 @@ Keine mitgelieferten Beispielsongs in der privaten Edition.
 - **Wischen in der Songliste** (Touch): nach links Papierkorb mit sofortigem Löschen und 6 Sekunden „Rückgängig“, nach rechts Bearbeiten und Setlist.
 - **Akkorde einspielen:** Im Editor hört „Spielen“ über das Mikrofon zu und setzt den erkannten Akkord ans gewählte Wort; ähnliche Akkorde stehen zur Korrektur daneben. Auswertung nur auf dem Gerät, keine Aufnahme.
 - Setlists werden über die NAS mit abgeglichen. Sie reisen als Ordner-Eintrag mit `kind: "setlist"`, der Server bleibt unverändert. Geräte mit einer älteren App-Fassung zeigen sie bis zum Update als leeren Ordner.
+
+
+### v86 – Browserrecherche mit direkter Rückkehr
+- Songauswahl, private KI-Importe, NAS-Suche und Synchronisation bleiben erhalten. „Web öffnen“ ist ein direkter DuckDuckGo-Weg ohne NAS-/KI-Aufruf. Auch die Browserlinks der bestehenden Trefferliste bereiten den Einfügedialog vor.
+- Titel/Interpret stehen bei Rückkehr bereits im Dialog. Einfügen ist ausdrücklich nutzergesteuert und nutzt den bestehenden lokalen Parser. Abbruch führt zu den bisherigen Treffern zurück; kein leerer Song.
+- Suchkontext im selben Tab für bis zu 24 Stunden; kein garantiertes Recovery nach Verlust der gesamten Browsersitzung. Native Browser-Integration nur mit nativer Verpackung.
+- Nur Frontend und Cache geändert; NAS-Backend und Synchronisations-JavaScript bleiben unverändert.
