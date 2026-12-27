@@ -1265,7 +1265,24 @@ button.ed-grip { position: relative; }
 #chordDiagram:has(.piano-keyboard){width:100%;display:block}
 .piano-preview{margin:8px 0}.piano-preview.compact .piano-keyboard{height:64px}
 
-.credits-fields{display:grid;gap:8px;max-height:56vh;overflow:auto}.credits-editor{margin:8px 0}.credits-line{font-size:.77rem;opacity:.76;margin:14px 0}.credits-line[hidden]{display:none!important}.folder-choice{cursor:pointer;display:flex;align-items:center;gap:12px}.folder-choice input{width:22px;height:22px;accent-color:var(--accent);flex:none}.move-folder-list{max-height:46vh;overflow:auto}#moveFolderCount{font-size:.9rem;color:var(--ink-2)}
+/* Credits: lesen und bearbeiten */
+.credits-line { display: block; width: 100%; min-height: 44px; padding: 10px 2px; margin: 8px 0; font-size: 14px; line-height: 1.45; text-align: left; color: var(--ink-2); }
+.credits-line[hidden] { display: none !important; }
+.credits-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; margin-top: 8px; padding: 0 12px 0 14px; border-radius: var(--r); background: var(--surface); text-align: left; }
+.credits-row em { flex: 1; min-width: 0; font-style: normal; text-align: right; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.credits-row .i { flex: none; width: 16px; height: 16px; color: var(--ink-2); }
+.credits-box #creditsSong { margin: -8px 0 12px; }
+.credits-list { margin: 0; padding: 0 14px; border-radius: 16px; background: var(--surface-2); }
+.credits-list > div { padding: 11px 0; } .credits-list > div + div { border-top: 1px solid var(--line); }
+.credits-list dt { font-size: 13px; font-weight: 600; color: var(--ink-2); } .credits-list dd { margin: 2px 0 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.credits-list a { display: inline-block; padding: 6px 0; color: var(--accent); font-weight: 600; }
+.credits-box .credits-note { margin: 12px 2px; font-size: 14px; line-height: 1.45; }
+.credits-box > #creditsBody > .btn { width: 100%; margin-top: 12px; }
+.credits-label { display: block; margin: 0 2px 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.credits-field { margin-bottom: 14px; }
+.modal-box .credits-field textarea { display: block; width: 100%; min-height: 48px; height: 48px; padding: 12px 14px; font-size: 16px; line-height: 1.4; resize: none; overflow: hidden; }
+.credits-quick { display: flex; margin: 6px 0 0; } .credits-quick button { position: relative; max-width: 100%; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-choice{cursor:pointer;display:flex;align-items:center;gap:12px}.folder-choice input{width:22px;height:22px;accent-color:var(--accent);flex:none}.move-folder-list{max-height:46vh;overflow:auto}#moveFolderCount{font-size:.9rem;color:var(--ink-2)}
 </style>
 </head>
 <body data-view="listView">
@@ -1434,12 +1451,12 @@ button.ed-grip { position: relative; }
       <div class="field"><label for="songMeterSelect">Taktart</label><select id="songMeterSelect" onchange="setTempo({ meter: this.value }, true)"><option>4/4</option><option>3/4</option><option>6/8</option></select></div>
     </div>
     <textarea id="songNotesField" class="song-notes-field" rows="1" placeholder="Notizen, Kapo &hellip;" aria-label="Notizen" oninput="autoGrowTextarea(this)" onblur="onNotesBlur(this.value)"></textarea>
-    <details class="credits-editor"><summary>Credits</summary><button type="button" class="btn quiet" onclick="openCredits(currentSongId)">Credits bearbeiten</button></details>
+    <button type="button" class="credits-row" onclick="openCredits(currentSongId, true)"><span>Credits</span><em id="creditsRowText">Hinzufügen</em><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
     <p id="songHint"></p>
     <div id="songDoc"><div id="edMirror" aria-hidden="true"></div><textarea id="edText" aria-label="Liedtext mit Akkorden" placeholder="Liedtext eingeben oder einf&uuml;gen &hellip;" autocapitalize="sentences" autocomplete="off" spellcheck="false"></textarea><div id="edLayer"></div></div>
   </div>
   <div id="songSheet" class="song-show"></div>
-  <p id="songCreditsLine" class="song-show credits-line" hidden></p>
+  <button type="button" id="songCreditsLine" class="song-show credits-line" onclick="openCredits(currentSongId)" hidden></button>
   <div id="songDock"></div>
 </main>
 
@@ -1694,7 +1711,6 @@ button.ed-grip { position: relative; }
     </div>
     <small>NAS-Abruf und -Speicherung nur im H15-WLAN. Songs bleiben lokal verfügbar.</small>
   </div>
-  <h2 class="prefs-section-title">Beispielsongs</h2>
   <h2 class="prefs-section-title">Akkord-Farben</h2>
   <div class="prefs-card">
     <div class="chord-mono-settings"><label class="switch"><input type="checkbox" role="switch" id="chordGrayscaleToggle" onchange="setChordGrayscale(this.checked)">Akkorde in Grautönen</label><small>Die eingestellten Farben bleiben erhalten.</small></div>
@@ -1703,7 +1719,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v76 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v77 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -1911,7 +1927,14 @@ button.ed-grip { position: relative; }
   </div>
 </div>
 
-<div class="modal-overlay" id="creditsModal"><div class="modal"><h3 id="creditsTitle">Credits</h3><div class="credits-fields"><label class="field"><span>Musik</span><input id="credit-music" maxlength="2000"></label><label class="field"><span>Text</span><input id="credit-lyrics" maxlength="2000"></label><label class="field"><span>Bearbeitung / Übersetzung</span><input id="credit-arrangement" maxlength="2000"></label><label class="field"><span>Quelle</span><input id="credit-source" maxlength="2000"></label><label class="field"><span>Copyright-Hinweis</span><input id="credit-copyright" maxlength="2000"></label><label class="field"><span>Rechte</span><select id="credit-rights"><option value="unknown">Unbekannt</option><option value="public-domain">Gemeinfrei</option><option value="own">Eigenes Werk</option><option value="permission">Mit Erlaubnis</option></select></label></div><button class="btn" id="creditsSave" onclick="saveCredits()">Speichern</button><button class="btn quiet btn-cancel" onclick="closeCredits()">Schließen</button></div></div>
+<div class="modal-overlay" id="creditsModal">
+  <div class="modal-box pl-sheet credits-box" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+    <div class="pl-sheet-head"><h3 id="creditsTitle">Credits</h3><button type="button" class="btn-cancel" id="creditsClose" onclick="closeCredits()">Fertig</button></div>
+    <p id="creditsSong"></p>
+    <div id="creditsBody"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="moveFolderModal">
   <div class="modal-box">
     <h3>Ordner zuordnen</h3>
@@ -1981,27 +2004,79 @@ function normalizeCredits(value){
  if(Object.prototype.hasOwnProperty.call(CREDIT_RIGHTS,value.rights))out.rights=value.rights;
  return Object.keys(out).length?{...out,rights:out.rights||'unknown'}:undefined;
 }
-let creditSongId=null;
+let creditSongId=null, creditDraft=null, creditStart='', creditOpen=new Set();
+const CREDIT_HINTS={music:'z. B. Franz Gruber (1787\u20131863)',lyrics:'z. B. Joseph Mohr (1792\u20131848)',arrangement:'Wer diese Fassung gemacht hat',source:'Liederbuch mit Jahr oder Link',copyright:'z. B. \u00a9 2026 Name'};
 function creditsSummary(song){
  const c=normalizeCredits(song?.credits);if(!c)return '';
- return [c.music&&'Musik: '+c.music,c.lyrics&&'Text: '+c.lyrics,CREDIT_RIGHTS[c.rights]].filter(Boolean).join(' · ');
+ const same=c.music&&c.music===c.lyrics;
+ return [same?'Musik und Text: '+c.music:c.music&&'Musik: '+c.music,!same&&c.lyrics&&'Text: '+c.lyrics,c.rights!=='unknown'&&CREDIT_RIGHTS[c.rights]].filter(Boolean).join(' \u00b7 ')
+   || (CREDIT_FIELDS.some(([k])=>c[k])?'Credits ansehen':'');
 }
-function openCredits(id){
+// Oeffnet zum Lesen; ohne Angaben oder aus dem Editor heraus direkt zum Bearbeiten
+function openCredits(id,edit){
  const song=getSong(id);if(!song)return;
- creditSongId=id;const c=normalizeCredits(song.credits)||{},locked=!!song.bundledId;
- byId('creditsTitle').textContent='Credits · '+song.title;
- for(const [k] of CREDIT_FIELDS){const el=byId('credit-'+k);el.value=c[k]||'';el.readOnly=locked;}
- byId('credit-rights').value=c.rights||'unknown';byId('credit-rights').disabled=locked;
- byId('creditsSave').hidden=locked;
+ creditSongId=id;
+ byId('creditsSong').textContent=song.title;
+ if(!song.bundledId&&(edit||!creditsSummary(song)))editCredits();else renderCreditsView(song);
  byId('creditsModal').classList.add('visible');
+ byId('creditsModal').querySelector('.modal-box').scrollTop=0;
 }
-function closeCredits(){byId('creditsModal').classList.remove('visible');creditSongId=null;}
-function saveCredits(){
+function creditValueHtml(value){
+ return value.split(/(https?:\/\/[^\s<>"]+)/).map((part,i)=>{
+  if(i%2===0)return esc(part.replace(/\s*\u00b7\s*$/,''));
+  let host='';try{host=new URL(part).hostname.replace(/^www\./,'');}catch(_){return esc(part);}
+  return '<br><a href="'+esc(part)+'" target="_blank" rel="noopener noreferrer">'+esc(host)+' \u00f6ffnen</a>';
+ }).join('');
+}
+function renderCreditsView(song){
+ creditDraft=null;
+ const c=normalizeCredits(song.credits)||{},row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+ byId('creditsModal').classList.remove('top');byId('creditsClose').textContent='Fertig';
+ byId('creditsBody').innerHTML='<dl class="credits-list">'+CREDIT_FIELDS.filter(([k])=>c[k]).map(([k,label])=>row(label,creditValueHtml(c[k]))).join('')+row('Rechte',CREDIT_RIGHTS[c.rights||'unknown'])+'</dl>'+
+  (song.bundledId?'<p class="credits-note">Mitgelieferte Vorlage: Diese Angaben sind fest. Wenn du den Song bearbeitest, entsteht deine eigene Kopie mit eigenen Credits.</p>'
+   :'<button type="button" class="btn quiet" onclick="editCredits()">'+ic('pencil')+'Bearbeiten</button>');
+}
+function editCredits(){
  const song=getSong(creditSongId);if(!song||song.bundledId)return;
- const value={rights:byId('credit-rights').value};for(const [k] of CREDIT_FIELDS)value[k]=byId('credit-'+k).value;
- const old=song.credits;song.credits=normalizeCredits(value);
- try{saveSongs();}catch(e){song.credits=old;toast('Credits konnten nicht gespeichert werden.');return;}
- closeCredits();if(document.body.dataset.view==='songView')renderSongPage();toast('Credits gespeichert');
+ const c=normalizeCredits(song.credits)||{};
+ creditDraft={rights:c.rights||'unknown'};for(const [k] of CREDIT_FIELDS)creditDraft[k]=c[k]||'';
+ creditStart=JSON.stringify(creditDraft);
+ creditOpen=new Set(['music','lyrics',...CREDIT_FIELDS.map(([k])=>k).filter(k=>creditDraft[k])]);
+ byId('creditsModal').classList.add('top');byId('creditsClose').textContent='Abbrechen';
+ renderCreditsForm();
+}
+function renderCreditsForm(focus){
+ const d=creditDraft,artist=getSong(creditSongId)?.artist?.trim();
+ const quick=(k,value,label)=>'<div class="credits-quick"><button type="button" onclick="fillCredit(\''+k+'\',\''+value+'\')">'+label+'</button></div>';
+ byId('creditsBody').innerHTML='<span class="credits-label" id="creditRightsLabel">Rechte</span><div class="pl-chips" role="group" aria-labelledby="creditRightsLabel">'+
+  ['own','public-domain','permission','unknown'].map(k=>'<button type="button" data-credit-right="'+k+'" aria-pressed="'+(d.rights===k)+'" onclick="setCreditRight(this.dataset.creditRight)">'+CREDIT_RIGHTS[k]+'</button>').join('')+'</div>'+
+  CREDIT_FIELDS.filter(([k])=>creditOpen.has(k)).map(([k,label])=>'<div class="credits-field"><label class="credits-label" for="credit-'+k+'">'+label+'</label><textarea id="credit-'+k+'" rows="1" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="'+esc(CREDIT_HINTS[k])+'" oninput="onCreditInput(\''+k+'\',this)">'+esc(d[k])+'</textarea>'+
+   (k==='music'&&!d.music&&artist?quick('music','artist','Interpret \u00fcbernehmen: '+esc(artist)):k==='lyrics'&&!d.lyrics&&d.music?quick('lyrics','music','Wie Musik'):'')+'</div>').join('')+
+  (CREDIT_FIELDS.some(([k])=>!creditOpen.has(k))?'<div class="pl-chips">'+CREDIT_FIELDS.filter(([k])=>!creditOpen.has(k)).map(([k,label])=>'<button type="button" onclick="showCreditField(\''+k+'\')">+ '+label+'</button>').join('')+'</div>':'')+
+  '<button type="button" class="btn" id="creditsSave" onclick="saveCredits()">Speichern</button>';
+ CREDIT_FIELDS.forEach(([k])=>{const el=byId('credit-'+k);if(el&&el.value)growCredit(el);});
+ if(focus)byId('credit-'+focus)?.focus();
+}
+function growCredit(el){el.style.height='48px';el.style.height=Math.max(48,el.scrollHeight+2)+'px';}
+function onCreditInput(k,el){
+ const was=!creditDraft[k];
+ creditDraft[k]=el.value.replace(/\n+/g,' ');growCredit(el);
+ // Vorschlaege passend ein- und ausblenden, ohne den Fokus zu verlieren
+ if((k==='music'||k==='lyrics')&&was!==!creditDraft[k]){const at=el.selectionStart;renderCreditsForm(k);byId('credit-'+k).setSelectionRange(at,at);}
+}
+function setCreditRight(k){creditDraft.rights=k;byId('creditsBody').querySelectorAll('[data-credit-right]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.creditRight===k));}
+function fillCredit(k,from){creditDraft[k]=from==='artist'?getSong(creditSongId).artist.trim():creditDraft[from];renderCreditsForm();}
+function showCreditField(k){creditOpen.add(k);renderCreditsForm(k);}
+function closeCredits(){
+ if(creditDraft&&JSON.stringify(creditDraft)!==creditStart&&!confirm('\u00c4nderungen an den Credits verwerfen?'))return;
+ byId('creditsModal').classList.remove('visible');creditSongId=null;creditDraft=null;
+}
+function saveCredits(){
+ const song=getSong(creditSongId);if(!song||song.bundledId||!creditDraft)return;
+ const old=song.credits,empty=creditDraft.rights==='unknown'&&CREDIT_FIELDS.every(([k])=>!creditDraft[k].trim());
+ if(empty)delete song.credits;else song.credits=normalizeCredits(creditDraft);
+ try{saveSongs();}catch(e){if(old===undefined)delete song.credits;else song.credits=old;toast('Credits konnten nicht gespeichert werden.');return;}
+ creditDraft=null;closeCredits();if(document.body.dataset.view==='songView')renderSongPage();toast(empty?'Credits entfernt':'Credits gespeichert');
 }
 
 function songFolderIds(song) {
@@ -3562,6 +3637,7 @@ function renderSongPage() {
   const creditsLine=byId('songCreditsLine');
   const summary=typeof creditsSummary==='function'?creditsSummary(song):'';
   if(creditsLine){creditsLine.textContent=summary;creditsLine.hidden=!summary;}
+  if(byId('creditsRowText'))byId('creditsRowText').textContent=summary||'Hinzuf\u00fcgen';
   renderSongDock();
 }
 // Nach Aenderungen am Song von aussen (Tonart, Rueckgaengig): Dokument neu aufbauen

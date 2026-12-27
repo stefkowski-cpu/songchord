@@ -287,3 +287,9 @@ Bühne und iPad-Akkordspur zeigen einen Spiegel des Notenblatts (`#plMirror`); `
 ### v76 – Mehrfachordner und Credits
 Songs können in beliebig vielen Ordnern oder ohne Ordner abgelegt werden. Eigene wird einmalig leer eingerichtet und kann umbenannt oder entfernt werden. Neue Songs werden dort zugeordnet, sofern der Ordner existiert. Das Löschen eines Ordners löscht keine Songs. Alte Einzelordner bleiben kompatibel. Strukturierte optionale Credits (inklusive ChordPro-Metadaten).
 Keine mitgelieferten Beispielsongs in der privaten Edition.
+
+### v77 – Credits übersichtlicher
+
+- Credits öffnen als Blatt: erst lesen (nur ausgefüllte Angaben, Links antippbar), dann bei Bedarf bearbeiten. Rechte sind mit einem Tipp wählbar, seltene Angaben werden über „+“ ergänzt, „Interpret übernehmen“ und „Wie Musik“ sparen Tipparbeit.
+- Im Editor steht eine Zeile „Credits“ mit der aktuellen Kurzfassung; auf der Songseite öffnet die Credits-Zeile das Blatt. Leere Credits werden nicht mehr als „Unbekannt“ gespeichert.
+- Leere Überschrift „Beispielsongs“ aus den Einstellungen entfernt.
