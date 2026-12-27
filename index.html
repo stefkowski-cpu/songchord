@@ -238,6 +238,20 @@ body[data-view=reviewView] .header-nav { display:none; }
 .known-keys button { min-width: 0; min-height: 44px; padding: 0 4px; border-radius: 11px; border: 1.5px solid var(--line); font-size: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
 .known-keys button.mid { font-size: 14px; } .known-keys button.long { font-size: 12px; padding: 0 1px; }
 .known-keys button.no { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); text-decoration: line-through; }
+.known-look { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+.known-look > button { position: relative; flex: none; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 10px; border-radius: 17px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 600; }
+.known-look > button::after { content: ''; position: absolute; inset: -5px 0; }
+.known-look > button[aria-pressed=true] { background: var(--ink); color: var(--bg); } .known-look .opt-unit { background: var(--surface-2); } .known-look .i { width: 17px; height: 17px; }
+.known-keys button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.known-keys.grips { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.known-keys.grips button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 6px; font-size: 16px; text-decoration: none; }
+.known-keys.grips button[style] { --ink: currentColor; --ink-3: currentColor; } .known-keys.grips button[style] .grid { opacity: .55; }
+.known-keys.grips .pl-guitar { width: 100%; height: 78px; } .known-keys.grips .pl-keys-box { width: 100%; height: 46px; } .known-keys.grips .pl-keys { width: 100%; height: 100%; }
+.known-keys.grips :is(.pl-capo, .pl-nogrip) { font-size: 11px; font-weight: 500; line-height: 1.25; white-space: normal; }
+.known-keys.grips .pl-grip-notes { display: block; font-size: 12px; font-weight: 600; }
+#knownPeek { position: fixed; z-index: 290; width: 176px; padding: 12px 14px 10px; border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 12px 36px rgba(10,11,22,.35); pointer-events: none; text-align: center; }
+#knownPeek[hidden] { display: none; } #knownPeek b { display: block; margin-bottom: 6px; font-size: 19px; } #knownPeek small { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+#knownPeek .pl-guitar { width: 100%; height: 140px; } #knownPeek .pl-keys-box { width: 100%; height: 76px; } #knownPeek .pl-keys { width: 100%; height: 100%; } #knownPeek .pl-grip-notes { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; }
 .known-foot { display: flex; justify-content: space-between; gap: 12px; }
 .known-foot button { min-height: 44px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .known .seg button.active { background: var(--ink); color: var(--bg); }
@@ -1720,7 +1734,7 @@ button.ed-grip { position: relative; }
   </div>
   <h2 class="prefs-section-title">&Uuml;ber die App</h2>
   <div class="credits">
-    <p>songchord mega · v78 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
+    <p>songchord mega · v79 &ndash; eine Web App f&uuml;r den privaten Gebrauch, entwickelt mit Claude Code.</p>
     <p>Importierte Inhalte werden lokal und bei aktivierter NAS-Synchronisation zus&auml;tzlich auf der privaten NAS gespeichert. Beim KI-Import werden Webseiteninhalte zur Verarbeitung an OpenAI gesendet. F&uuml;r die Rechtm&auml;&szlig;igkeit importierter Texte und Akkorde ist der Nutzer selbst verantwortlich.</p>
     <p>Instrumentaufnahmen: <a href="audio/ATTRIBUTION.md" target="_blank" rel="noopener">Quellen und Lizenz</a> (CC BY 3.0). E-Piano und Ambient-Synth werden modelliert.</p>
     <p>Kontakt: rubichorn@proton.me</p>
@@ -3111,12 +3125,59 @@ function readKnown() {
   return { mode: k && k.mode === 'cant' ? 'cant' : 'can', can: ids(k && k.can), cant: ids(k && k.cant) };
 }
 function saveKnown(k) { localStorage.setItem(KNOWN_KEY, JSON.stringify(k)); renderSongList(); }
+// Griffe in der Auswahl: als Kacheln, oder einzeln per Maus darueber bzw. Finger halten. Tippen waehlt immer sofort.
+const KNOWN_GRIPS_KEY = 'songchord_known_grips';
+let knownGrips = (() => { try { return localStorage.getItem(KNOWN_GRIPS_KEY) === '1'; } catch (_) { return false; } })();
+function toggleKnownGrips() {
+  knownGrips = !knownGrips;
+  try { localStorage.setItem(KNOWN_GRIPS_KEY, knownGrips ? '1' : '0'); } catch (_) {}
+  renderSongList();
+  document.querySelector('.known-look > button')?.focus({ preventScroll: true });
+}
+// Gitarre oder Klavier nur fuer diese Auswahl; ohne eigene Wahl wie im Editor
+const KNOWN_KIND_KEY = 'songchord_known_kind';
+function knownKind() { let v = null; try { v = localStorage.getItem(KNOWN_KIND_KEY); } catch (_) {} return ['guitar', 'piano'].includes(v) ? v : edGripType(); }
+function setKnownKind(kind) { try { localStorage.setItem(KNOWN_KIND_KEY, kind); } catch (_) {} renderSongList(); }
+let peekTimer = 0, peekFor = '', peekHeld = false, peekMute = 0;
+function hideKnownPeek() { clearTimeout(peekTimer); if (byId('knownPeek')) byId('knownPeek').hidden = true; }
+function showKnownPeek(key) {
+  if (!key.isConnected) return;
+  let box = byId('knownPeek');
+  if (!box) { box = document.createElement('div'); box.id = 'knownPeek'; box.setAttribute('aria-hidden', 'true'); document.body.append(box); }
+  box.innerHTML = '<b>' + esc(key.dataset.name) + '</b>' + playerGrip(key.dataset.name, knownKind(), '') + '<small>' + (peekHeld ? 'Loslassen, dann tippen zum Ausw\u00e4hlen' : 'Klick w\u00e4hlt aus') + '</small>';
+  box.hidden = false;
+  const at = key.getBoundingClientRect(), above = at.top - box.offsetHeight - 10;
+  box.style.left = clamp(at.left + at.width / 2 - box.offsetWidth / 2, 10, window.innerWidth - box.offsetWidth - 10) + 'px';
+  box.style.top = (above > 10 ? above : Math.min(at.bottom + 10, window.innerHeight - box.offsetHeight - 10)) + 'px';
+}
+function installKnownPeek() {
+  const keyAt = e => knownGrips ? null : e.target.closest?.('.known-keys button');
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const key = keyAt(e);
+    if (!key) { peekFor = ''; hideKnownPeek(); return; }
+    if (key.dataset.chord === peekFor || performance.now() < peekMute) return; // nach dem Klick nicht gleich wieder aufgehen
+    peekFor = key.dataset.chord; peekHeld = false;
+    hideKnownPeek(); peekTimer = setTimeout(showKnownPeek, 250, key);
+  });
+  document.addEventListener('pointerdown', e => {
+    peekHeld = false; hideKnownPeek();
+    const key = e.pointerType === 'mouse' ? null : keyAt(e);
+    if (key) peekTimer = setTimeout(() => { peekHeld = true; showKnownPeek(key); }, 380);
+  });
+  ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, e => { if (e.pointerType !== 'mouse') hideKnownPeek(); }));
+  document.addEventListener('scroll', hideKnownPeek, { passive: true, capture: true });
+  // Gehalten heisst anschauen: kein Kontextmenue und keine Auswahl beim Loslassen
+  document.addEventListener('contextmenu', e => { if (keyAt(e) && (peekHeld || e.pointerType === 'touch')) e.preventDefault(); });
+  document.addEventListener('click', e => { hideKnownPeek(); peekMute = performance.now() + 400; if (peekHeld && keyAt(e)) { e.preventDefault(); e.stopPropagation(); } peekHeld = false; }, true);
+}
 function setKnownMode(mode) { saveKnown({ ...readKnown(), mode }); }
 function toggleKnown(id) {
   const k = readKnown();
   k[k.mode] = k[k.mode].includes(id) ? k[k.mode].filter(x => x !== id) : [...k[k.mode], id];
+  const byKeyboard = document.activeElement?.matches?.(':focus-visible');
   saveKnown(k);
-  [...document.querySelectorAll('.known-keys button')].find(b => b.dataset.chord === id)?.focus({ preventScroll: true });
+  if (byKeyboard) [...document.querySelectorAll('.known-keys button')].find(b => b.dataset.chord === id)?.focus({ preventScroll: true });
 }
 function clearKnown() { const k = readKnown(); k[k.mode] = []; saveKnown(k); }
 function songChordMap(s) {
@@ -3151,12 +3212,14 @@ function renderKnown() {
   const order = t => parseInt(t.id) * 100 + t.id.length;
   const keys = all.filter((t, i) => knownAll || i < 15 || picked.includes(t.id)).sort((a, b) => order(a) - order(b));
   const chosen = all.filter(t => picked.includes(t.id)).sort((a, b) => order(a) - order(b)).map(t => t.name);
+  const gripKind = knownGrips ? knownKind() : '';
   let html = '<details class="known"' + (knownOpen ? ' open' : '') + ' ontoggle="knownOpen=this.open"><summary><span>' + (can ? 'Akkorde, die ich kann' : 'Akkorde, die ich nicht kann') +
     '<small>' + (chosen.length ? esc(chosen.join(' \u00b7 ')) : 'Noch keine ausgew\u00e4hlt') + '</small></span>' + ic('down') + '</summary><div class="known-body">' +
     '<div class="seg" role="group" aria-label="Auswahl">' + [['can', 'Kann ich'], ['cant', 'Kann ich nicht']].map(([m, label]) =>
       '<button type="button" class="' + (m === k.mode ? 'active' : '') + '" aria-pressed="' + (m === k.mode) + '" onclick="setKnownMode(\'' + m + '\')">' + label + '</button>').join('') + '</div>' +
-    '<div class="known-keys">' + keys.map(t => { const on = picked.includes(t.id), c = coverColor(t.name);
-      return '<button type="button" data-chord="' + esc(t.id) + '" aria-pressed="' + on + '" onclick="toggleKnown(this.dataset.chord)"' + ' class="' + (t.name.length > 6 ? 'long' : t.name.length > 4 ? 'mid' : '') + (on && !can ? ' no' : '') + '"' + (on && can ? ' style="background:' + c + ';border-color:' + c + ';color:' + chordInk(c) + '"' : '') + '>' + esc(t.name) + '</button>'; }).join('') + '</div>' +
+    '<div class="known-look">' + (knownGrips ? '<span class="opt-unit" role="group" aria-label="Griffbild">' + [['guitar', 'Gitarre'], ['piano', 'Klavier']].map(([v, l]) => '<button type="button" aria-pressed="' + (v === gripKind) + '" onclick="setKnownKind(\'' + v + '\')">' + l + '</button>').join('') + '</span>' : '<span>' + (can ? 'Tippe an, was du kannst.' : 'Tippe an, was du nicht kannst.') + '</span>') + '<button type="button" aria-pressed="' + knownGrips + '" onclick="toggleKnownGrips()">' + ic('grip') + 'Griffe zeigen</button></div>' +
+    '<div class="known-keys' + (knownGrips ? ' grips' : '') + '">' + keys.map(t => { const on = picked.includes(t.id), c = coverColor(t.name);
+      return '<button type="button" data-chord="' + esc(t.id) + '" data-name="' + esc(t.name) + '" aria-pressed="' + on + '" onclick="toggleKnown(this.dataset.chord)"' + ' class="' + (t.name.length > 6 ? 'long' : t.name.length > 4 ? 'mid' : '') + (on && !can ? ' no' : '') + '"' + (on && can ? ' style="background:' + c + ';border-color:' + c + ';color:' + chordInk(c) + '"' : '') + '>' + esc(t.name) + (knownGrips ? playerGrip(t.name, gripKind, '') : '') + '</button>'; }).join('') + '</div>' +
     '<div class="known-foot">' + (all.length > 15 ? '<button type="button" onclick="knownAll=!knownAll;renderSongList()">' + (knownAll ? 'Nur die h\u00e4ufigsten' : 'Alle ' + all.length + ' Akkorde') + '</button>' : '<span></span>') +
       (picked.length ? '<button type="button" onclick="clearKnown()">Auswahl l\u00f6schen</button>' : '') + '</div></div></details>';
   const row = ({ s, map }, bad, note) => '<div class="song-row" data-song="' + esc(s.id) + '"><button type="button" onclick="catalogOpen(this.parentNode.dataset.song)">' + songTile(s) +
@@ -9299,6 +9362,7 @@ initStarterLibrary();
 loadChordHistory();
 initDarkMode();
 initChordGrayscale();
+installKnownPeek();
 if (getSong(localStorage.getItem(LAST_SONG_KEY))) currentSongId = localStorage.getItem(LAST_SONG_KEY);
 syncInstrumentSelects();
 renderJamSongCta('Song einblenden');
